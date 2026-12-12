@@ -67,4 +67,91 @@
     <string name="error_invalid_two_factor_code">The code is wrong or has expired. Enter the current code; if that fails, sign in again.</string>
     <string name="error_legal_version_outdated">The legal texts were updated. Read the current texts and tick the boxes again.</string>
     <string name="error_invalid_apple_handoff">Sign in with Apple could not be completed. Please try again.</string>
+
+    <!-- Shared actions -->
+    <string name="action_sign_in">Sign in</string>
+    <string name="action_sign_up">Sign up</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_working">Sending…</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_show_password">Show</string>
+    <string name="action_hide_password">Hide</string>
+    <string name="action_back_to_sign_in">Back to sign in</string>
+    <string name="common_or">or</string>
+
+    <!-- Signed-out prompts on the tabs that need an account -->
+    <string name="prompt_my_courses">Sign in to see your courses.</string>
+    <string name="prompt_applications">Sign in to see your applications.</string>
+    <string name="prompt_messages">Sign in to see your messages.</string>
+    <string name="prompt_profile">Sign in to see your profile.</string>
+
+    <!-- Fields -->
+    <string name="field_email">Email</string>
+    <string name="field_password">Password</string>
+    <string name="field_new_password">New password</string>
+    <string name="field_first_name">First name</string>
+    <string name="field_last_name">Last name</string>
+    <string name="field_birth_date">Date of birth</string>
+    <string name="field_account_type">Account type</string>
+    <string name="field_code">Verification code</string>
+    <string name="account_type_user">User</string>
+    <string name="account_type_provider">Provider account</string>
+    <string name="date_day">Day</string>
+    <string name="date_month">Month</string>
+    <string name="date_year">Year</string>
+    <string name="validation_consent_required">To continue, tick the Terms of Use and Privacy Notice boxes.</string>
+    <string name="validation_fix_fields">Please fix the marked fields.</string>
+    <string name="validation_code_six">Enter the 6-digit code.</string>
+
+    <!-- Sign in -->
+    <string name="login_forgot">Forgot my password</string>
+    <string name="login_no_account">No account yet?</string>
+    <string name="login_google">Sign in with Google</string>
+    <string name="login_apple">Sign in with Apple</string>
+    <string name="login_two_factor_web">Admin accounts can only sign in on the website (kursbul.app).</string>
+    <string name="login_browser_failed">The browser could not be opened. Please try again.</string>
+
+    <!-- Sign up -->
+    <string name="register_password_rule">10–128 characters; at least one letter and one digit.</string>
+    <string name="register_accept_terms">I have read and accept the terms of use.</string>
+    <string name="register_accept_privacy">I have read the privacy notice.</string>
+    <string name="register_read_terms">Read the terms of use</string>
+    <string name="register_read_privacy">Read the privacy notice</string>
+    <string name="register_adult_note">You must be 18 or older to open an account.</string>
+    <string name="register_have_account">Already have an account?</string>
+    <string name="register_login_after_failed">Your sign-up request was received but we could not sign you in automatically. If this email is already registered, sign in with your own password.</string>
+    <string name="legal_load_error">The versions of the legal texts could not be loaded. Check your internet connection and try again.</string>
+
+    <!-- Verify email -->
+    <string name="verify_title">Verify your email</string>
+    <string name="verify_intro">We sent a 6-digit code to your email address. Enter it below.</string>
+    <string name="verify_submit">Verify</string>
+    <string name="verify_resend">Send the code again</string>
+    <string name="verify_resend_in">Wait %1$d s to send again</string>
+    <string name="verify_resent">A new code was sent.</string>
+
+    <!-- Forgot password -->
+    <string name="forgot_title">Forgot my password</string>
+    <string name="forgot_request_submit">Send code</string>
+    <string name="forgot_request_done">If an account exists for this email, a verification code was sent.</string>
+    <string name="forgot_confirm_title">Set a new password</string>
+    <string name="forgot_confirm_submit">Change password</string>
+    <string name="forgot_done">Your password was changed. You can sign in now.</string>
+
+    <!-- Social sign-up -->
+    <string name="social_title">Finish signing up</string>
+    <string name="social_submit">Finish sign-up</string>
+
+    <!-- Legal update -->
+    <string name="legal_update_title">The legal texts were updated</string>
+    <string name="legal_update_intro">The terms of use and the privacy notice were updated. To continue, read the new texts and accept them.</string>
+    <string name="legal_update_submit">Accept and continue</string>
+
+    <!-- Gates: admin account, start failure -->
+    <string name="admin_title">Admin account</string>
+    <string name="admin_text">Admin accounts use the website (kursbul.app). There is no admin screen in this app.</string>
+    <string name="start_failed_title">Could not connect</string>
+
+    <!-- Profile (signed in) -->
+    <string name="profile_signed_in_as">Signed in as</string>
 </resources>

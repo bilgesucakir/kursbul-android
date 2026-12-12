@@ -14,10 +14,10 @@ import com.kursbul.app.R
 
 /**
  * Figtree (SIL Open Font License, `res/font/figtree.ttf`, the variable font), with the weights the web uses:
- * 400 text, 600 labels, 700 strong, 750 page titles.
+ * 400 text, 600 labels, 700 strong, 750 page titles, 800 the wordmark.
  */
 val FigtreeFamily = FontFamily(
-    listOf(400, 500, 600, 700, 750).map { weight ->
+    listOf(400, 500, 600, 700, 750, 800).map { weight ->
         Font(
             resId = R.font.figtree,
             weight = FontWeight(weight),
@@ -36,6 +36,10 @@ object KursbulType {
     val body: TextUnit = BASE.sp // 15: text
     val small: TextUnit = (BASE * 0.875f).sp // 13: notes, captions, field errors
     val tag: TextUnit = 12.sp // tab-bar labels (the web's 0.65rem tag is too small for a thumb UI)
+
+    /** The wordmark: 1.5 times the base size, the same as the web `.brand` (1.5rem). */
+    val wordmark: TextUnit = (BASE * 1.5f).sp
+    const val WORDMARK_WEIGHT: Int = 800
 
     const val LABEL_WEIGHT: Int = 600
     const val STRONG_WEIGHT: Int = 700

@@ -1,0 +1,334 @@
+package com.kursbul.app.ui.components
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.kursbul.app.R
+import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.resolve
+import com.kursbul.app.ui.theme.KursbulShapes
+import com.kursbul.app.ui.theme.KursbulSpacing
+import com.kursbul.app.ui.theme.KursbulTheme
+
+// The form parts of the sign-in screens, drawn with our tokens: fields are a soft grey box with no border (blue border only
+// when focused, red when invalid), buttons are filled / soft blue / plain text, messages are tinted blocks. No outlines.
+
+/** The text of an [ErrorText] in the current language. */
+@Composable
+fun ErrorText.text(): String = resolve(LocalResources.current)
+
+/**
+ * A labelled text field: the label sits above the box (the web `.field`), the problem or a hint under it.
+ * [secret] makes a password field with a Göster / Gizle toggle.
+ */
+// The value-based TextField with a password transformation is marked deprecated in favour of the state-based secure fields;
+// it still works and keeps our ViewModels on plain String state. Move to OutlinedSecureTextField when forms get TextFieldState.
+@Suppress("DEPRECATION")
+@Composable
+fun KursbulTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    error: String? = null,
+    hint: String? = null,
+    secret: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Next,
+    onImeAction: (() -> Unit)? = null,
+    enabled: Boolean = true,
+    readOnly: Boolean = false,
+) {
+    val colors = KursbulTheme.colors
+    var visible by remember { mutableStateOf(false) }
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = colors.ink)
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = Modifier.fillMaxWidth().heightIn(min = KursbulSpacing.target),
+            enabled = enabled,
+            readOnly = readOnly,
+            singleLine = true,
+            isError = error != null,
+            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
+            shape = KursbulShapes.control,
+            visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
+            keyboardOptions = KeyboardOptions(
+                keyboardType = if (secret) KeyboardType.Password else keyboardType,
+                imeAction = imeAction,
+            ),
+            keyboardActions = KeyboardActions(onAny = { onImeAction?.invoke() }),
+            trailingIcon = if (secret) {
+                {
+                    TextButton(onClick = { visible = !visible }) {
+                        Text(
+                            text = stringResource(if (visible) R.string.action_hide_password else R.string.action_show_password),
+                            style = MaterialTheme.typography.labelLarge,
+                            color = colors.primaryText,
+                        )
+                    }
+                }
+            } else {
+                null
+            },
+            colors = OutlinedTextFieldDefaults.colors(
+                focusedContainerColor = colors.field,
+                unfocusedContainerColor = colors.field,
+                disabledContainerColor = colors.field,
+                errorContainerColor = colors.field,
+                focusedBorderColor = colors.primary,
+                unfocusedBorderColor = Color.Transparent,
+                disabledBorderColor = Color.Transparent,
+                errorBorderColor = colors.error,
+                focusedTextColor = colors.ink,
+                unfocusedTextColor = colors.ink,
+                disabledTextColor = colors.faint,
+                errorTextColor = colors.ink,
+                cursorColor = colors.primary,
+                errorCursorColor = colors.error,
+            ),
+        )
+        when {
+            error != null -> Text(
+                text = error,
+                style = MaterialTheme.typography.labelMedium,
+                color = colors.error,
+                modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            hint != null -> Text(text = hint, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        }
+    }
+}
+
+/** The one filled button of a screen. While [busy] it says what it is doing and ignores taps. */
+@Composable
+fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) {
+    val colors = KursbulTheme.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = KursbulShapes.control,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.primary,
+            contentColor = colors.onPrimary,
+            disabledContainerColor = colors.primary.copy(alpha = 0.5f),
+            disabledContentColor = colors.onPrimary,
+        ),
+    ) {
+        Text(text = if (busy) stringResource(R.string.action_working) else text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** The soft blue button (no border). */
+@Composable
+fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = KursbulTheme.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = KursbulShapes.control,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.primarySoft.compositeOver(colors.surface),
+            contentColor = colors.primaryText,
+            disabledContainerColor = colors.primarySoft.compositeOver(colors.surface).copy(alpha = 0.5f),
+            disabledContentColor = colors.faint,
+        ),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge)
+    }
+}
+
+/** Plain blue text for a small action. */
+@Composable
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = KursbulShapes.control,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.primaryText)
+    }
+}
+
+enum class MessageKind { INFO, SUCCESS, ERROR }
+
+/** A tinted block at the top of the content (the web `PageMessage`): errors stay, nothing floats. */
+@Composable
+fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    val (soft, ink) = when (kind) {
+        MessageKind.INFO -> colors.primarySoft to colors.primaryText
+        MessageKind.SUCCESS -> colors.successSoft to colors.success
+        MessageKind.ERROR -> colors.errorSoft to colors.error
+    }
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(soft.compositeOver(colors.surface), KursbulShapes.card)
+            .padding(KursbulSpacing.s3)
+            .semantics { liveRegion = if (kind == MessageKind.ERROR) LiveRegionMode.Assertive else LiveRegionMode.Polite },
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = ink)
+    }
+}
+
+/** A tick box with its sentence and, under it, a link that opens the legal text in the browser. */
+@Composable
+fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: String, linkText: String?, onLinkClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    Column {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = KursbulSpacing.target)
+                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // The whole row is the tap target; the box itself only draws.
+            Checkbox(
+                checked = checked,
+                onCheckedChange = null,
+                colors = CheckboxDefaults.colors(
+                    checkedColor = colors.primary,
+                    uncheckedColor = colors.control,
+                    checkmarkColor = colors.onPrimary,
+                ),
+            )
+            Spacer(Modifier.width(KursbulSpacing.s2))
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
+        }
+        if (linkText != null) {
+            QuietButton(text = linkText, onClick = onLinkClick, modifier = Modifier.padding(start = KursbulSpacing.s6))
+        }
+    }
+}
+
+/** Two tiles: Kullanıcı and Kurum hesabı (the web `AccountTypeSelect`). */
+@Composable
+fun <T> ChoiceTiles(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+    val colors = KursbulTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+        Text(text = label, style = MaterialTheme.typography.labelLarge, color = colors.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
+            for ((value, name) in options) {
+                val on = value == selected
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .heightIn(min = KursbulSpacing.target)
+                        .background(if (on) colors.primarySoft.compositeOver(colors.surface) else colors.field, KursbulShapes.control)
+                        .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
+                        .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        text = name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (on) colors.primaryText else colors.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A field that opens a list: the closed box shows the chosen text or the [placeholder]. */
+@Composable
+fun <T> DropdownField(
+    placeholder: String,
+    options: List<Pair<T, String>>,
+    selected: T?,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    invalid: Boolean = false,
+) {
+    val colors = KursbulTheme.colors
+    var open by remember { mutableStateOf(false) }
+    val shown = options.firstOrNull { it.first == selected }?.second
+    Box(modifier = modifier) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = KursbulSpacing.target)
+                .background(colors.field, KursbulShapes.control)
+                .then(if (invalid) Modifier.border(1.dp, colors.error, KursbulShapes.control) else Modifier)
+                .clickable(role = Role.DropdownList) { open = true }
+                .padding(start = KursbulSpacing.s3, end = KursbulSpacing.s2),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = shown ?: placeholder,
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (shown != null) colors.ink else colors.faint,
+                maxLines = 1,
+                modifier = Modifier.weight(1f),
+            )
+            Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.raised) {
+            for ((value, name) in options) {
+                DropdownMenuItem(
+                    text = { Text(text = name, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
+                    onClick = {
+                        onSelect(value)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}

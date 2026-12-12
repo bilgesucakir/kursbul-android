@@ -79,3 +79,16 @@ public fun checkBirthDate(value: String, today: LocalDate = LocalDate.now(ISTANB
     if (birth.plusYears(MIN_AGE).isAfter(today)) return ValidationError.ADULT_REQUIRED
     return null
 }
+
+/**
+ * The `yyyy-MM-dd` text for [checkBirthDate] from the three pickers (day, month, year). "" while one is missing or when the
+ * day does not exist in that month (31 Şubat), like the web's `BirthDateSelect`.
+ */
+public fun birthDateIso(day: Int?, month: Int?, year: Int?): String {
+    if (day == null || month == null || year == null) return ""
+    return try {
+        LocalDate.of(year, month, day).toString()
+    } catch (e: DateTimeException) {
+        ""
+    }
+}

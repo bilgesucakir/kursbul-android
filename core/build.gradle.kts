@@ -37,4 +37,6 @@ tasks.test {
 lint {
     warningsAsErrors = true
     abortOnError = true
+    // "TrulyRandom" is about SecureRandom on Android 4.3 and older; the app needs Android 8 (minSdk 26).
+    disable += "TrulyRandom"
 }

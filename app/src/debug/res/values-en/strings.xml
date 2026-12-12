@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="debug_side_title">Debug: side</string>
-    <string name="debug_side_user">User</string>
-    <string name="debug_side_kurum">Provider</string>
-</resources>

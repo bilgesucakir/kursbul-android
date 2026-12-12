@@ -4,6 +4,16 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 
+    <!-- Apple's web sign-in and the legal pages open in the default browser (ACTION_VIEW). Since Android 11 an app that
+         starts another app's activity should say so; this asks for nothing at install time. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" />
+        </intent>
+    </queries>
+
     <!-- allowBackup is off: the refresh token must never leave this phone through a backup (a restored phone starts signed out).
          Cleartext HTTP is off here; only the debug build allows it, for the emulator address (src/debug). -->
     <application
@@ -19,13 +29,27 @@
         android:theme="@style/Theme.Kursbul"
         android:usesCleartextTraffic="false"
         tools:targetApi="33">
+        <!-- singleTop: the Apple sign-in App Link arrives in onNewIntent of the running activity. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Android App Link for the end of Apple sign-in: https://kursbul.app/auth/apple/android?handoff=...&state=...
+                 It opens the app straight away once https://kursbul.app/.well-known/assetlinks.json lists com.kursbul.app and
+                 the signing key's SHA-256 (docs/setup.md section 2a). -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="kursbul.app"
+                    android:path="/auth/apple/android" />
             </intent-filter>
         </activity>
     </application>

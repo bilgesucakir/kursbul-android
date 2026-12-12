@@ -1,20 +1,29 @@
 package com.kursbul.app
 
+import android.content.Context
+import com.kursbul.app.data.ApiAuthBackend
+import com.kursbul.app.data.AuthBackend
+import com.kursbul.app.platform.KeystoreTokenStore
+import com.kursbul.app.session.AppleReturnInbox
+import com.kursbul.app.session.PendingSocialSignup
+import com.kursbul.app.session.SessionManager
 import com.kursbul.core.api.AccountApi
 import com.kursbul.core.api.ApiClient
 import com.kursbul.core.api.LegalApi
 import com.kursbul.core.auth.AuthApi
 import com.kursbul.core.auth.AuthSession
 import com.kursbul.core.auth.DeviceLabel
-import com.kursbul.core.auth.InMemoryTokenStore
 import com.kursbul.core.auth.TokenStore
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import okhttp3.HttpUrl
 
 /**
  * The few long-lived objects the app shares, created once in [KursbulApp]. No dependency-injection library:
  * a ViewModel factory (or a screen) asks the container for what it needs.
  */
-class AppContainer(baseUrl: HttpUrl, deviceModel: String?) {
+class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     private val http = ApiClient.defaultHttpClient()
 
     /** No session: sign-in, refresh, logout and public reads. */
@@ -23,14 +32,30 @@ class AppContainer(baseUrl: HttpUrl, deviceModel: String?) {
     val authApi = AuthApi(publicApi)
     val legalApi = LegalApi(publicApi)
 
-    // TODO(Android 2): replace with KeystoreTokenStore (Android Keystore + DataStore, excluded from backup).
-    // Until then the refresh token lives in memory only, so the app starts signed out.
-    val tokenStore: TokenStore = InMemoryTokenStore()
+    /** The refresh token, encrypted with a Keystore key (cleared on sign-out, never backed up). */
+    val tokenStore: TokenStore = KeystoreTokenStore(context.applicationContext)
 
     /** The refresh label is "Android app (<device model>)", never the name the user gave the phone. */
-    val session = AuthSession(authApi, tokenStore, DeviceLabel.forModel(deviceModel))
+    private val deviceLabel = DeviceLabel.forModel(deviceModel)
+    val session = AuthSession(authApi, tokenStore, deviceLabel)
 
     /** Every call that needs a signed-in person: adds the bearer token, refreshes once on 401. */
     val api = ApiClient(baseUrl, http, auth = session)
     val accountApi = AccountApi(api)
+
+    /** The same calls as [authApi], but sent with the bearer token (email verification needs a signed-in person). */
+    private val signedInAuthApi = AuthApi(api)
+
+    val backend: AuthBackend = ApiAuthBackend(authApi, signedInAuthApi, session, accountApi, legalApi, deviceLabel)
+
+    private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Who is signed in and which screen comes first (see [SessionManager]). */
+    val sessionManager = SessionManager(backend, appScope)
+
+    /** The Apple sign-in address that came back through the App Link, until the sign-in screen takes it. */
+    val appleReturns = AppleReturnInbox()
+
+    /** The social sign-up data between "Google/Apple said SIGNUP_REQUIRED" and the form. Memory only. */
+    val pendingSignup = PendingSocialSignup()
 }

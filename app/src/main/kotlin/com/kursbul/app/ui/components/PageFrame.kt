@@ -26,6 +26,23 @@ import com.kursbul.app.ui.theme.KursbulTheme
 /** A page: the title on the page background, then the page's boxes (a title sits above its box, never inside it). */
 @Composable
 fun PageFrame(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+    PageFrame(
+        header = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = KursbulTheme.colors.ink,
+                modifier = Modifier.semantics { heading() },
+            )
+        },
+        modifier = modifier,
+        content = content,
+    )
+}
+
+/** A page with its own header (the Keşfet placeholder shows the wordmark instead of the plain title). */
+@Composable
+fun PageFrame(header: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -34,12 +51,7 @@ fun PageFrame(title: String, modifier: Modifier = Modifier, content: @Composable
             .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s5),
         verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = KursbulTheme.colors.ink,
-            modifier = Modifier.semantics { heading() },
-        )
+        header()
         content()
     }
 }
@@ -59,7 +71,13 @@ fun SurfaceBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.(
 /** The empty screen of a tab that is built in a later step: its title and one short sentence. */
 @Composable
 fun PlaceholderPage(title: String, extra: @Composable ColumnScope.() -> Unit = {}) {
-    PageFrame(title) {
+    PlaceholderPage(header = { PageTitle(title) }, extra = extra)
+}
+
+/** Same, with its own header. */
+@Composable
+fun PlaceholderPage(header: @Composable () -> Unit, extra: @Composable ColumnScope.() -> Unit = {}) {
+    PageFrame(header) {
         SurfaceBox {
             Text(
                 text = stringResource(R.string.placeholder_empty),
@@ -69,5 +87,31 @@ fun PlaceholderPage(title: String, extra: @Composable ColumnScope.() -> Unit = {
         }
         extra()
         Spacer(Modifier.height(KursbulSpacing.s4))
+    }
+}
+
+@Composable
+private fun PageTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.headlineMedium,
+        color = KursbulTheme.colors.ink,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+/**
+ * What a tab that needs an account shows to someone who is signed out: one short sentence and the two next steps.
+ */
+@Composable
+fun SignInPrompt(title: String, text: String, onSignIn: () -> Unit, onSignUp: () -> Unit) {
+    PageFrame(title) {
+        SurfaceBox {
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
+            Spacer(Modifier.height(KursbulSpacing.s4))
+            PrimaryButton(text = stringResource(R.string.action_sign_in), onClick = onSignIn)
+            Spacer(Modifier.height(KursbulSpacing.s3))
+            SecondaryButton(text = stringResource(R.string.action_sign_up), onClick = onSignUp)
+        }
     }
 }

@@ -10,7 +10,7 @@ What the owner sets up once, outside the code. **No secret, key file or password
 
 ## 2. Google Cloud: Android OAuth client (needed for Google sign-in)
 
-Credential Manager asks for an ID token for the **web** client, but Google checks that an **Android** client exists for the app's package and signing key.
+Credential Manager asks for an ID token for the **web** client (its id is `BuildConfig.GOOGLE_WEB_CLIENT_ID`, public; override with the Gradle property or `local.properties` key `kursbul.googleWebClientId`), but Google checks that an **Android** client exists for the app's package and signing key.
 
 1. console.cloud.google.com → project **Kursbul** → APIs & Services → Credentials → **Create credentials → OAuth client ID**.
 2. Application type **Android**, name `Kursbul Android`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
@@ -48,7 +48,7 @@ This runs the `core` and `app` unit tests, lint (warnings count as errors) and b
 gradlew.bat installDebug
 ```
 
-then open "Kursbul" on the emulator. In a debug build the Profil tab has a "Kullanıcı / Kurum" switch to see both tab bars (until sign-in exists, step Android 2).
+then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows the signed-in account; use test accounts only.
 
 **API address:**
 
@@ -75,3 +75,7 @@ then open "Kursbul" on the emulator. In a debug build the Profil tab has a "Kull
 
 - **Firebase** (push): create a Firebase project linked to the Google Cloud project Kursbul, add the Android app `com.kursbul.app`, download `google-services.json` and keep it **out of git** (the build reads it from a local path). The API's push sending is not built yet.
 - **Google Play purchase checks** on the API (doc 27): uses the `kursbul-play` service account already on Render.
+
+## 7. Apple sign-in on Android: only against production
+
+Apple posts its answer to `https://api.kursbul.app/api/v1/auth/apple/android-callback`, so the one-time handoff code exists **only on the production API**. Apple sign-in therefore works only when the app's base URL is `https://api.kursbul.app` (put `kursbul.apiBaseUrl=https://api.kursbul.app` in `local.properties` to test it in a debug build; use test accounts only). Against the local API the handoff call answers `INVALID_APPLE_HANDOFF`. The App Link also needs `https://kursbul.app/.well-known/assetlinks.json` with `com.kursbul.app` and the signing key's SHA-256 (debug key for debug builds), and the `/auth/apple/android` web page.

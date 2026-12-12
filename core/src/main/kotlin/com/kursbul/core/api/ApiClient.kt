@@ -79,7 +79,7 @@ public class ApiClient(
             val fresh = source.refreshAfterRejected(token) ?: throw e
             return exchange(request, fresh)
         }
-    }
+        }
 
     /** Sends [request] and decodes the answer. */
     public suspend fun <T> request(request: ApiRequest, answer: KSerializer<T>): T {

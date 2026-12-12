@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Debug only: cleartext HTTP to the emulator's address for this PC and to localhost (adb reverse). Release has none. -->
+    <application android:networkSecurityConfig="@xml/network_security_config" />
+</manifest>

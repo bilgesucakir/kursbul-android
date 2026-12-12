@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Turkish is the main language (siz form). English is in values-en. Wording follows kursbul-vue-ui src/i18n/tr.ts. -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
+    <string name="app_name" translatable="false">Kursbul</string>
+
+    <!-- Tab bars -->
+    <string name="tab_explore">Keşfet</string>
+    <string name="tab_my_courses">Kurslarım</string>
+    <string name="tab_applications">Başvurularım</string>
+    <string name="tab_messages">Mesajlar</string>
+    <string name="tab_profile">Profil</string>
+    <string name="tab_panel">Kurum paneli</string>
+
+    <string name="placeholder_empty">Bu ekran sonraki adımlarda eklenecek.</string>
+
+    <!-- Kurum paneli: the panel pages in web menu order -->
+    <string name="panel_overview">Genel bakış</string>
+    <string name="panel_provider">Kurum</string>
+    <string name="panel_courses">Kurslar</string>
+    <string name="panel_students">Öğrenciler</string>
+    <string name="panel_dues">Aidat</string>
+    <string name="panel_equipment">Malzeme</string>
+    <string name="panel_applications">Başvurular</string>
+    <string name="panel_messages">Mesajlar</string>
+    <string name="panel_stats">İstatistikler</string>
+    <string name="panel_notifications">Bildirimler</string>
+
+    <!-- Form checks (core ValidationError) -->
+    <string name="validation_name_required">Bu alan boş bırakılamaz.</string>
+    <string name="validation_name_too_long">En fazla 100 karakter olabilir.</string>
+    <string name="validation_name_invalid">Harfle başlamalı; yalnızca harf, boşluk, kesme işareti (’), tire (-) ve nokta içerebilir.</string>
+    <string name="validation_email_required">E-posta adresinizi yazın.</string>
+    <string name="validation_email_invalid">Geçerli bir e-posta adresi yazın (örneğin ad@ornek.com).</string>
+    <string name="validation_password_weak">Şifre 10–128 karakter olmalı ve en az bir harf ile bir rakam içermeli.</string>
+    <string name="validation_birth_date_required">Doğum tarihinizi gün, ay ve yıl olarak seçin.</string>
+    <string name="validation_birth_date_invalid">Doğum tarihi geçerli değil.</string>
+    <string name="validation_adult_required">Hesap açmak için 18 yaşında veya daha büyük olmalısınız.</string>
+
+    <!-- API errors by code: our own texts, never the server message (web errors.byCode) -->
+    <string name="error_generic">Bir şeyler ters gitti. Lütfen tekrar deneyin.</string>
+    <string name="error_network">Sunucuya ulaşılamadı. İnternet bağlantınızı kontrol edin.</string>
+    <string name="error_rate_limit">Çok fazla deneme yapıldı. Lütfen biraz bekleyip tekrar deneyin.</string>
+    <plurals name="error_rate_limit_wait">
+        <item quantity="one">Çok fazla deneme yapıldı. Lütfen %1$d saniye sonra tekrar deneyin.</item>
+        <item quantity="other">Çok fazla deneme yapıldı. Lütfen %1$d saniye sonra tekrar deneyin.</item>
+    </plurals>
+    <string name="error_invalid_credentials">E-posta veya şifre hatalı.</string>
+    <string name="error_account_disabled">Hesabınız devre dışı bırakılmış. Destek ile iletişime geçin.</string>
+    <string name="error_code_cooldown">Yeni kod için biraz beklemeniz gerekiyor.</string>
+    <string name="error_server_busy">Sunucu şu an meşgul. Birkaç saniye sonra tekrar deneyin.</string>
+    <string name="error_validation_failed">Girdiğiniz bilgileri kontrol edin.</string>
+    <string name="error_weak_password">Şifre en az 10 karakter olmalı ve bir harf ile bir rakam içermeli.</string>
+    <string name="error_underage">Hesap açmak için 18 yaşında veya daha büyük olmalısınız.</string>
+    <string name="error_invalid_or_expired_code">Kod hatalı veya süresi dolmuş.</string>
+    <string name="error_email_not_verified">Önce e-posta adresinizi doğrulamanız gerekiyor.</string>
+    <string name="error_invalid_social_token">Giriş doğrulanamadı. Lütfen tekrar deneyin.</string>
+    <string name="error_invalid_signup_token">Kayıt oturumunuz sona erdi. Lütfen tekrar giriş yapmayı deneyin.</string>
+    <string name="error_social_email_missing">Apple hesabınızdan e-posta alınamadı. Apple Kimliği ayarlarından uygulamayı kaldırıp tekrar deneyin.</string>
+    <string name="error_account_exists_unverified">Bu e-posta ile doğrulanmamış bir hesap var. Önce şifrenizle giriş yapıp e-postanızı doğrulayın.</string>
+    <string name="error_account_exists">Bu e-posta ile zaten bir hesap var. Giriş yapmayı deneyin.</string>
+    <string name="error_identity_in_use">Bu giriş yöntemi başka bir hesapta kullanılıyor.</string>
+    <string name="error_provider_not_configured">Bu giriş yöntemi şu an kullanılamıyor.</string>
+    <string name="error_unauthenticated">Oturumunuz sona erdi. Lütfen tekrar giriş yapın.</string>
+    <string name="error_forbidden">Bu işlem için yetkiniz yok.</string>
+    <string name="error_reauthentication_required">Devam etmek için şifrenizi veya e-postanıza gelen kodu girin.</string>
+    <string name="error_reauthentication_failed">Şifre hatalı. Lütfen tekrar deneyin.</string>
+    <string name="error_invalid_request">İstek anlaşılamadı. Sayfayı yenileyip tekrar deneyin.</string>
+    <string name="error_not_found">Kayıt bulunamadı. Sayfayı yenileyip tekrar deneyin.</string>
+    <string name="error_invalid_two_factor_code">Kod geçersiz ya da süresi dolmuş. Güncel kodu yazın; olmuyorsa yeniden giriş yapın.</string>
+    <string name="error_legal_version_outdated">Yasal metinler güncellendi. Güncel metinleri okuyup kutuları yeniden işaretleyin.</string>
+    <string name="error_invalid_apple_handoff">Apple ile giriş tamamlanamadı. Lütfen tekrar deneyin.</string>
+</resources>

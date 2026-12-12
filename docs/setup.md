@@ -1,0 +1,53 @@
+# Setup before the first build
+
+What the owner sets up once, outside the code. **No secret, key file or password goes into this repo** (it is public). The app itself holds no secrets: every secret stays on Render.
+
+## 1. This PC (done, checked 2026-12-12)
+
+- Android Studio 2024.2 (Ladybug), Android SDK platform 35, emulator with a virtual device, JDK 21.
+- The debug signing key exists at `%USERPROFILE%\.android\debug.keystore` (Android Studio made it). Its SHA-1 is needed in step 2.
+- Optional: install a newer Android Studio when it asks; the project pins its own Gradle and plugin versions.
+
+## 2. Google Cloud: Android OAuth client (needed for Google sign-in)
+
+Credential Manager asks for an ID token for the **web** client, but Google checks that an **Android** client exists for the app's package and signing key.
+
+1. console.cloud.google.com → project **Kursbul** → APIs & Services → Credentials → **Create credentials → OAuth client ID**.
+2. Application type **Android**, name `Kursbul Android (debug)`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
+3. Later, add one Android client per other signing key: the **upload key** (step 4) and the **Play app signing key** (Play Console → Test and release → App integrity, after the first upload).
+4. Nothing changes on Render: the ID token's audience is the web client ID, already in `GOOGLE_CLIENT_IDS`.
+
+Print a key's SHA-1 (debug key passwords are the public default `android`):
+
+```
+keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androiddebugkey -storepass android -keypass android
+```
+
+## 2a. Apple: Return URL for Android sign-in
+
+developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → the Services ID `com.kursbul.web` → Sign in with Apple → **Configure**: add the domain `api.kursbul.app` and the Return URL `https://api.kursbul.app/api/v1/auth/apple/android-callback` next to the existing website ones. Save. Do this when the API route is built (step Android 2).
+
+The App Link file (`https://kursbul.app/.well-known/assetlinks.json`) needs the **SHA-256** of each signing key: debug (this PC), upload, and Play app signing.
+
+## 3. Running the app
+
+- **Emulator:** the debug build calls `http://10.0.2.2:8080`, which is this PC's local API (start `kursbul-api` with the local profile).
+- **Real phone:** turn on Developer options → USB debugging, connect it, and put `kursbul.apiBaseUrl=http://<this PC's LAN IP>:8080` in `local.properties` (never committed). The phone and PC must be on the same network.
+
+## 4. Release signing (before the first Play upload)
+
+1. Android Studio → Build → Generate Signed App Bundle → create a new **upload key** (keystore file + passwords).
+2. Keep the keystore file **outside the repo**, with a backup (a password manager or an encrypted drive). Losing it means asking Google to reset the upload key.
+3. Passwords go in `~/.gradle/gradle.properties` on this PC (`KURSBUL_UPLOAD_STORE_PASSWORD` and so on), never in the repo.
+4. In Play Console, use **Play App Signing** (default): Google keeps the app signing key, we only hold the upload key.
+
+## 5. Play Console (account and app entry already done, 2026-12-09)
+
+- Payments profile, bank account and tax form (owner-setup in the API repo, section 2.2): still open; needed before subscriptions can be sold.
+- First upload goes to **Internal testing**. Subscriptions (Başlangıç, Profesyonel) can be created only after a build with Play Billing is uploaded.
+- A new personal developer account must run a **closed test with at least 12 testers for 14 days** before applying for production.
+
+## 6. Later
+
+- **Firebase** (push): create a Firebase project linked to the Google Cloud project Kursbul, add the Android app `com.kursbul.app`, download `google-services.json` and keep it **out of git** (the build reads it from a local path). The API's push sending is not built yet.
+- **Google Play purchase checks** on the API (doc 27): uses the `kursbul-play` service account already on Render.

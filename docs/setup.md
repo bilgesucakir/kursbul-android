@@ -4,7 +4,7 @@ What the owner sets up once, outside the code. **No secret, key file or password
 
 ## 1. This PC (done, checked 2026-12-12)
 
-- Android Studio 2024.2 (Ladybug), Android SDK platform 35, emulator with a virtual device, JDK 21.
+- Android Studio 2026.2.3, Android SDK platform 37.2 (Android 17; also 35), emulator with a virtual device, JDK 25 inside Android Studio (the build targets 21).
 - The debug signing key exists at `%USERPROFILE%\.android\debug.keystore` (Android Studio made it). Its SHA-1 is needed in step 2.
 - Optional: install a newer Android Studio when it asks; the project pins its own Gradle and plugin versions.
 
@@ -13,7 +13,7 @@ What the owner sets up once, outside the code. **No secret, key file or password
 Credential Manager asks for an ID token for the **web** client, but Google checks that an **Android** client exists for the app's package and signing key.
 
 1. console.cloud.google.com → project **Kursbul** → APIs & Services → Credentials → **Create credentials → OAuth client ID**.
-2. Application type **Android**, name `Kursbul Android (debug)`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
+2. Application type **Android**, name `Kursbul Android`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
 3. Later, add one Android client per other signing key: the **upload key** (step 4) and the **Play app signing key** (Play Console → Test and release → App integrity, after the first upload).
 4. Nothing changes on Render: the ID token's audience is the web client ID, already in `GOOGLE_CLIENT_IDS`.
 
@@ -31,8 +31,32 @@ The App Link file (`https://kursbul.app/.well-known/assetlinks.json`) needs the 
 
 ## 3. Running the app
 
+Once, in `local.properties` at the repo root (git-ignored; Android Studio writes `sdk.dir` itself): `sdk.dir=C\:\\Users\\<you>\\AppData\\Local\\Android\\Sdk`.
+
+**Build and test from a terminal** (Windows, in the repo root; JAVA_HOME is Android Studio's bundled JDK):
+
+```
+set JAVA_HOME=C:\Program Files\Android\Android Studio\jbr
+gradlew.bat test lint assembleDebug
+```
+
+This runs the `core` and `app` unit tests, lint (warnings count as errors) and builds `app\build\outputs\apk\debug\app-debug.apk`. On Linux or macOS: `./gradlew test lint assembleDebug`.
+
+**Install on the emulator** (start a virtual device from Android Studio's Device Manager first; check it with `%LOCALAPPDATA%\Android\Sdk\platform-tools\adb devices`):
+
+```
+gradlew.bat installDebug
+```
+
+then open "Kursbul" on the emulator. In a debug build the Profil tab has a "Kullanıcı / Kurum" switch to see both tab bars (until sign-in exists, step Android 2).
+
+**API address:**
+
 - **Emulator:** the debug build calls `http://10.0.2.2:8080`, which is this PC's local API (start `kursbul-api` with the local profile).
-- **Real phone:** turn on Developer options → USB debugging, connect it, and put `kursbul.apiBaseUrl=http://<this PC's LAN IP>:8080` in `local.properties` (never committed). The phone and PC must be on the same network.
+- **Real phone:** turn on Developer options → USB debugging and connect it. The debug network config allows cleartext HTTP only for `10.0.2.2` and `localhost`, so do not use the LAN address; instead put `kursbul.apiBaseUrl=http://localhost:8080` in `local.properties` (never committed) and run `adb reverse tcp:8080 tcp:8080` after connecting the phone.
+- **Release** always uses `https://api.kursbul.app` and refuses a non-https address at start.
+
+**If the unit tests fail with `Could not find or load main class Files\Cloudflare\Cloudflare`:** the Windows `PATH` of this PC has a stray `"` after `C:\Program Files\Tailscale` (the entry reads `C:\Program Files\Tailscale";`). Android's unit-test task copies `PATH` into the test JVM's command line, and the quote breaks it. Remove the quote in Windows "Edit environment variables" and restart Android Studio / the terminal (or run `set PATH=%PATH:"=%` before `gradlew.bat`).
 
 ## 4. Release signing (before the first Play upload)
 

@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English never says "Kurum": it is "provider". Wording follows kursbul-vue-ui src/i18n/en.ts. -->
+<resources>
+    <!-- Tab bars -->
+    <string name="tab_explore">Explore</string>
+    <string name="tab_my_courses">My courses</string>
+    <string name="tab_applications">Applications</string>
+    <string name="tab_messages">Messages</string>
+    <string name="tab_profile">Profile</string>
+    <string name="tab_panel">Provider panel</string>
+
+    <string name="placeholder_empty">This screen will be added in a later step.</string>
+
+    <!-- Provider panel: the panel pages in web menu order -->
+    <string name="panel_overview">Overview</string>
+    <string name="panel_provider">Provider</string>
+    <string name="panel_courses">Courses</string>
+    <string name="panel_students">Students</string>
+    <string name="panel_dues">Dues</string>
+    <string name="panel_equipment">Equipment</string>
+    <string name="panel_applications">Applications</string>
+    <string name="panel_messages">Messages</string>
+    <string name="panel_stats">Statistics</string>
+    <string name="panel_notifications">Notifications</string>
+
+    <!-- Form checks (core ValidationError) -->
+    <string name="validation_name_required">This field cannot be empty.</string>
+    <string name="validation_name_too_long">It can be at most 100 characters.</string>
+    <string name="validation_name_invalid">It must start with a letter and can only contain letters, spaces, apostrophes (’), hyphens (-) and full stops.</string>
+    <string name="validation_email_required">Enter your email address.</string>
+    <string name="validation_email_invalid">Enter a valid email address (for example name@example.com).</string>
+    <string name="validation_password_weak">The password must be 10–128 characters and contain at least one letter and one digit.</string>
+    <string name="validation_birth_date_required">Choose your date of birth as day, month and year.</string>
+    <string name="validation_birth_date_invalid">The date of birth is not valid.</string>
+    <string name="validation_adult_required">You must be 18 or older to open an account.</string>
+
+    <!-- API errors by code: our own texts, never the server message -->
+    <string name="error_generic">Something went wrong. Please try again.</string>
+    <string name="error_network">Could not reach the server. Check your internet connection.</string>
+    <string name="error_rate_limit">Too many attempts. Please wait a moment and try again.</string>
+    <plurals name="error_rate_limit_wait">
+        <item quantity="one">Too many attempts. Please try again in %1$d second.</item>
+        <item quantity="other">Too many attempts. Please try again in %1$d seconds.</item>
+    </plurals>
+    <string name="error_invalid_credentials">Email or password is wrong.</string>
+    <string name="error_account_disabled">Your account has been disabled. Contact support.</string>
+    <string name="error_code_cooldown">You have to wait a little for a new code.</string>
+    <string name="error_server_busy">The server is busy right now. Try again in a few seconds.</string>
+    <string name="error_validation_failed">Check the information you entered.</string>
+    <string name="error_weak_password">The password must be at least 10 characters and contain a letter and a digit.</string>
+    <string name="error_underage">You must be 18 or older to open an account.</string>
+    <string name="error_invalid_or_expired_code">The code is wrong or has expired.</string>
+    <string name="error_email_not_verified">You have to verify your email address first.</string>
+    <string name="error_invalid_social_token">Sign-in could not be verified. Please try again.</string>
+    <string name="error_invalid_signup_token">Your sign-up session has ended. Please try signing in again.</string>
+    <string name="error_social_email_missing">No email could be read from your Apple account. Remove the app in your Apple ID settings and try again.</string>
+    <string name="error_account_exists_unverified">An unverified account exists with this email. Sign in with your password first and verify your email.</string>
+    <string name="error_account_exists">An account with this email already exists. Try signing in.</string>
+    <string name="error_identity_in_use">This sign-in method is used by another account.</string>
+    <string name="error_provider_not_configured">This sign-in method is not available right now.</string>
+    <string name="error_unauthenticated">Your session has ended. Please sign in again.</string>
+    <string name="error_forbidden">You are not allowed to do this.</string>
+    <string name="error_reauthentication_required">Enter your password or the code sent to your email to continue.</string>
+    <string name="error_reauthentication_failed">The password is wrong. Please try again.</string>
+    <string name="error_invalid_request">The request could not be understood. Refresh the page and try again.</string>
+    <string name="error_not_found">Not found. Refresh the page and try again.</string>
+    <string name="error_invalid_two_factor_code">The code is wrong or has expired. Enter the current code; if that fails, sign in again.</string>
+    <string name="error_legal_version_outdated">The legal texts were updated. Read the current texts and tick the boxes again.</string>
+    <string name="error_invalid_apple_handoff">Sign in with Apple could not be completed. Please try again.</string>
+</resources>

@@ -1,0 +1,16 @@
+# Gradle and build output
+/.gradle
+/build
+*/build
+.kotlin
+captures
+local.properties
+
+# IDE (Android Studio keeps its files out of git)
+/.idea
+*.iml
+
+# Secrets and signing: never commit
+*.keystore
+*.jks
+google-services.json

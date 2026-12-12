@@ -1,6 +1,6 @@
 # Architecture
 
-Planned 2026-12-12, before any code. This is the structure the skeleton will follow. Nothing here is built yet; libraries marked **(needs approval)** are proposals until the owner approves them after an OSV check.
+Planned 2026-12-12; step Android 1 (the skeleton: Gradle project, `core`, theme, both tab bars) was built the same day and follows this structure. Libraries marked **(needs approval)** were approved by the owner and OSV-checked before they were added (see [STATUS.md](STATUS.md) section 2); the ones not yet used by the skeleton (Credential Manager, MapLibre, Coil, Play Billing) still need that check when their step starts.
 
 The product is the same as the web and iOS apps: the screens and words come from the web spec (`kursbul-vue-ui/docs/sides/*.md`, `docs/tabs/*.md`), the colours, type and spacing from `kursbul-vue-ui/DESIGN.md` and `src/styles/tokens.css`, the API contract from `kursbul-api/docs/` (13 auth, 15–34 endpoints). Android differences go in [platform-notes.md](platform-notes.md).
 
@@ -10,10 +10,10 @@ The product is the same as the web and iOS apps: the screens and words come from
 |---|---|---|
 | Language | Kotlin 2.x | Android standard |
 | UI | Jetpack Compose with Material 3, themed with our tokens (no Material default colours or shapes) | one UI toolkit, matches the web parts |
-| Min / target SDK | min **26** (Android 8.0), target and compile **35** (Android 15) | 26 covers almost every phone in Türkiye and gives Android Keystore and java.time |
-| Build | Gradle Kotlin DSL, version catalog `gradle/libs.versions.toml`, every version pinned exactly | same rule as the web (exact versions) |
+| Min / target SDK | min **26** (Android 8.0), compile and target **37** (Android 17; compile uses the minor release **API 37.2**, `compileSdk { version = release(37) { minorApiLevel = 2 } }`) | 26 covers almost every phone in Türkiye and gives Android Keystore and java.time; 37.2 is the newest platform installed on the build PC (changed from 35 on 2026-12-12) |
+| Build | Gradle 9.9.4 (wrapper, checksum pinned), Android Gradle Plugin 9.5.3 (built-in Kotlin), Kotlin 2.5.0, Kotlin DSL, version catalog `gradle/libs.versions.toml`, every version pinned exactly | same rule as the web (exact versions); AGP 9.5 is the newest one Android Studio 2026.2.3 supports |
 | Package / application id | `com.kursbul.app` | fixed in Play Console (2026-12-09), permanent; same as the iOS bundle id |
-| JDK | 21 (installed) | |
+| JDK | 21 bytecode (`release 21` for Kotlin and Java); Gradle runs on Android Studio's bundled JDK (25) or any JDK 21+; CI uses Temurin 21 | no toolchain auto-download |
 
 ## 2. Modules and folders
 
@@ -56,7 +56,7 @@ No dependency-injection library at first: one small `AppContainer` created in `A
 
 ## 4. Networking
 
-- **Base URL per build type:** debug `http://10.0.2.2:8080` (the emulator's address for this PC); for a real phone, `kursbul.apiBaseUrl=http://<PC's LAN IP>:8080` in `local.properties` (never committed). Release `https://api.kursbul.app`. Exposed as `BuildConfig.API_BASE_URL`; release refuses a non-HTTPS URL at start.
+- **Base URL per build type:** debug `http://10.0.2.2:8080` (the emulator's address for this PC); `kursbul.apiBaseUrl=...` in `local.properties` (never committed) overrides it. For a real phone use `kursbul.apiBaseUrl=http://localhost:8080` and `adb reverse tcp:8080 tcp:8080` (the debug network config allows cleartext only for `10.0.2.2` and `localhost`, not for a LAN address). Release `https://api.kursbul.app`. Exposed as `BuildConfig.API_BASE_URL`; release refuses a non-HTTPS URL at start (`BaseUrl.require`).
 - **Cleartext HTTP only in debug**, through a debug-only network security config; release has none.
 - HTTP: OkHttp **(needs approval)**, no cookie jar, no disk cache of answers. JSON: kotlinx.serialization **(needs approval)**, ISO-8601 instants, `LocalDate` as its own type, unknown enum values decode to `UNKNOWN` so a new API value never crashes the app.
 - Path segments are encoded one by one (an id can never add a `/`).
@@ -107,4 +107,4 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 - `core`: JUnit on the JVM: decoding of every response type from made-up fixtures, error mapping, refresh with concurrent calls, form validation (same cases as the web `src/validation.test.ts`).
 - App: ViewModels with a fake `ApiClient`; Compose UI tests for the main flows later. No test touches the network or real accounts.
 - Runs: the emulator on this PC, and the owner's Android phone (USB debugging).
-- CI: a GitHub Actions job running `./gradlew test lint assembleDebug` on each pull request, once the skeleton exists.
+- CI: `.github/workflows/android.yml` runs `./gradlew test lint assembleDebug` on each pull request and on pushes to main.

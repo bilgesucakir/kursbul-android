@@ -17,7 +17,7 @@ gradlew.bat test lint assembleDebug
 gradlew.bat installDebug
 ```
 
-`installDebug` installs on a running emulator or a connected phone. The debug build talks to `http://10.0.2.2:8080` (the local API on this PC); see [docs/setup.md](docs/setup.md) section 3 for a real phone. On Linux or macOS use `./gradlew`.
+`installDebug` installs on a running emulator or a connected phone. Signed in, the side follows the account. Apple sign-in works only against `https://api.kursbul.app` (see docs/setup.md section 7). The debug build talks to `http://10.0.2.2:8080` (the local API on this PC); see [docs/setup.md](docs/setup.md) section 3 for a real phone. On Linux or macOS use `./gradlew`.
 
 ## Modules
 

@@ -1,5 +1,6 @@
 package com.kursbul.app.ui.navigation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -25,22 +26,32 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
+import com.kursbul.app.R
 import com.kursbul.app.feature.applications.ApplicationsScreen
 import com.kursbul.app.feature.messages.MessagesScreen
 import com.kursbul.app.feature.mycourses.MyCoursesScreen
 import com.kursbul.app.feature.panel.PanelScreen
 import com.kursbul.app.feature.profile.ProfileScreen
 import com.kursbul.app.feature.search.SearchScreen
+import com.kursbul.app.ui.components.SignInPrompt
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.model.Account
 import androidx.compose.material3.MaterialTheme
 
 /**
- * The frame of the signed-in app: a bottom bar for the current [side] and one nested graph per tab.
+ * The tabs: a bottom bar for the current [side] and one nested graph per tab. Signed out ([account] is null) it is the user side;
+ * the tabs that need an account show a "sign in" prompt.
  * A tab keeps its own back stack (state is saved and restored when you switch tabs); the system back
  * pops inside the tab, then goes to the first tab, then leaves the app. Rotation keeps all of it.
  */
 @Composable
-fun KursbulAppShell(side: Side, onSideChange: (Side) -> Unit) {
+fun KursbulAppShell(
+    side: Side,
+    account: Account?,
+    onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
+    onSignOut: suspend () -> Unit,
+) {
     // A new side gets a new controller (and so new back stacks).
     key(side) {
         val navController = rememberNavController()
@@ -63,7 +74,7 @@ fun KursbulAppShell(side: Side, onSideChange: (Side) -> Unit) {
             ) {
                 for (tab in tabs) {
                     navigation(route = tab.graphRoute, startDestination = tab.route) {
-                        composable(tab.route) { TabRoot(tab, side, onSideChange) }
+                        composable(tab.route) { TabRoot(tab, account, onSignIn, onSignUp, onSignOut) }
                     }
                 }
             }
@@ -111,13 +122,18 @@ private fun KursbulNavigationBar(tabs: List<Tab>, current: NavDestination?, onSe
 }
 
 @Composable
-private fun TabRoot(tab: Tab, side: Side, onSideChange: (Side) -> Unit) {
+private fun TabRoot(tab: Tab, account: Account?, onSignIn: () -> Unit, onSignUp: () -> Unit, onSignOut: suspend () -> Unit) {
     when (tab) {
         Tab.EXPLORE -> SearchScreen()
-        Tab.MY_COURSES -> MyCoursesScreen()
-        Tab.APPLICATIONS -> ApplicationsScreen()
-        Tab.MESSAGES -> MessagesScreen()
-        Tab.PROFILE -> ProfileScreen(side = side, onSideChange = onSideChange)
+        Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen()
+        Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else ApplicationsScreen()
+        Tab.MESSAGES -> if (account == null) Prompt(R.string.tab_messages, R.string.prompt_messages, onSignIn, onSignUp) else MessagesScreen()
+        Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(account, onSignOut)
         Tab.PANEL -> PanelScreen()
     }
+}
+
+@Composable
+private fun Prompt(@StringRes title: Int, @StringRes text: Int, onSignIn: () -> Unit, onSignUp: () -> Unit) {
+    SignInPrompt(stringResource(title), stringResource(text), onSignIn, onSignUp)
 }

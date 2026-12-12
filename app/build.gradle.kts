@@ -14,6 +14,12 @@ val localProperties = Properties().apply {
 val debugApiBaseUrl: String = localProperties.getProperty("kursbul.apiBaseUrl")?.trim().takeUnless { it.isNullOrEmpty() }
     ?: "http://10.0.2.2:8080"
 
+// The WEB OAuth client id (public, not a secret): Credential Manager asks Google for an ID token whose audience is this client,
+// which the API already accepts. Override with -Pkursbul.googleWebClientId=... or in local.properties.
+val googleWebClientId: String = localProperties.getProperty("kursbul.googleWebClientId")?.trim().takeUnless { it.isNullOrEmpty() }
+    ?: providers.gradleProperty("kursbul.googleWebClientId").orNull?.trim().takeUnless { it.isNullOrEmpty() }
+    ?: "271046757052-nr7og6k7a2e39b8q3o0tkcb4qaeb0ehe.apps.googleusercontent.com"
+
 android {
     namespace = "com.kursbul.app"
     // Android 17 (API 37.2, "minor" SDK release): the installed platform folder is android-37.2.
@@ -29,6 +35,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
+        buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
     }
 
     buildTypes {
@@ -82,6 +89,10 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.google.googleid)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
     debugImplementation(libs.androidx.compose.ui.test.manifest)

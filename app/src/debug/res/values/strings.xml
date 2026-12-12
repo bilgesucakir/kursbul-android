@@ -1,7 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="tr">
-    <!-- Debug builds only (until sign-in exists, step Android 2) -->
-    <string name="debug_side_title">Hata ayıklama: taraf</string>
-    <string name="debug_side_user">Kullanıcı</string>
-    <string name="debug_side_kurum">Kurum</string>
-</resources>

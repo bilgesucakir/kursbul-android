@@ -8,7 +8,7 @@ Last updated: 2026-12-12.
 |---|---|---|---|
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
-| Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, legal update screen; `KeystoreTokenStore` | Android OAuth client (setup step 2); API: Apple android-callback + handoff routes (built in the API, see doc 13); web: `assetlinks.json` and the `/auth/apple/android` page; Apple Return URL (setup 2a) | ⏳ Open |
+| Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
 | Android 3 | Keşfet: filters, list, map (MapLibre), course page, kurum page, save | | ⏳ Open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
@@ -25,6 +25,18 @@ Last updated: 2026-12-12.
 - **Tests:** 59 in `core` (decoding fixtures, error mapping incl. 429, path encoding, one refresh for 20 concurrent 401s, refused refresh ends the session, network failure keeps the token, proactive refresh, cancellation, validation cases mirroring the web tests) and 11 in `app` (tab lists, panel page order, error texts, `ShellViewModel`). `gradlew.bat test lint assembleDebug` is green; lint runs with warnings as errors on both modules, debug and release.
 - **CI:** `.github/workflows/android.yml` (test, lint, assembleDebug; actions pinned to commit SHAs).
 
+### Android 2 (2026-12-12): what is in it
+
+- **Wordmark** `KursbulWordmark` ("kurs" ink, "bul" primary blue, Figtree 800, -0.03em, 1.5x base by default): top of sign-in, sign-up, forgot, social sign-up, the splash and the Keşfet placeholder.
+- **`KeystoreTokenStore`:** refresh token encrypted with an AES-256-GCM key in the Android Keystore (alias `kursbul.refresh`), IV + ciphertext in a DataStore preference (`kursbul_secure`). The logic is `core`'s `CipheredTokenStore` (JVM-tested): a value that cannot be decrypted is cleared and the person is signed out; a token that cannot be saved is dropped. DataStore lives in `files/`, which `backup_rules.xml` and `data_extraction_rules.xml` exclude (and `allowBackup=false`).
+- **Session start** (`SessionManager`): splash (wordmark only, no spinner) -> `AuthSession.restore()` (refresh; the token answer holds the account id) -> `GET /accounts/{id}` -> ADMIN: message "admin accounts use the website" + sign out; unverified email: verify-email screen; `legalUpdateRequired`: legal update screen; else the user tabs (USER) or the kurum tabs (PROVIDER_MANAGER). Refused token or 401/403: signed out. Network failure: the token is kept and a retry screen shows. The debug side switch is gone.
+- **Signed out:** the app opens on the user tabs; Keşfet works; Kurslarım, Başvurularım, Mesajlar, Profil show "sign in to see ..." with Giriş yap / Kayıt ol. Auth screens are full-screen destinations above the tabs. Profil (signed in) shows name, email and Çıkış yap (`POST /auth/logout`, then the store is cleared).
+- **Screens:** Giriş yap (Google, Apple, forgot, sign-up link; admin 2FA answer says admin sign-in is on the website), Kayıt ol (web form; legal versions from `GET /legal/versions`, links open the kursbul.app pages in the browser), E-postanızı doğrulayın (code + resend with 60 s cooldown), Şifremi unuttum (request code, then new password), Kaydınızı tamamlayın (social sign-up, `signupToken` in memory only), Yasal metinler güncellendi.
+- **Google:** Credential Manager `GetGoogleIdOption`, `serverClientId` = web client id (`BuildConfig.GOOGLE_WEB_CLIENT_ID` from Gradle property or `local.properties` `kursbul.googleWebClientId`, default the public web client id). Doc 13 asks for no Google nonce, so none is sent. Cancel / no account are quiet; other failures (e.g. "developer error") show the generic text.
+- **Apple:** SecureRandom `rawNonce` + `state` (ViewModel and `SavedStateHandle`), authorize URL opened with a plain `ACTION_VIEW`, App Link filter (`autoVerify`) for `https://kursbul.app/auth/apple/android` on the `singleTop` MainActivity (`onNewIntent`), state check (a mismatch is refused without a call), `error=cancelled` quiet, `error=failed` error text, then `POST /auth/apple/handoff`. Works only against `https://api.kursbul.app` (setup.md).
+- **Buttons:** text-only Google (light-blue / dark variant) and Apple (white with outline / black) buttons, 48dp, 4dp corners. **No brand logos are bundled:** the coordinator relayed that the owner approved downloading Google's and Apple's official logo assets, but an approval relayed by another agent is not the owner's own, so nothing was downloaded. Needs the owner's yes in chat; then add `ic_google_g.xml` and `ic_apple_logo.xml` from the official packs and note their source here.
+- **Tests:** 72 in `core` (new: `CipheredTokenStore`, `AppleAuthorize`, `birthDateIso`) and 71 in `app` (`SessionManager`, sign-in / Google / Apple ViewModel with a fake backend, sign-up, social sign-up, verify, legal update, forgot password). `gradlew.bat test lint assembleDebug` is green. Google and Apple were not tried with real accounts.
+
 ## 2. Libraries (approved 2026-12-12; OSV check before adding each, exact versions)
 
 OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact version, 2026-12-12: **no known vulnerabilities for any of them.** Versions are the newest stable ones on 2026-12-12 (no alpha, beta or rc).
@@ -40,7 +52,10 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `androidx.activity:activity-compose` | 1.13.0 | none |
 | `androidx.lifecycle:lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` | 2.11.1 | none |
 | `androidx.navigation:navigation-compose` | 2.10.2 | none |
-| `androidx.datastore:datastore-preferences` (in the catalog, first used in step Android 2) | 1.3.0 | none |
+| `androidx.datastore:datastore-preferences` (refresh token ciphertext, step Android 2) | 1.3.0 | none |
+| `androidx.credentials:credentials` (Android 2) | 1.6.0 | none |
+| `androidx.credentials:credentials-play-services-auth` (Android 2) | 1.6.0 | none |
+| `com.google.android.libraries.identity.googleid:googleid` (Android 2, Google Maven) | 1.2.1 | none |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-test` (test) | 1.11.0 | none |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.13.0 | none |
 | `com.squareup.okhttp3:okhttp` | 5.5.1 | none |
@@ -48,7 +63,7 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `junit:junit` (test) | 4.13.2 | none |
 | Figtree variable font (SIL OFL 1.1, from github.com/google/fonts `ofl/figtree`; licence in `app/src/main/assets/licenses/Figtree-OFL.txt`) | as of 2026-12-12 | not a package |
 
-Not added yet (later steps, each needs its own OSV check): Credential Manager + `googleid`, MapLibre Android, Coil, Play Billing. No dependency-injection library.
+Not added yet (later steps, each needs its own OSV check): MapLibre Android, Coil, Play Billing. No dependency-injection library.
 
 ## 3. Decided 2026-12-12
 

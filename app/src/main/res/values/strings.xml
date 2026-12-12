@@ -69,4 +69,94 @@
     <string name="error_invalid_two_factor_code">Kod geçersiz ya da süresi dolmuş. Güncel kodu yazın; olmuyorsa yeniden giriş yapın.</string>
     <string name="error_legal_version_outdated">Yasal metinler güncellendi. Güncel metinleri okuyup kutuları yeniden işaretleyin.</string>
     <string name="error_invalid_apple_handoff">Apple ile giriş tamamlanamadı. Lütfen tekrar deneyin.</string>
+
+    <!-- The wordmark is the logo for now: "kurs" in ink, "bul" in the blue -->
+    <string name="wordmark" translatable="false">kursbul</string>
+
+    <!-- Shared actions -->
+    <string name="action_sign_in">Giriş yap</string>
+    <string name="action_sign_up">Kayıt ol</string>
+    <string name="action_sign_out">Çıkış yap</string>
+    <string name="action_working">Gönderiliyor…</string>
+    <string name="action_retry">Tekrar dene</string>
+    <string name="action_show_password">Göster</string>
+    <string name="action_hide_password">Gizle</string>
+    <string name="action_back_to_sign_in">Girişe dön</string>
+    <string name="common_or">veya</string>
+
+    <!-- Signed-out prompts on the tabs that need an account -->
+    <string name="prompt_my_courses">Kurslarınızı görmek için giriş yapın.</string>
+    <string name="prompt_applications">Başvurularınızı görmek için giriş yapın.</string>
+    <string name="prompt_messages">Mesajlarınızı görmek için giriş yapın.</string>
+    <string name="prompt_profile">Profilinizi görmek için giriş yapın.</string>
+
+    <!-- Fields -->
+    <string name="field_email">E-posta</string>
+    <string name="field_password">Şifre</string>
+    <string name="field_new_password">Yeni şifre</string>
+    <string name="field_first_name">Ad</string>
+    <string name="field_last_name">Soyad</string>
+    <string name="field_birth_date">Doğum tarihi</string>
+    <string name="field_account_type">Hesap türü</string>
+    <string name="field_code">Doğrulama kodu</string>
+    <string name="account_type_user">Kullanıcı</string>
+    <string name="account_type_provider">Kurum hesabı</string>
+    <string name="date_day">Gün</string>
+    <string name="date_month">Ay</string>
+    <string name="date_year">Yıl</string>
+    <string name="validation_consent_required">Devam etmek için Kullanım Koşulları ve Aydınlatma Metni kutularını işaretleyin.</string>
+    <string name="validation_fix_fields">Lütfen işaretli alanları düzeltin.</string>
+    <string name="validation_code_six">6 haneli kodu yazın.</string>
+
+    <!-- Sign in -->
+    <string name="login_forgot">Şifremi unuttum</string>
+    <string name="login_no_account">Hesabınız yok mu?</string>
+    <string name="login_google">Google ile oturum açın</string>
+    <string name="login_apple">Apple ile giriş yap</string>
+    <string name="login_two_factor_web">Yönetici hesaplarıyla giriş yalnızca web sitesinde yapılır (kursbul.app).</string>
+    <string name="login_browser_failed">Tarayıcı açılamadı. Lütfen tekrar deneyin.</string>
+
+    <!-- Sign up -->
+    <string name="register_password_rule">10–128 karakter; en az bir harf ve bir rakam içermeli.</string>
+    <string name="register_accept_terms">Kullanım koşullarını okudum ve kabul ediyorum.</string>
+    <string name="register_accept_privacy">Aydınlatma metnini (gizlilik bildirimi) okudum.</string>
+    <string name="register_read_terms">Kullanım koşullarını oku</string>
+    <string name="register_read_privacy">Aydınlatma metnini oku</string>
+    <string name="register_adult_note">Hesap açmak için 18 yaşında veya daha büyük olmalısınız.</string>
+    <string name="register_have_account">Zaten hesabınız var mı?</string>
+    <string name="register_login_after_failed">Kayıt isteği alındı ancak otomatik giriş yapılamadı. Bu e-posta zaten kayıtlıysa giriş sayfasından kendi şifrenizle girin.</string>
+    <string name="legal_load_error">Yasal metinlerin sürümleri alınamadı. İnternet bağlantınızı kontrol edip tekrar deneyin.</string>
+
+    <!-- Verify email -->
+    <string name="verify_title">E-postanızı doğrulayın</string>
+    <string name="verify_intro">E-posta adresinize 6 haneli bir kod gönderdik. Kodu aşağıya girin.</string>
+    <string name="verify_submit">Doğrula</string>
+    <string name="verify_resend">Kodu tekrar gönder</string>
+    <string name="verify_resend_in">Tekrar göndermek için %1$d sn bekleyin</string>
+    <string name="verify_resent">Yeni kod gönderildi.</string>
+
+    <!-- Forgot password -->
+    <string name="forgot_title">Şifremi unuttum</string>
+    <string name="forgot_request_submit">Kod gönder</string>
+    <string name="forgot_request_done">Bu e-posta ile bir hesap varsa, doğrulama kodu gönderildi.</string>
+    <string name="forgot_confirm_title">Yeni şifre belirleyin</string>
+    <string name="forgot_confirm_submit">Şifreyi değiştir</string>
+    <string name="forgot_done">Şifreniz değiştirildi. Şimdi giriş yapabilirsiniz.</string>
+
+    <!-- Social sign-up -->
+    <string name="social_title">Kaydınızı tamamlayın</string>
+    <string name="social_submit">Kaydı tamamla</string>
+
+    <!-- Legal update -->
+    <string name="legal_update_title">Yasal metinler güncellendi</string>
+    <string name="legal_update_intro">Kullanım koşulları ve aydınlatma metni güncellendi. Devam etmek için yeni metinleri okuyup kabul edin.</string>
+    <string name="legal_update_submit">Kabul et ve devam et</string>
+
+    <!-- Gates: admin account, start failure -->
+    <string name="admin_title">Yönetici hesabı</string>
+    <string name="admin_text">Yönetici hesapları web sitesini kullanır (kursbul.app). Bu uygulamada yönetici ekranı yoktur.</string>
+    <string name="start_failed_title">Bağlanılamadı</string>
+
+    <!-- Profil (signed in) -->
+    <string name="profile_signed_in_as">Giriş yapılan hesap</string>
 </resources>

@@ -75,4 +75,14 @@ class ValidationTest {
         assertEquals(BIRTH_DATE_INVALID, checkBirthDate("1990-02-30", today))
         assertEquals(BIRTH_DATE_INVALID, checkBirthDate("17.05.1990", today))
     }
+
+    @Test
+    fun birthDateTextFromThePickers() {
+        assertEquals("1990-05-07", birthDateIso(7, 5, 1990))
+        assertEquals("", birthDateIso(null, 5, 1990))
+        assertEquals("", birthDateIso(7, null, 1990))
+        assertEquals("", birthDateIso(7, 5, null))
+        assertEquals("", birthDateIso(31, 2, 1990), "31 Şubat does not exist")
+        assertEquals("2000-02-29", birthDateIso(29, 2, 2000))
+    }
 }

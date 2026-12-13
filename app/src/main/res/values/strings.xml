@@ -159,4 +159,214 @@
 
     <!-- Profil (signed in) -->
     <string name="profile_signed_in_as">Giriş yapılan hesap</string>
+
+    <!-- Sign-in page frame and the way into the guest search -->
+    <string name="auth_purpose">Spor, sanat, müzik ve el sanatları kurslarını bulun, başvurun; kurslarınızı tek yerden yönetin.</string>
+    <string name="login_browse">Kurslara göz at</string>
+
+    <!-- Guests: the dialog that asks for a sign-in (web signInPrompt) -->
+    <string name="guest_dialog_title">Giriş yapın</string>
+    <string name="guest_dialog_save">Bu kursu kaydetmek için giriş yapmanız gerekiyor.</string>
+    <string name="guest_dialog_apply">Bu kursa başvurmak için giriş yapmanız gerekiyor.</string>
+    <string name="guest_dialog_message">Mesaj göndermek için giriş yapmanız gerekiyor.</string>
+    <string name="action_cancel">Vazgeç</string>
+    <string name="action_close">Kapat</string>
+    <string name="action_back">Geri</string>
+    <string name="action_loading">Yükleniyor…</string>
+
+    <!-- Ara (public search) -->
+    <string name="search_title">Ara</string>
+    <string name="search_hint">Ne öğrenmek istersiniz? Voleybol, piyano, resim…</string>
+    <string name="search_clear">Aramayı temizle</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%d kurs</item>
+        <item quantity="other">%d kurs</item>
+    </plurals>
+    <string name="search_empty_title">Bu aramayla kurs bulunamadı.</string>
+    <string name="search_empty_text">Başka bir sözcük deneyin.</string>
+    <string name="search_load_error">Kurslar yüklenemedi.</string>
+    <string name="search_more_error">Daha fazla kurs yüklenemedi.</string>
+
+    <!-- A course row and the price -->
+    <string name="course_not_accepting">Başvuru almıyor</string>
+    <string name="course_free_trial">Ücretsiz deneme</string>
+    <string name="course_save">Kaydet</string>
+    <string name="course_apply">Başvur</string>
+    <string name="course_message">Mesaj gönder</string>
+    <string name="price_free">Ücretsiz</string>
+    <string name="price_unknown">Ücret için kurumla iletişime geçin</string>
+    <string name="price_unit_session">ders</string>
+    <string name="price_unit_month">ay</string>
+    <string name="price_unit_term">dönem</string>
+    <string name="price_unit_year">yıl</string>
+    <string name="price_one_time">tek sefer</string>
+    <string name="age_range">%1$d–%2$d yaş</string>
+    <string name="age_single">%1$d yaş</string>
+    <string name="age_from">%1$d yaş ve üzeri</string>
+    <string name="age_to">%1$d yaşa kadar</string>
+    <string name="grade_all">Tüm sınıf düzeyleri</string>
+    <string name="grade_number">%1$d. sınıf</string>
+    <string name="grade_university">Üniversite</string>
+    <string name="grade_range">%1$s – %2$s</string>
+    <string name="grade_from">%1$s ve üzeri</string>
+    <string name="grade_to">%1$s ve altı</string>
+    <plurals name="schedule_more">
+        <item quantity="one">+%1$d gün daha</item>
+        <item quantity="other">+%1$d gün daha</item>
+    </plurals>
+    <string-array name="days_long">
+        <item>Pazartesi</item>
+        <item>Salı</item>
+        <item>Çarşamba</item>
+        <item>Perşembe</item>
+        <item>Cuma</item>
+        <item>Cumartesi</item>
+        <item>Pazar</item>
+    </string-array>
+    <string-array name="days_short">
+        <item>Pzt</item>
+        <item>Sal</item>
+        <item>Çar</item>
+        <item>Per</item>
+        <item>Cum</item>
+        <item>Cmt</item>
+        <item>Paz</item>
+    </string-array>
+    <string name="place_online">Çevrimiçi</string>
+    <string name="place_to_be_agreed">Yeri birlikte kararlaştırılır</string>
+    <string name="place_client_home">Öğrencinin evinde</string>
+    <string name="place_outdoors">Açık havada</string>
+
+    <!-- Enum words (web courses.* and provider.*) -->
+    <string name="type_sports">Spor</string>
+    <string name="type_art">Sanat</string>
+    <string name="type_music">Müzik</string>
+    <string name="type_crafts">El işi ve hobi</string>
+    <string name="type_education">Eğitim</string>
+    <string name="format_group">Grup</string>
+    <string name="format_one_to_one">Birebir</string>
+    <string name="gender_all">Herkes</string>
+    <string name="gender_male">Yalnızca erkekler</string>
+    <string name="gender_female">Yalnızca kadınlar</string>
+    <string name="level_beginner">Başlangıç</string>
+    <string name="level_intermediate">Orta</string>
+    <string name="level_advanced">İleri</string>
+    <string name="period_all_year">Tüm yıl</string>
+    <string name="period_seasonal">Sezonluk</string>
+    <string name="period_fixed">Belirli süreli</string>
+    <string name="provider_type_club">Kulüp</string>
+    <string name="provider_type_school">Okul / kurs merkezi</string>
+    <string name="provider_type_municipality">Belediye</string>
+    <string name="provider_type_individual">Bireysel eğitmen</string>
+    <string name="disability_physical">Fiziksel / hareket</string>
+    <string name="disability_visual">Görme</string>
+    <string name="disability_hearing">İşitme</string>
+    <string name="disability_intellectual">Zihinsel</string>
+    <string name="disability_autism">Otizm spektrumu</string>
+    <string name="disability_other">Diğer</string>
+    <string name="approach_inclusive">Kaynaştırma: engelli ve engelsiz bireyler birlikte</string>
+    <string name="approach_disability_specific">Yalnızca engelli bireylere özel</string>
+    <string name="approach_both">İkisi de</string>
+    <string name="feature_step_free">Basamaksız giriş / tekerlekli sandalye erişimi</string>
+    <string name="feature_lift">Asansör (ya da her şey tek katta)</string>
+    <string name="feature_toilet">Erişilebilir tuvalet</string>
+    <string name="feature_changing_room">Erişilebilir soyunma odası / duş</string>
+    <string name="feature_parking">Erişilebilir otopark</string>
+
+    <!-- Course page (web course.*) -->
+    <string name="course_not_found_title">Kurs bulunamadı</string>
+    <string name="course_not_found_text">Bu kurs yayından kalkmış ya da hiç var olmamış olabilir.</string>
+    <string name="course_load_error">Kurs yüklenemedi.</string>
+    <string name="course_not_accepting_text">Bu kurs şu an başvuru almıyor.</string>
+    <string name="course_about">Kurs hakkında</string>
+    <string name="course_facts">Bilgiler</string>
+    <string name="fact_type">Tür</string>
+    <string name="fact_branch">Branş</string>
+    <string name="fact_sub_branches">Alt branşlar</string>
+    <string name="fact_format">Ders biçimi</string>
+    <string name="fact_level">Düzey</string>
+    <string name="fact_gender">Kimler katılabilir</string>
+    <string name="fact_ages">Yaş</string>
+    <string name="fact_grades">Sınıf düzeyi</string>
+    <string name="fact_instructors">Eğitmenler</string>
+    <string name="fact_capacity">Kontenjan</string>
+    <string name="fact_period">Dönem</string>
+    <string name="fact_dates">Tarihler</string>
+    <plurals name="instructor_count">
+        <item quantity="one">%d eğitmen</item>
+        <item quantity="other">%d eğitmen</item>
+    </plurals>
+    <plurals name="capacity_value">
+        <item quantity="one">%d kişi</item>
+        <item quantity="other">%d kişi</item>
+    </plurals>
+    <string name="dates_range">%1$s – %2$s</string>
+    <string name="badge_free_trial">Ücretsiz deneme dersi var</string>
+    <string name="badge_tryout">Seçme (deneme) gerekir</string>
+    <string name="badge_para">Para spor (uyarlanmış spor)</string>
+    <string name="course_schedule">Program</string>
+    <string name="course_schedule_none">Program bilgisi yok.</string>
+    <plurals name="course_sessions">
+        <item quantity="one">Haftada %1$d ders, toplam %2$s saat</item>
+        <item quantity="other">Haftada %1$d ders, toplam %2$s saat</item>
+    </plurals>
+    <string name="course_price">Ücret</string>
+    <string name="course_monthly_equivalent">Aylık karşılığı: yaklaşık %1$s</string>
+    <string name="course_price_notes">Ücret notu</string>
+    <string name="course_fees">Diğer ücretler</string>
+    <string name="course_fees_note">Tutarlar kurumdan öğrenilir.</string>
+    <string name="course_equipment">Ekipman</string>
+    <string name="course_equipment_none">Ekstra ekipman gerekmez.</string>
+    <string name="course_equipment_needed">Ekstra ekipman gerekir.</string>
+    <string name="equipment_provided">Kurs sağlar</string>
+    <string name="equipment_buy">Katılımcı satın alır</string>
+    <string name="equipment_rent">Katılımcı kiralayabilir</string>
+    <string name="equipment_what">Hangi ekipman</string>
+    <string name="equipment_cost">Yaklaşık maliyet</string>
+    <string name="course_place">Yer</string>
+    <string name="course_place_only_district">Kurs yerinin tam adresi kurs sayfasında gösterilmiyor; yalnızca bölgesi görünür.</string>
+    <string name="course_access">Erişilebilirlik</string>
+    <string name="access_approach">Yaklaşım</string>
+    <string name="access_types">Desteklenen engel türleri</string>
+    <string name="access_adaptations">Uyarlamalar ve ekipman</string>
+    <string name="access_companion_yes">Refakatçi derslere katılabilir</string>
+    <string name="access_companion_no">Refakatçi derslere katılamaz</string>
+    <string name="access_venue">Mekân</string>
+    <string name="access_yes">Var</string>
+    <string name="access_no">Yok</string>
+    <string name="access_other">Diğer önlemler</string>
+    <string name="course_health">Sağlık ve seçme</string>
+    <string name="health_warnings">Sağlık uyarıları</string>
+    <string name="health_report">Sağlık raporu gerekir. Kurum ile iletişime geçiniz.</string>
+    <string name="course_contact">Kurumun iletişim bilgileri</string>
+    <string name="contact_phone">Telefon</string>
+    <string name="contact_email">E-posta</string>
+
+    <!-- Kurum page (web providerPage.*) -->
+    <string name="provider_not_found_title">Kurum bulunamadı</string>
+    <string name="provider_not_found_text">Bu kurumun sayfası yayında değil ya da hiç var olmamış olabilir.</string>
+    <string name="provider_load_error">Kurum yüklenemedi.</string>
+    <string name="provider_about">Hakkında</string>
+    <string name="provider_contact">İletişim</string>
+    <string name="provider_website">İnternet sitesi</string>
+    <string name="provider_hours">Çalışma saatleri</string>
+    <string name="provider_closed">Kapalı</string>
+    <string name="provider_holidays_closed">Resmî tatillerde kapalıdır.</string>
+    <string name="provider_profile">Kısaca</string>
+    <string name="provider_age_range">Yaş aralığı</string>
+    <string name="provider_activities">Faaliyetler</string>
+    <string name="provider_athletes">Aktif sporcu sayısı</string>
+    <string name="provider_staff">Ekibin deneyimi</string>
+    <string name="provider_disability">Engelli bireylerle çalışma</string>
+    <string name="provider_disability_yes">Engelli bireylerle çalışıyor.</string>
+    <string name="provider_disability_notes">Ek notlar</string>
+    <string name="provider_locations">Konumlar</string>
+    <string name="provider_primary">Ana konum</string>
+    <string name="provider_service_areas">Hizmet bölgeleri</string>
+    <string name="provider_courses">Kurslar</string>
+    <string name="provider_no_courses">Bu kurumun şu an yayında kursu yok.</string>
+    <plurals name="provider_first_only">
+        <item quantity="one">İlk %1$d kurs gösteriliyor.</item>
+        <item quantity="other">İlk %1$d kurs gösteriliyor.</item>
+    </plurals>
 </resources>

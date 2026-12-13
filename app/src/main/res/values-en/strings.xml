@@ -154,4 +154,214 @@
 
     <!-- Profile (signed in) -->
     <string name="profile_signed_in_as">Signed in as</string>
+
+    <!-- Sign-in page frame and the way into the guest search -->
+    <string name="auth_purpose">Find and apply to sports, art, music and craft courses, or manage your own courses in one place.</string>
+    <string name="login_browse">Browse courses</string>
+
+    <!-- Guests: the dialog that asks for a sign-in (web signInPrompt) -->
+    <string name="guest_dialog_title">Sign in</string>
+    <string name="guest_dialog_save">You need to sign in to save this course.</string>
+    <string name="guest_dialog_apply">You need to sign in to apply for this course.</string>
+    <string name="guest_dialog_message">You need to sign in to send a message.</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_close">Close</string>
+    <string name="action_back">Back</string>
+    <string name="action_loading">Loading…</string>
+
+    <!-- Search (public) -->
+    <string name="search_title">Search</string>
+    <string name="search_hint">What would you like to learn? Volleyball, piano, painting…</string>
+    <string name="search_clear">Clear the search</string>
+    <plurals name="search_result_count">
+        <item quantity="one">%d course</item>
+        <item quantity="other">%d courses</item>
+    </plurals>
+    <string name="search_empty_title">No courses found for this search.</string>
+    <string name="search_empty_text">Try another word.</string>
+    <string name="search_load_error">The courses could not be loaded.</string>
+    <string name="search_more_error">More courses could not be loaded.</string>
+
+    <!-- A course row and the price -->
+    <string name="course_not_accepting">Not accepting applications</string>
+    <string name="course_free_trial">Free trial</string>
+    <string name="course_save">Save</string>
+    <string name="course_apply">Apply</string>
+    <string name="course_message">Send message</string>
+    <string name="price_free">Free</string>
+    <string name="price_unknown">Ask the provider for the price</string>
+    <string name="price_unit_session">lesson</string>
+    <string name="price_unit_month">month</string>
+    <string name="price_unit_term">term</string>
+    <string name="price_unit_year">year</string>
+    <string name="price_one_time">one time</string>
+    <string name="age_range">ages %1$d–%2$d</string>
+    <string name="age_single">age %1$d</string>
+    <string name="age_from">from age %1$d</string>
+    <string name="age_to">up to age %1$d</string>
+    <string name="grade_all">All grade levels</string>
+    <string name="grade_number">Grade %1$d</string>
+    <string name="grade_university">University</string>
+    <string name="grade_range">%1$s to %2$s</string>
+    <string name="grade_from">%1$s and above</string>
+    <string name="grade_to">%1$s and below</string>
+    <plurals name="schedule_more">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
+    <string-array name="days_long">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string-array name="days_short">
+        <item>Mon</item>
+        <item>Tue</item>
+        <item>Wed</item>
+        <item>Thu</item>
+        <item>Fri</item>
+        <item>Sat</item>
+        <item>Sun</item>
+    </string-array>
+    <string name="place_online">Online</string>
+    <string name="place_to_be_agreed">Place agreed later</string>
+    <string name="place_client_home">At the student’s home</string>
+    <string name="place_outdoors">Outdoors</string>
+
+    <!-- Enum words (web courses.* and provider.*) -->
+    <string name="type_sports">Sports</string>
+    <string name="type_art">Art</string>
+    <string name="type_music">Music</string>
+    <string name="type_crafts">Crafts &amp; hobbies</string>
+    <string name="type_education">Education</string>
+    <string name="format_group">Group</string>
+    <string name="format_one_to_one">One-to-one</string>
+    <string name="gender_all">Everyone</string>
+    <string name="gender_male">Boys and men only</string>
+    <string name="gender_female">Girls and women only</string>
+    <string name="level_beginner">Beginner</string>
+    <string name="level_intermediate">Intermediate</string>
+    <string name="level_advanced">Advanced</string>
+    <string name="period_all_year">All year</string>
+    <string name="period_seasonal">Seasonal</string>
+    <string name="period_fixed">Fixed duration</string>
+    <string name="provider_type_club">Club</string>
+    <string name="provider_type_school">School / course centre</string>
+    <string name="provider_type_municipality">Municipality</string>
+    <string name="provider_type_individual">Individual teacher</string>
+    <string name="disability_physical">Physical / mobility</string>
+    <string name="disability_visual">Visual</string>
+    <string name="disability_hearing">Hearing</string>
+    <string name="disability_intellectual">Intellectual</string>
+    <string name="disability_autism">Autism spectrum</string>
+    <string name="disability_other">Other</string>
+    <string name="approach_inclusive">Inclusive: people with and without disabilities together</string>
+    <string name="approach_disability_specific">Only for people with disabilities</string>
+    <string name="approach_both">Both</string>
+    <string name="feature_step_free">Step-free entrance / wheelchair access</string>
+    <string name="feature_lift">Lift (or everything on one floor)</string>
+    <string name="feature_toilet">Accessible toilet</string>
+    <string name="feature_changing_room">Accessible changing room / shower</string>
+    <string name="feature_parking">Accessible parking</string>
+
+    <!-- Course page (web course.*) -->
+    <string name="course_not_found_title">Course not found</string>
+    <string name="course_not_found_text">This course may have been taken down, or it never existed.</string>
+    <string name="course_load_error">The course could not be loaded.</string>
+    <string name="course_not_accepting_text">This course is not accepting applications right now.</string>
+    <string name="course_about">About the course</string>
+    <string name="course_facts">Details</string>
+    <string name="fact_type">Type</string>
+    <string name="fact_branch">Branch</string>
+    <string name="fact_sub_branches">Sub-branches</string>
+    <string name="fact_format">Lesson format</string>
+    <string name="fact_level">Level</string>
+    <string name="fact_gender">Who can join</string>
+    <string name="fact_ages">Age</string>
+    <string name="fact_grades">Grade</string>
+    <string name="fact_instructors">Instructors</string>
+    <string name="fact_capacity">Capacity</string>
+    <string name="fact_period">Period</string>
+    <string name="fact_dates">Dates</string>
+    <plurals name="instructor_count">
+        <item quantity="one">%d instructor</item>
+        <item quantity="other">%d instructors</item>
+    </plurals>
+    <plurals name="capacity_value">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="dates_range">%1$s to %2$s</string>
+    <string name="badge_free_trial">Free trial lesson</string>
+    <string name="badge_tryout">Tryout required</string>
+    <string name="badge_para">Para sport (adapted sport)</string>
+    <string name="course_schedule">Schedule</string>
+    <string name="course_schedule_none">No schedule given.</string>
+    <plurals name="course_sessions">
+        <item quantity="one">%1$d lesson a week, %2$s hours in total</item>
+        <item quantity="other">%1$d lessons a week, %2$s hours in total</item>
+    </plurals>
+    <string name="course_price">Price</string>
+    <string name="course_monthly_equivalent">Monthly equivalent: about %1$s</string>
+    <string name="course_price_notes">Price note</string>
+    <string name="course_fees">Other fees</string>
+    <string name="course_fees_note">Ask the provider for the amounts.</string>
+    <string name="course_equipment">Equipment</string>
+    <string name="course_equipment_none">No extra equipment is needed.</string>
+    <string name="course_equipment_needed">Extra equipment is needed.</string>
+    <string name="equipment_provided">Provided by the course</string>
+    <string name="equipment_buy">Participants buy it</string>
+    <string name="equipment_rent">Participants can rent it</string>
+    <string name="equipment_what">Which equipment</string>
+    <string name="equipment_cost">Approximate cost</string>
+    <string name="course_place">Place</string>
+    <string name="course_place_only_district">The exact address of this course is not shown; only the area is.</string>
+    <string name="course_access">Accessibility</string>
+    <string name="access_approach">Approach</string>
+    <string name="access_types">Disability types supported</string>
+    <string name="access_adaptations">Adaptations and equipment</string>
+    <string name="access_companion_yes">A companion can join the lessons</string>
+    <string name="access_companion_no">A companion cannot join the lessons</string>
+    <string name="access_venue">Venue</string>
+    <string name="access_yes">Yes</string>
+    <string name="access_no">No</string>
+    <string name="access_other">Other measures</string>
+    <string name="course_health">Health and tryouts</string>
+    <string name="health_warnings">Health warnings</string>
+    <string name="health_report">A health report is needed. Please contact the provider.</string>
+    <string name="course_contact">Provider contact details</string>
+    <string name="contact_phone">Phone</string>
+    <string name="contact_email">Email</string>
+
+    <!-- Provider page (web providerPage.*) -->
+    <string name="provider_not_found_title">Provider not found</string>
+    <string name="provider_not_found_text">This provider’s page is not public, or it never existed.</string>
+    <string name="provider_load_error">The provider could not be loaded.</string>
+    <string name="provider_about">About</string>
+    <string name="provider_contact">Contact</string>
+    <string name="provider_website">Website</string>
+    <string name="provider_hours">Opening hours</string>
+    <string name="provider_closed">Closed</string>
+    <string name="provider_holidays_closed">Closed on public holidays.</string>
+    <string name="provider_profile">At a glance</string>
+    <string name="provider_age_range">Age range</string>
+    <string name="provider_activities">Activities</string>
+    <string name="provider_athletes">Active athletes</string>
+    <string name="provider_staff">Staff experience</string>
+    <string name="provider_disability">Working with people with disabilities</string>
+    <string name="provider_disability_yes">Works with people with disabilities.</string>
+    <string name="provider_disability_notes">More notes</string>
+    <string name="provider_locations">Locations</string>
+    <string name="provider_primary">Main location</string>
+    <string name="provider_service_areas">Service areas</string>
+    <string name="provider_courses">Courses</string>
+    <string name="provider_no_courses">This provider has no published courses right now.</string>
+    <plurals name="provider_first_only">
+        <item quantity="one">The first %1$d course is shown.</item>
+        <item quantity="other">The first %1$d courses are shown.</item>
+    </plurals>
 </resources>

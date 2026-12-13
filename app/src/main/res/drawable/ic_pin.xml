@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Map pin: our own outline set, 24dp, 1.75 stroke, tinted where it is used (no icon library). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M12,21C12,21 5.5,14.6 5.5,9.8C5.5,6.2 8.4,3.5 12,3.5C15.6,3.5 18.5,6.2 18.5,9.8C18.5,14.6 12,21 12,21z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.75"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M12,7.5a2.4,2.4 0 1,0 0,4.8a2.4,2.4 0 1,0 0,-4.8z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.75"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>

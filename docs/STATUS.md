@@ -9,7 +9,7 @@ Last updated: 2026-12-12.
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
-| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | ⏳ Open |
+| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3a (2026-12-13) has the guest Ara list, course and kurum pages, guest dialog; filters, map, signed-in actions open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
@@ -24,6 +24,16 @@ Last updated: 2026-12-12.
 - **`app`:** `KursbulApp` + `AppContainer` (ApiClient and AuthSession with an in-memory token store; the Keystore store is step Android 2), theme from `tokens.css` (light and dark colours, Figtree variable font, type scale, shapes, spacing; every Material colour role set, so no default purple), Navigation Compose with the bottom bar (user 5 tabs, kurum 3 tabs, one back stack per tab), empty tab screens, the Kurum paneli page list as non-clickable rows, a debug-only "Kullanıcı / Kurum" switch on Profil, edge-to-edge, tr + en strings (incl. the web's error-code texts), `locales_config.xml`, `allowBackup=false` + data extraction rules, debug-only cleartext network config for `10.0.2.2` and `localhost`, placeholder launcher icon (a plain "K" on the Kursbul blue; replace before the store listing).
 - **Tests:** 59 in `core` (decoding fixtures, error mapping incl. 429, path encoding, one refresh for 20 concurrent 401s, refused refresh ends the session, network failure keeps the token, proactive refresh, cancellation, validation cases mirroring the web tests) and 11 in `app` (tab lists, panel page order, error texts, `ShellViewModel`). `gradlew.bat test lint assembleDebug` is green; lint runs with warnings as errors on both modules, debug and release.
 - **CI:** `.github/workflows/android.yml` (test, lint, assembleDebug; actions pinned to commit SHAs).
+
+### Android 3a (2026-12-13): what is in it
+
+- **Sign-in look:** as the web (centred 45sp wordmark + purpose sentence, surface card with centred heading, fields, primary button, "veya", Google then Apple both white with #747775 outline and centred text, links, "Kurslara göz at" with search icon). `Color.kt` compared with `tokens.css` light and dark: no differences found.
+- **Signed-out start:** the app opens on sign-in (no tabs, no bottom bar); the tabs come only after a sign-in, and a sign-out returns to sign-in. "Kurslara göz at" opens guest Ara over it with Kapat.
+- **Ara list:** `GET /courses/search` with `q` and paging (20 per page, no `sort`), rows like the web CourseRow (price as ₺600/ders, ₺1.800/ay, ₺3.600/dönem, ₺15.000/yıl, ₺500 · tek sefer; a discounted price shows with the old one struck through), heart on rows, loading, empty, error with retry, load-more with its own retry.
+- **Course page and kurum page** (public `/courses/{id}/public`, `/providers/{id}/public`): back arrow, title with heart, Başvur and Mesaj gönder (guests), kurum link, facts, schedule, price, equipment, place, access, health, contact; kurum page with about, hours, locations, course list. No Şikayet et for guests. Signed-in people get the same pages from the Ara tab without save/apply/message buttons.
+- **Guest dialog:** Kaydet, Başvur and Mesaj gönder show "Giriş yapın" with the matching sentence, **Giriş yap** (back to sign-in) and **Vazgeç**.
+- **Not built:** filters, map, photos and logos (Coil step), signed-in save/apply/message, tracking beacons (contact tap, apply start). The old "sign in to see" prompts in the tabs are unreachable now but still in the code.
+- **Tests:** core decoding and API tests, app tests for price format, schedule text, guest texts and string parity, SearchViewModel paging and errors, LoadViewModel.
 
 ### Android 2 (2026-12-12): what is in it
 

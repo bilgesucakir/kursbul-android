@@ -10,6 +10,8 @@ import com.kursbul.app.session.SessionManager
 import com.kursbul.core.api.AccountApi
 import com.kursbul.core.api.ApiClient
 import com.kursbul.core.api.LegalApi
+import com.kursbul.core.api.PublicCatalog
+import com.kursbul.core.api.SearchApi
 import com.kursbul.core.auth.AuthApi
 import com.kursbul.core.auth.AuthSession
 import com.kursbul.core.auth.DeviceLabel
@@ -31,6 +33,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     val authApi = AuthApi(publicApi)
     val legalApi = LegalApi(publicApi)
+
+    /** The public search, course and kurum reads (no sign-in needed). */
+    val catalog: PublicCatalog = SearchApi(publicApi)
 
     /** The refresh token, encrypted with a Keystore key (cleared on sign-out, never backed up). */
     val tokenStore: TokenStore = KeystoreTokenStore(context.applicationContext)

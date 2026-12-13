@@ -28,7 +28,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -44,8 +43,7 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.MessageBox
-import com.kursbul.app.ui.components.MessageKind
+import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -53,7 +51,7 @@ import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
 /**
- * Ara: the search box and the result list. [guest] is set when a signed-out person opened it over the sign-in screen: it fills the
+ * Ara: the search box and the result list, one page at a time with the page numbers under it. [guest] is set when a signed-out person opened it over the sign-in screen: it fills the
  * screen with a Kapat button, no bottom bar, and the heart asks to sign in. Without it (the Ara tab) the heart is not shown yet.
  */
 @Composable
@@ -64,13 +62,8 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null) {
     val listState = rememberLazyListState()
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
 
-    // The end of the list is near: ask for the next page (the view model ignores it while a page is on its way).
-    LaunchedEffect(listState, vm) {
-        snapshotFlow {
-            val info = listState.layoutInfo
-            (info.visibleItemsInfo.lastOrNull()?.index ?: 0) >= info.totalItemsCount - LOAD_AHEAD
-        }.collect { near -> if (near) vm.loadMore() }
-    }
+    // A new page starts at the top of the list.
+    LaunchedEffect(state.page, state.submitted) { listState.scrollToItem(0) }
 
     Column(
         modifier = Modifier
@@ -125,14 +118,8 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null) {
                         onHeart = if (guest != null) ({ asking = GuestAction.SAVE }) else null,
                     )
                 }
-                item(key = "footer") {
-                    when {
-                        state.loadingMore -> LoadingBlock()
-                        state.moreError != null -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                            MessageBox(MessageKind.ERROR, stringResource(R.string.search_more_error) + " " + state.moreError?.text().orEmpty())
-                            QuietButton(text = stringResource(R.string.action_retry), onClick = vm::retry)
-                        }
-                    }
+                item(key = "pager") {
+                    PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo)
                 }
             }
         }
@@ -143,9 +130,6 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null) {
         GuestSignInDialog(action = action, onSignIn = { asking = null; guest.onSignIn() }, onDismiss = { asking = null })
     }
 }
-
-/** How many rows before the end the next page is asked for. */
-private const val LOAD_AHEAD = 4
 
 @Composable
 private fun SearchField(text: String, onText: (String) -> Unit, onSearch: () -> Unit, onClear: () -> Unit, modifier: Modifier = Modifier) {

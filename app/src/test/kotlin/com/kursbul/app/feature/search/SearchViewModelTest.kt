@@ -26,53 +26,55 @@ class SearchViewModelTest {
     private fun vm() = SearchViewModel(catalog, pageSize = 2)
 
     @Test
-    fun startsWithTheFirstPageOfAllCoursesAndNoText() {
-        catalog.onSearch = { _, _ -> cardsPage(page = 0, totalPages = 2, from = 1, count = 2) }
+    fun startsOnPage1OfAllCoursesWithNoText() {
+        catalog.onSearch = { _, _ -> cardsPage(page = 0, totalPages = 3, from = 1, count = 2) }
         val vm = vm()
         assertEquals(listOf(null to 0), catalog.searches)
         val s = vm.state.value
         assertEquals(listOf("c1", "c2"), s.items.map { it.id })
-        assertTrue(s.hasMore)
+        assertEquals(1, s.page)
+        assertEquals(3, s.totalPages)
         assertFalse(s.loading)
         assertNull(s.error)
     }
 
     @Test
-    fun loadMoreAddsTheNextPageAndStopsAtTheEnd() {
-        catalog.onSearch = { _, page -> if (page == 0) cardsPage(0, 2, 1, 2) else cardsPage(1, 2, 3, 2) }
+    fun goToShowsOnlyThatPage() {
+        catalog.onSearch = { _, page -> cardsPage(page, 3, page * 2 + 1, 2) }
         val vm = vm()
-        vm.loadMore()
-        assertEquals(listOf("c1", "c2", "c3", "c4"), vm.state.value.items.map { it.id })
-        assertFalse(vm.state.value.hasMore)
-        assertFalse(vm.state.value.loadingMore)
-        vm.loadMore()
-        assertEquals(2, catalog.searches.size)
+        vm.goTo(3)
+        assertEquals(listOf("c5", "c6"), vm.state.value.items.map { it.id })
+        assertEquals(3, vm.state.value.page)
+        assertEquals(null to 2, catalog.searches.last())
+        vm.goTo(2)
+        assertEquals(listOf("c3", "c4"), vm.state.value.items.map { it.id })
     }
 
     @Test
-    fun loadMoreIsIgnoredWhileAPageIsOnItsWay() {
-        val gate = CompletableDeferred<Unit>()
-        catalog.onSearch = { _, page ->
-            if (page == 1) gate.await()
-            cardsPage(page, 3, page * 2 + 1, 2)
-        }
+    fun goToIgnoresPagesOutsideTheListAndThePageOnScreen() {
+        catalog.onSearch = { _, page -> cardsPage(page, 2, page * 2 + 1, 2) }
         val vm = vm()
-        vm.loadMore()
-        assertTrue(vm.state.value.loadingMore)
-        vm.loadMore()
-        vm.loadMore()
-        assertEquals(2, catalog.searches.size)
-        gate.complete(Unit)
-        assertEquals(4, vm.state.value.items.size)
-        assertFalse(vm.state.value.loadingMore)
+        vm.goTo(0)
+        vm.goTo(3)
+        vm.goTo(1)
+        assertEquals(1, catalog.searches.size)
     }
 
     @Test
-    fun anOverlappingPageDoesNotAddTheSameCourseTwice() {
-        catalog.onSearch = { _, page -> if (page == 0) cardsPage(0, 2, 1, 2) else cardsPage(1, 2, 2, 2) }
+    fun aSinglePageStillHasPage1() {
+        catalog.onSearch = { _, _ -> cardsPage(0, 0, 0, 0, total = 0) }
+        assertEquals(1, vm().state.value.totalPages)
+    }
+
+    @Test
+    fun aNewSearchGoesBackToPage1() {
+        catalog.onSearch = { _, page -> cardsPage(page, 3, page * 2 + 1, 2) }
         val vm = vm()
-        vm.loadMore()
-        assertEquals(listOf("c1", "c2", "c3"), vm.state.value.items.map { it.id })
+        vm.goTo(3)
+        vm.onText("yüzme")
+        vm.submit()
+        assertEquals("yüzme" to 0, catalog.searches.last())
+        assertEquals(1, vm.state.value.page)
     }
 
     @Test
@@ -119,7 +121,7 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aNewSearchDropsAPageThatWasStillOnItsWay() {
+    fun anOlderPageStillOnItsWayIsDropped() {
         val gate = CompletableDeferred<Unit>()
         catalog.onSearch = { text, page ->
             if (text == null && page == 1) {
@@ -132,12 +134,14 @@ class SearchViewModelTest {
             }
         }
         val vm = vm()
-        vm.loadMore()
+        vm.goTo(2)
+        assertTrue(vm.state.value.loading)
         vm.onText("yeni")
         vm.submit()
         gate.complete(Unit)
         assertEquals(listOf("c9"), vm.state.value.items.map { it.id })
-        assertFalse(vm.state.value.loadingMore)
+        assertEquals(1, vm.state.value.page)
+        assertFalse(vm.state.value.loading)
     }
 
     @Test
@@ -166,23 +170,20 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aFailedNextPageKeepsTheListAndRetryAsksForThatPageAgain() {
+    fun aFailedPageIsAnErrorAndRetryAsksForThatPageAgain() {
         var failSecond = true
         catalog.onSearch = { _, page ->
             if (page == 1 && failSecond) throw apiError(500, "SERVER_ERROR")
-            if (page == 0) cardsPage(0, 2, 1, 2) else cardsPage(1, 2, 3, 2)
+            cardsPage(page, 2, page * 2 + 1, 2)
         }
         val vm = vm()
-        vm.loadMore()
-        assertEquals(2, vm.state.value.items.size)
-        assertNotNull(vm.state.value.moreError)
-        assertNull(vm.state.value.error)
-        vm.loadMore() // stays quiet until the person taps retry
-        assertEquals(2, catalog.searches.size)
+        vm.goTo(2)
+        assertNotNull(vm.state.value.error)
+        assertEquals(2, vm.state.value.page)
         failSecond = false
         vm.retry()
-        assertEquals(4, vm.state.value.items.size)
-        assertNull(vm.state.value.moreError)
+        assertNull(vm.state.value.error)
+        assertEquals(listOf("c3", "c4"), vm.state.value.items.map { it.id })
         assertEquals(listOf(null to 0, null to 1, null to 1), catalog.searches)
     }
 

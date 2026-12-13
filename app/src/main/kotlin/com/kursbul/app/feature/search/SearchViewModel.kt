@@ -8,7 +8,6 @@ import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.api.SearchApi
 import com.kursbul.core.model.CourseCard
-import com.kursbul.core.model.Page
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,26 +21,26 @@ data class SearchUiState(
     val text: String = "",
     /** The text the list was searched with (null = no text). */
     val submitted: String? = null,
+    /** The courses of the page on screen. */
     val items: List<CourseCard> = emptyList(),
     val totalElements: Long = 0,
-    val hasMore: Boolean = false,
-    /** The first page is on its way. */
+    /** The page on screen, counted from 1 (what the pager shows). */
+    val page: Int = 1,
+    /** At least 1, so the pager always shows "1" (web search page, owner review W11). */
+    val totalPages: Int = 1,
+    /** A page is on its way. */
     val loading: Boolean = true,
-    /** A next page is on its way. */
-    val loadingMore: Boolean = false,
-    /** The first page failed: the screen shows the error state with a retry. */
+    /** The page failed: the screen shows the error state with a retry. */
     val error: ErrorText? = null,
-    /** A next page failed: the list stays and a retry sits under it. */
-    val moreError: ErrorText? = null,
 ) {
     /** The search worked and found nothing. */
     val isEmpty: Boolean get() = !loading && error == null && items.isEmpty()
 }
 
 /**
- * Ara: the text box and the paged list of `GET /courses/search` (no filters or map yet). Starts with the newest courses (no text, no sort:
- * the API default). A new search drops the old list and any answer still on its way; the next page is asked for at the end of the
- * list and added without doubles. The order of the list is the API's; nothing is sorted here.
+ * Ara: the text box and the result list of `GET /courses/search`, one page at a time with numbered pages under it (like the web: < 1 … 4 5 6 … 20 >).
+ * Starts with the newest courses (no text, no sort: the API default). A new search goes back to page 1; any answer still on its way for an
+ * older request is dropped. The order of the list is the API's; nothing is sorted here.
  */
 class SearchViewModel(
     private val catalog: PublicCatalog,
@@ -51,83 +50,59 @@ class SearchViewModel(
     val state: StateFlow<SearchUiState> = _state.asStateFlow()
 
     private var job: Job? = null
-    private var nextPage = 0
 
     init {
-        reload()
+        load(1)
     }
 
     fun onText(value: String) = _state.update { it.copy(text = value.take(SearchApi.MAX_QUERY_LENGTH)) }
 
-    /** Searches for the typed text (the keyboard's search key). */
+    /** Searches for the typed text (the keyboard's search key), from page 1. */
     fun submit() {
         val text = _state.value.text.trim()
         _state.update { it.copy(text = text, submitted = text.ifEmpty { null }) }
-        reload()
+        load(1)
     }
 
-    /** Empties the box; when a text search was showing, the list goes back to all courses. */
+    /** Empties the box; when a text search was showing, the list goes back to all courses, page 1. */
     fun clear() {
         val wasSearching = _state.value.submitted != null
         _state.update { it.copy(text = "", submitted = null) }
-        if (wasSearching) reload()
+        if (wasSearching) load(1)
     }
 
-    /** The retry of whatever failed last: the first page, else the next one. */
+    /** Opens page [page] (from 1) of the current search. Ignores pages outside the list and the page already on screen. */
+    fun goTo(page: Int) {
+        val s = _state.value
+        if (page < 1 || page > s.totalPages || (page == s.page && !s.loading && s.error == null)) return
+        load(page)
+    }
+
+    /** Asks for the page that failed again. */
     fun retry() {
-        val s = _state.value
-        when {
-            s.error != null -> reload()
-            s.moreError != null -> {
-                _state.update { it.copy(moreError = null) }
-                loadMore()
-            }
-        }
+        if (_state.value.error != null) load(_state.value.page)
     }
 
-    /** Called when the end of the list is near. Does nothing while a page is on its way, after a failed page (retry asks again), or at the end. */
-    fun loadMore() {
-        val s = _state.value
-        if (s.loading || s.loadingMore || !s.hasMore || s.error != null || s.moreError != null) return
-        _state.update { it.copy(loadingMore = true, moreError = null) }
-        val page = nextPage
-        val query = s.submitted
-        job = launchFetch(query, page) { answer ->
-            val known = _state.value.items.mapTo(HashSet()) { it.id }
-            _state.update {
-                it.copy(
-                    items = it.items + answer.items.filter { card -> card.id !in known },
-                    totalElements = answer.totalElements,
-                    hasMore = answer.hasMore,
-                    loadingMore = false,
-                )
-            }
-            nextPage = page + 1
-        }
-    }
-
-    private fun reload() {
+    private fun load(page: Int) {
         job?.cancel()
-        nextPage = 0
-        _state.update { it.copy(items = emptyList(), totalElements = 0, hasMore = false, loading = true, loadingMore = false, error = null, moreError = null) }
+        _state.update { it.copy(page = page, loading = true, error = null) }
         val query = _state.value.submitted
-        job = launchFetch(query, 0) { answer ->
-            _state.update { it.copy(items = answer.items, totalElements = answer.totalElements, hasMore = answer.hasMore, loading = false) }
-            nextPage = 1
-        }
-    }
-
-    private fun launchFetch(query: String?, page: Int, onAnswer: (Page<CourseCard>) -> Unit): Job =
-        viewModelScope.launch {
+        job = viewModelScope.launch {
             try {
-                onAnswer(catalog.searchCourses(query, page, pageSize))
+                val answer = catalog.searchCourses(query, page - 1, pageSize)
+                _state.update {
+                    it.copy(
+                        items = answer.items,
+                        totalElements = answer.totalElements,
+                        totalPages = answer.totalPages.coerceAtLeast(1),
+                        loading = false,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                val text = e.toErrorText()
-                _state.update {
-                    if (page == 0) it.copy(loading = false, error = text) else it.copy(loadingMore = false, moreError = text)
-                }
+                _state.update { it.copy(items = emptyList(), loading = false, error = e.toErrorText()) }
             }
         }
+    }
 }

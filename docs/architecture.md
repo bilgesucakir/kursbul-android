@@ -31,7 +31,7 @@ kursbul-android/
     platform/                KeystoreTokenStore, GoogleSignIn (Credential Manager), Billing, Share, Photos
     feature/
       auth/                  sign in, sign up, verify email, forgot password, social sign-up
-      search/                Keşfet: filters, list, map, course page, kurum page
+      search/                Ara: filters, list, map, course page, kurum page
       mycourses/ applications/ messages/ profile/ saved/ promotions/ notifications/
       panel/                 Kurum paneli: Genel bakış, Kurslar, Başvurular, Mesajlar, Öğrenciler, Aidat, Yoklama,
                              Malzeme, İstatistikler, Kurum (Bilgiler, Konumlar, Ekip, Üyelik, Ayarlar)
@@ -83,10 +83,10 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 
 | Side | Tabs |
 |---|---|
-| User | **Keşfet** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profil** (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar inside Profil) |
-| Kurum | **Keşfet** (search), **Kurum paneli**, **Profil** |
+| User | **Ara** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profil** (Kaydettiklerim, Kampanyalar, Ayarlar inside Profil; Bildirimler from a bell on Ara and Kurslarım) |
+| Kurum | **Kurs ara**, **Kurum paneli**, **Bildirimler**, **Profil** |
 
-**Kurum paneli** opens on Genel bakış with a list of the panel pages in the web panel menu order (Kurum, Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler, Bildirimler). Each opens inside the Kurum paneli tab's back stack. iOS uses the same 3 kurum tabs (owner decision 2026-12-12).
+**Kurum paneli** opens on Genel bakış with a list of the panel pages in the web panel menu order (Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler, Kurum). Each opens inside the Kurum paneli tab's back stack. Bildirimler is its own tab. iOS uses the same tabs (owner decision 2026-12-13, replaces the 3 Kurum tabs of 2026-12-12). **The code still has the old tabs** (Keşfet; Kurum: Keşfet, Kurum paneli, Profil).
 
 ## 7. Platform pieces
 

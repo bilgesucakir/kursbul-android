@@ -9,7 +9,7 @@ Last updated: 2026-12-12.
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
-| Android 3 | Keşfet: filters, list, map (MapLibre), course page, kurum page, save | | ⏳ Open |
+| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | ⏳ Open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
@@ -69,12 +69,26 @@ Not added yet (later steps, each needs its own OSV check): MapLibre Android, Coi
 
 - **Libraries:** the list above is approved; each one gets an OSV check before it is added, at an exact version.
 - **Apple sign-in on Android:** from the start, through Apple's web sign-in (architecture section 5).
-- **Kurum tab bar:** 3 tabs (Keşfet, Kurum paneli, Profil) on Android and iOS.
+- **Kurum tab bar:** 3 tabs (Keşfet, Kurum paneli, Profil) on Android and iOS. *Replaced 2026-12-13, see section 4.*
 - **SDK:** compile and target Android 17 (API 37; compile against the minor release 37.2).
+- **No kurum cover photo (owner, 2026-12-13):** the kapak fotoğrafı was removed from the product and the API (API V37: no `PUT` / `DELETE /providers/{providerId}/cover`, no `cover` field on the provider answers; the web removed its upload). Do not build a cover photo; Bilgiler has the logo only. Pictures are the logo, course photos and venue photos (API doc 25).
+
+- **Decided 2026-12-13 with the owner while building iOS (the Android code does not follow yet; details in [platform-notes.md](platform-notes.md)):**
+  - **Guests:** sign-in stays the start screen; a "Kurslara göz at" link opens Ara over it with Kapat and **no bottom bar**. Replaces "user tabs with sign-in prompts" (Android 2 above). Course and kurum pages are public.
+  - **Guest actions:** save (heart, Kaydet), Başvur and Mesaj gönder show a dialog "… için giriş yapmanız gerekiyor." with Giriş yap and Vazgeç; Şikayet et is hidden for guests.
+  - **Sign-in buttons:** Google first, then Apple, both white with logo left and text centred, like the web. This answers the logo question in Android 2 above: the owner asked for the logos in chat.
+  - **Prices on course cards:** "₺600/ders", "₺1.800/ay", "₺3.600/dönem", "₺15.000/yıl", no kuruş on whole amounts; one-time "₺500 · tek sefer". Lesson times as `HH:mm`.
+  - **Language:** Turkish main, English second.
+- **API details found while building iOS:**
+  - `GET /courses/search` refuses `sort=RELEVANCE` without `q` (400 `SORT_NEEDS_QUERY`) and `sort=DISTANCE` without a place (400 `SORT_NEEDS_LOCATION`). Leave the sort out by default.
+  - `GET /courses/{id}/public` sends the card fields **flat** at the top level (Java `@JsonUnwrapped CourseCardResponse card`), not under a `card` key: decode them from the same object.
+  - API doc 01 still says guests can't search; the API allows the public routes (search, map, clusters, `/courses/*/public`, `/providers/search`, `/providers/*/public`, the two tracking beacons).
 
 ## 4. Open decisions
+
+- **Tab bars changed (owner, 2026-12-13), code not updated yet:** user **Ara, Kurslarım, Başvurularım, Mesajlar, Profil** (Bildirimler from a bell on Ara and Kurslarım, no longer inside Profil); Kurum **Kurs ara, Kurum paneli, Bildirimler, Profil** (Mesajlar stays a page in Kurum paneli). Same on iOS. Needs: `Tabs.kt`, tab strings and the tab-list tests.
 
 - **Map dark mode:** the web inverts the positron style with a CSS filter; Android needs a dark style (OpenFreeMap's dark style or our own colours).
 - **Fonts:** Figtree (web, since 2026-12-09); the iOS docs still say Alegreya Sans.
 - **Type base size:** 15sp, the same as the web (owner review 2026-12-10), with the web rem ratios; one constant, `KursbulType.BASE`.
-- **English tab names:** Explore, My courses, Applications, Messages, Profile, Provider panel (short, so five tabs fit); the web header says "Find courses" and "My applications".
+- **English tab names:** Search, My courses, Applications, Messages, Profile; Kurum side Find courses, Provider panel, Notifications, Profile (to confirm; earlier proposal Explore for the search tab).

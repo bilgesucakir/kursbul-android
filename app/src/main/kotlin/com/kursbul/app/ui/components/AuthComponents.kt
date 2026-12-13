@@ -13,7 +13,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
@@ -23,11 +26,14 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalConfiguration
@@ -37,8 +43,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kursbul.app.R
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.app.ui.theme.KursbulType
@@ -50,8 +58,9 @@ import java.time.format.TextStyle
 private val AUTH_WIDTH = 448.dp
 
 /**
- * A full-screen page above the tabs (sign in, sign up, ...): the wordmark on top, then the title and the content,
- * centred in a column no wider than the web sign-in card. Handles the status bar and the keyboard itself.
+ * A full-screen page above the tabs (sign in, sign up, ...), laid out like the web `AuthLayout`: a big centred wordmark and the one
+ * sentence on what Kursbul is on the page background, then a card (surface colour, 11dp corners, no border) with the title and the
+ * content, centred. Handles the status bar and the keyboard itself.
  */
 @Composable
 fun AuthFrame(
@@ -60,10 +69,11 @@ fun AuthFrame(
     showWordmark: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val colors = KursbulTheme.colors
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(KursbulTheme.colors.bg)
+            .background(colors.bg)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .imePadding(),
         contentAlignment = Alignment.TopCenter,
@@ -73,19 +83,40 @@ fun AuthFrame(
                 .widthIn(max = AUTH_WIDTH)
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s5),
-            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+                .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s6),
+            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s5),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (showWordmark) KursbulWordmark(size = KursbulType.display)
-            if (title != null) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.headlineMedium,
-                    color = KursbulTheme.colors.ink,
-                    modifier = Modifier.semantics { heading() },
-                )
+            if (showWordmark) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                    KursbulWordmark(size = KursbulType.authWordmark)
+                    Text(
+                        text = stringResource(R.string.auth_purpose),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.muted,
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
-            content()
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(colors.surface, KursbulShapes.card)
+                    .padding(KursbulSpacing.s5),
+                verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                if (title != null) {
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = colors.ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                }
+                content()
+            }
         }
     }
 }
@@ -100,6 +131,17 @@ fun LinkLine(text: String, linkText: String, onClick: () -> Unit) {
     ) {
         Text(text = text, style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
         QuietButton(text = linkText, onClick = onClick)
+    }
+}
+
+/** "Kurslara göz at" with a search icon: the way into the guest search from the sign-in screen. */
+@Composable
+fun BrowseLink(text: String, onClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    TextButton(onClick = onClick, modifier = Modifier.defaultMinSize(minHeight = KursbulSpacing.target), shape = KursbulShapes.control) {
+        Icon(painter = painterResource(R.drawable.ic_tab_search), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(KursbulSpacing.s2))
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
     }
 }
 
@@ -139,68 +181,68 @@ fun BirthDateFields(
 }
 
 /**
- * Google and Apple buttons with each brand's official mark (res/drawable/ic_google_g, ic_apple_logo): Google's light-blue / dark variant and Apple's
- * white-with-outline / black variant, 4dp corners, 48dp high.
+ * Google and Apple buttons, the same on the web and in iOS: both white, the same height and corners, the brand mark at the left edge and
+ * the text centred (res/drawable/ic_google_g, ic_apple_logo). The thin grey outline (#747775) is Google's own brand rule for its
+ * white button; Apple's twin has the same shape. They stay white in the dark theme too, as the web buttons do.
  */
 @Composable
 fun SocialButtons(onGoogle: () -> Unit, onApple: () -> Unit, enabled: Boolean) {
-    val dark = KursbulTheme.colors.isDark
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
         BrandButton(
             text = stringResource(R.string.login_google),
             logo = R.drawable.ic_google_g,
-            tintLogo = false,
+            tintLogo = null,
             onClick = onGoogle,
             enabled = enabled,
-            face = if (dark) Color(0xFF131314) else Color(0xFFF0F4F9),
-            ink = if (dark) Color(0xFFE3E3E3) else Color(0xFF1F1F1F),
-            outline = if (dark) Color(0xFF8E918F) else null,
         )
         BrandButton(
             text = stringResource(R.string.login_apple),
             logo = R.drawable.ic_apple_logo,
-            tintLogo = true,
+            tintLogo = Color.Black,
             onClick = onApple,
             enabled = enabled,
-            face = if (dark) Color(0xFF000000) else Color(0xFFFFFFFF),
-            ink = if (dark) Color(0xFFFFFFFF) else Color(0xFF000000),
-            outline = if (dark) null else Color(0xFF000000),
         )
     }
 }
+
+/** White face, Google's #1F1F1F text and #747775 outline (brand rule); the same numbers for both buttons. */
+private val BRAND_FACE = Color(0xFFFFFFFF)
+private val BRAND_INK = Color(0xFF1F1F1F)
+private val BRAND_OUTLINE = Color(0xFF747775)
+private val BRAND_SHAPE = RoundedCornerShape(4.dp)
 
 @Composable
 private fun BrandButton(
     text: String,
     @DrawableRes logo: Int,
-    tintLogo: Boolean,
+    tintLogo: Color?,
     onClick: () -> Unit,
     enabled: Boolean,
-    face: Color,
-    ink: Color,
-    outline: Color?,
 ) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .background(face.copy(alpha = if (enabled) 1f else 0.6f), RoundedCornerShape(4.dp))
-            .then(if (outline != null) Modifier.border(1.dp, outline, RoundedCornerShape(4.dp)) else Modifier)
+            .background(BRAND_FACE.copy(alpha = if (enabled) 1f else 0.6f), BRAND_SHAPE)
+            .border(1.dp, BRAND_OUTLINE, BRAND_SHAPE)
+            .clip(BRAND_SHAPE)
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+            .padding(vertical = KursbulSpacing.s2),
         contentAlignment = Alignment.Center,
     ) {
         // The mark sits at the left edge and the text stays centred on the whole button, as on the web buttons.
         Image(
             painter = painterResource(logo),
             contentDescription = null,
-            colorFilter = if (tintLogo) ColorFilter.tint(ink) else null,
-            modifier = Modifier.align(Alignment.CenterStart).size(20.dp),
+            colorFilter = tintLogo?.let { ColorFilter.tint(it) },
+            modifier = Modifier.align(Alignment.CenterStart).padding(start = 14.dp).size(20.dp),
         )
         Text(
             text = text,
             style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Medium),
-            color = ink,
+            color = BRAND_INK,
+            modifier = Modifier.padding(horizontal = 44.dp),
+            textAlign = TextAlign.Center,
         )
     }
 }

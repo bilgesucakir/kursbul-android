@@ -28,7 +28,8 @@ val FigtreeFamily = FontFamily(
 
 /** The web scale in rem of the base size (tokens.css `--fs-*`), with the Android base of 16sp. */
 object KursbulType {
-    private const val BASE = 15f
+    /** The base size in sp, the same 15 as the web `--fs-base`; every other size is a rem ratio of it. */
+    const val BASE: Float = 15f
     val display: TextUnit = (BASE * 1.875f).sp // 28: the one big title of a landing page
     val title: TextUnit = (BASE * 1.5f).sp // 22.5: page title
     val section: TextUnit = (BASE * 1.125f).sp // 17: section heading
@@ -39,6 +40,8 @@ object KursbulType {
 
     /** The wordmark: 1.5 times the base size, the same as the web `.brand` (1.5rem). */
     val wordmark: TextUnit = (BASE * 1.5f).sp
+    /** The wordmark above the sign-in card: `calc(var(--fs-display) * 1.6)` of the web `AuthLayout`, 45sp. */
+    val authWordmark: TextUnit = (BASE * 1.875f * 1.6f).sp
     const val WORDMARK_WEIGHT: Int = 800
 
     const val LABEL_WEIGHT: Int = 600

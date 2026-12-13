@@ -13,6 +13,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -21,6 +22,7 @@ import com.kursbul.app.R
 import com.kursbul.app.platform.openInBrowser
 import com.kursbul.app.platform.requestGoogleIdToken
 import com.kursbul.app.ui.components.AuthFrame
+import com.kursbul.app.ui.components.BrowseLink
 import com.kursbul.app.ui.components.KursbulTextField
 import com.kursbul.app.ui.components.LinkLine
 import com.kursbul.app.ui.components.MessageBox
@@ -33,9 +35,9 @@ import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import kotlinx.coroutines.launch
 
-/** Giriş yap: email + password, Google, Apple. Full screen above the tabs; the system back returns. */
+/** Giriş yap: email + password, Google, Apple. Full screen; "Kurslara göz at" opens the guest search over it. */
 @Composable
-fun SignInScreen(onForgot: () -> Unit, onSignUp: () -> Unit, onSocialSignup: () -> Unit) {
+fun SignInScreen(onForgot: () -> Unit, onSignUp: () -> Unit, onSocialSignup: () -> Unit, onBrowse: () -> Unit) {
     val vm = appViewModel { c, saved ->
         SignInViewModel(c.backend, c.sessionManager, c.pendingSignup, c.appleReturns, saved)
     }
@@ -76,12 +78,11 @@ fun SignInScreen(onForgot: () -> Unit, onSignUp: () -> Unit, onSocialSignup: () 
                 busy = state.busy,
             )
         }
-        QuietButton(text = stringResource(R.string.login_forgot), onClick = onForgot, modifier = Modifier.align(Alignment.CenterHorizontally))
         Text(
             text = stringResource(R.string.common_or),
             style = MaterialTheme.typography.bodyLarge,
             color = KursbulTheme.colors.muted,
-            modifier = Modifier.align(Alignment.CenterHorizontally),
+            textAlign = TextAlign.Center,
         )
         SocialButtons(
             enabled = !state.busy,
@@ -92,10 +93,14 @@ fun SignInScreen(onForgot: () -> Unit, onSignUp: () -> Unit, onSocialSignup: () 
                 if (!openInBrowser(context, vm.beginApple())) vm.appleOpenFailed()
             },
         )
-        LinkLine(
-            text = stringResource(R.string.login_no_account),
-            linkText = stringResource(R.string.action_sign_up),
-            onClick = onSignUp,
-        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.fillMaxWidth()) {
+            QuietButton(text = stringResource(R.string.login_forgot), onClick = onForgot)
+            LinkLine(
+                text = stringResource(R.string.login_no_account),
+                linkText = stringResource(R.string.action_sign_up),
+                onClick = onSignUp,
+            )
+            BrowseLink(text = stringResource(R.string.login_browse), onClick = onBrowse)
+        }
     }
 }

@@ -180,7 +180,10 @@
     <string name="search_empty_title">No courses found for this search.</string>
     <string name="search_empty_text">Try another word.</string>
     <string name="search_load_error">The courses could not be loaded.</string>
-    <string name="search_more_error">More courses could not be loaded.</string>
+    <string name="pager_label">Pages</string>
+    <string name="pager_prev">Previous</string>
+    <string name="pager_next">Next</string>
+    <string name="pager_page">Page %1$d</string>
 
     <!-- A course row and the price -->
     <string name="course_not_accepting">Not accepting applications</string>

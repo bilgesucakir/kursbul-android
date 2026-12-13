@@ -185,7 +185,10 @@
     <string name="search_empty_title">Bu aramayla kurs bulunamadı.</string>
     <string name="search_empty_text">Başka bir sözcük deneyin.</string>
     <string name="search_load_error">Kurslar yüklenemedi.</string>
-    <string name="search_more_error">Daha fazla kurs yüklenemedi.</string>
+    <string name="pager_label">Sayfalar</string>
+    <string name="pager_prev">Önceki</string>
+    <string name="pager_next">Sonraki</string>
+    <string name="pager_page">Sayfa %1$d</string>
 
     <!-- A course row and the price -->
     <string name="course_not_accepting">Başvuru almıyor</string>

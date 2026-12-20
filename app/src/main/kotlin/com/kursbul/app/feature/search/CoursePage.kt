@@ -143,7 +143,7 @@ private fun CourseContent(
     val canAct = guestActions || userId != null
     run {
     PageColumn(band = {
-        BackChip(onBack)
+        BackRow(onBack, onReport = if (userId != null) onReport else null)
         if (typeName != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                 TypeDot(card.type)
@@ -290,17 +290,7 @@ private fun CourseContent(
                 if (details.healthReportRequired) BodyText(stringResource(R.string.health_report))
             }
         }
-
-        if (userId != null) QuietButtonStart(text = stringResource(R.string.report_action), onClick = onReport)
     }
-    }
-}
-
-/** The kurum name as a link-looking button at the start of the line. */
-@Composable
-private fun QuietButtonStart(text: String, onClick: () -> Unit) {
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
-        InlineLink(text = text, onClick = onClick)
     }
 }
 

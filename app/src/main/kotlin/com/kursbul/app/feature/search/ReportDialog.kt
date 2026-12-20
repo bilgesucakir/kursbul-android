@@ -62,7 +62,13 @@ fun ReportDialog(accountId: String, target: ReportTarget, targetId: String, onCl
         shape = KursbulShapes.card,
         title = {
             Text(
-                text = stringResource(if (target == ReportTarget.COURSE) R.string.report_title_course else R.string.report_title_provider),
+                text = stringResource(
+                    when (target) {
+                        ReportTarget.COURSE -> R.string.report_title_course
+                        ReportTarget.PROVIDER -> R.string.report_title_provider
+                        ReportTarget.MESSAGE -> R.string.report_title_message
+                    },
+                ),
                 style = MaterialTheme.typography.titleLarge,
             )
         },

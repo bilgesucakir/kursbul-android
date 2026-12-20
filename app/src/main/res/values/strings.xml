@@ -534,8 +534,6 @@
     <string name="theme_light">Açık</string>
     <string name="language_tr">Türkçe</string>
     <string name="language_en">English</string>
-    <string name="coming_title">Yakında</string>
-    <string name="coming_message">Mesajlaşma, Mesajlar sayfasıyla birlikte bir sonraki adımda geliyor.</string>
     <string name="location_use">Konumumu kullan</string>
     <string name="location_using">Yaklaşık konumunuz kullanılıyor.</string>
     <string name="location_remove">Konumu kaldır</string>
@@ -791,6 +789,7 @@
     <string name="appdetail_not_found_text">Bu başvuru bulunamadı ya da bu hesaba ait değil.</string>
     <string name="appdetail_load_error">Başvuru yüklenemedi.</string>
     <string name="appdetail_view_course">Kursa bak</string>
+    <string name="appdetail_view_provider">Kuruma bak</string>
     <string name="appdetail_details">Başvuru detayları</string>
     <string name="appdetail_name">Ad soyad</string>
     <string name="appdetail_birth_date">Doğum tarihi</string>
@@ -897,4 +896,72 @@
     <string name="transit_ferry">Vapur</string>
     <string name="transit_train">Tren</string>
     <string name="transit_other">Diğer</string>
+
+    <!-- Mesajlar (API doc 21; the web chat.* and chatEntry.* words) -->
+    <plurals name="msg_unread_lead">
+        <item quantity="one">%d okunmamış mesajınız var</item>
+        <item quantity="other">%d okunmamış mesajınız var</item>
+    </plurals>
+    <plurals name="msg_unread_cd">
+        <item quantity="one">%d okunmamış mesaj</item>
+        <item quantity="other">%d okunmamış mesaj</item>
+    </plurals>
+    <string name="msg_load_error">Konuşmalarınız yüklenemedi.</string>
+    <string name="msg_empty_title">Henüz mesajınız yok.</string>
+    <string name="msg_empty_text">Bir kursun ya da kurumun sayfasından yazabilirsiniz.</string>
+    <string name="msg_empty_action">Kurs ara</string>
+    <string name="msg_more">Daha fazla göster</string>
+    <string name="msg_loading">Yükleniyor…</string>
+    <string name="msg_you">Siz: %s</string>
+    <string name="msg_today">Bugün</string>
+    <string name="msg_yesterday">Dün</string>
+    <string name="msg_thread_not_found">Bu konuşma bulunamadı.</string>
+    <string name="msg_thread_error">Konuşma yüklenemedi.</string>
+    <string name="msg_no_messages">Bu konuşmada henüz mesaj yok.</string>
+    <string name="msg_older">Daha eski mesajlar</string>
+    <string name="msg_blocked_by_me">Bu konuşmayı engellediniz.</string>
+    <string name="msg_cannot_send">Bu konuşmada şu an mesaj gönderilemiyor.</string>
+    <string name="msg_block">Engelle</string>
+    <string name="msg_unblock">Engeli kaldır</string>
+    <string name="msg_block_title">Bu konuşmayı engelle</string>
+    <string name="msg_block_text">Engellerseniz karşı taraf size mesaj yazamaz. İstediğiniz zaman engeli kaldırabilirsiniz.</string>
+    <string name="msg_report_cd">Mesajı şikayet et</string>
+    <string name="msg_open_course_cd">Kursu aç: %s</string>
+    <string name="msg_open_provider_cd">Kurumu aç: %s</string>
+    <string name="msg_composer_label">Mesajınız</string>
+    <string name="msg_composer_hint">Mesajınızı yazın</string>
+    <string name="msg_send">Gönder</string>
+    <string name="msg_required">Bir mesaj yazın.</string>
+    <plurals name="msg_too_long">
+        <item quantity="one">En çok %d karakter yazabilirsiniz.</item>
+        <item quantity="other">En çok %d karakter yazabilirsiniz.</item>
+    </plurals>
+    <string name="msg_step_SUBMITTED">Başvurunuz gönderildi</string>
+    <string name="msg_step_IN_REVIEW">Başvurunuz incelemeye alındı</string>
+    <string name="msg_step_TRYOUT_PENDING">Seçmeye çağrıldınız</string>
+    <string name="msg_step_ACCEPTED">Başvurunuz kabul edildi</string>
+    <string name="msg_step_REJECTED">Başvurunuz kabul edilmedi</string>
+    <string name="msg_step_WITHDRAWN">Başvurunuzu geri çektiniz</string>
+    <string name="msg_step_LEFT">Kurstan ayrıldınız</string>
+    <string name="msg_step_REMOVED">Kurstan çıkarıldınız</string>
+    <string name="msg_step_COURSE_DELETED">Kurs kaldırıldı</string>
+    <string name="msg_new_title">Yeni mesaj</string>
+    <string name="msg_new_to">Kime</string>
+    <string name="msg_new_course">Kurs</string>
+    <string name="msg_new_missing">Mesaj yazmak için bir kursun ya da kurumun sayfasından başlayın.</string>
+    <string name="blocked_empty">Engellediğiniz bir kurum yok.</string>
+    <string name="blocked_load_error">Engellenen kurumlar yüklenemedi.</string>
+    <string name="blocked_since">Engelleme tarihi: %s</string>
+    <string name="blocked_unblock_cd">Engeli kaldır: %s</string>
+    <string name="blocked_unblocked">%s için engel kaldırıldı.</string>
+    <string name="blocked_confirm_text">%s ile yeniden yazışabilirsiniz. Karşı taraf da engellediyse engel sürer.</string>
+    <string name="profile_row_blocked_text">Engellediğiniz kurumlar</string>
+    <string name="report_title_message">Mesajı şikayet et</string>
+    <string name="error_chat_provider_not_found">Bu kuruma mesaj gönderilemiyor.</string>
+    <string name="error_chat_course_not_found">Bu kurs için mesaj gönderilemiyor.</string>
+    <string name="error_chat_own_provider">Yönettiğiniz kuruma mesaj gönderemezsiniz.</string>
+    <string name="error_chat_blocked">Bu konuşmada şu an mesaj gönderilemiyor.</string>
+    <string name="error_chat_start_limit">Bugün çok fazla yeni konuşma başlattınız. Yarın tekrar deneyin.</string>
+    <string name="error_chat_exists">Konuşma şu an açılamadı. Lütfen tekrar deneyin.</string>
+    <string name="error_chat_not_found">Bu konuşma bulunamadı.</string>
 </resources>

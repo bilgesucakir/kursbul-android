@@ -70,6 +70,13 @@ internal val ERROR_CODE_TEXTS: Map<String, Int> = mapOf(
     "DUPLICATE_APPLICATION" to R.string.error_app_duplicate,
     "INVALID_STATUS_TRANSITION" to R.string.error_app_status_changed,
     "APPLICATION_LIMIT_REACHED" to R.string.error_app_limit,
+    // Chat (API doc 21), with the web's `chat.errors` wording
+    "OWN_PROVIDER" to R.string.error_chat_own_provider,
+    "CONVERSATION_BLOCKED" to R.string.error_chat_blocked,
+    "CONVERSATION_UNAVAILABLE" to R.string.error_chat_blocked,
+    "CHAT_START_LIMIT_REACHED" to R.string.error_chat_start_limit,
+    "CONVERSATION_EXISTS" to R.string.error_chat_exists,
+    "CONVERSATION_NOT_FOUND" to R.string.error_chat_not_found,
 )
 
 /** The text for any failure of a call. Unknown codes fall back to the generic text. */

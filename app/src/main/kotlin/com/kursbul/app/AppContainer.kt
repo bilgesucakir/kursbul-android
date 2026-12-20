@@ -14,6 +14,8 @@ import com.kursbul.core.api.AccountApi
 import com.kursbul.core.api.ApiClient
 import com.kursbul.core.api.ApplicationApi
 import com.kursbul.core.api.Applications
+import com.kursbul.core.api.Chat
+import com.kursbul.core.api.ChatApi
 import com.kursbul.core.api.LegalApi
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.api.ReferenceApi
@@ -72,6 +74,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     /** Başvur and Başvurularım: send, list, read, withdraw (API doc 19). */
     val applications: Applications = ApplicationApi(api)
+
+    /** Mesajlar: conversations, messages, block (API doc 21). */
+    val chat: Chat = ChatApi(api)
 
     /** The ids of the saved courses, for the hearts. */
     val saved = SavedCourses(userActions)

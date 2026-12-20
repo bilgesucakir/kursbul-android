@@ -11,7 +11,7 @@ public data class SavedIds(val courseIds: List<String> = emptyList())
 public data class ReportRequest(val targetType: String, val targetId: String, val reason: String)
 
 /** What can be reported from the phone (API doc 21). */
-public enum class ReportTarget { COURSE, PROVIDER }
+public enum class ReportTarget { COURSE, PROVIDER, MESSAGE }
 
 /** What the signed-in person does on the course and kurum pages. A fake replaces it in tests. */
 public interface UserActions {

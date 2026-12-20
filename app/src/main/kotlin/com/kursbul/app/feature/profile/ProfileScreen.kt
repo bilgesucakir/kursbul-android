@@ -60,6 +60,7 @@ fun ProfileScreen(
     onSignOut: suspend () -> Unit,
     onOpenSaved: () -> Unit,
     onOpenSessions: () -> Unit,
+    onOpenBlocked: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -93,7 +94,7 @@ fun ProfileScreen(
             LinkRow(stringResource(R.string.profile_row_sessions), stringResource(R.string.profile_row_sessions_text), onOpenSessions)
             SoonRow(stringResource(R.string.profile_row_security))
             SoonRow(stringResource(R.string.profile_row_notifications))
-            if (isUser) SoonRow(stringResource(R.string.profile_row_blocked))
+            if (isUser) LinkRow(stringResource(R.string.profile_row_blocked), stringResource(R.string.profile_row_blocked_text), onOpenBlocked)
             SoonRow(stringResource(R.string.profile_row_data))
         }
         DeleteAccountSection(account)

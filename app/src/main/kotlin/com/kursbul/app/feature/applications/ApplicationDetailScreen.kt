@@ -62,7 +62,8 @@ fun ApplicationDetailScreen(
     sent: Boolean,
     onBack: () -> Unit,
     onOpenCourse: (String) -> Unit,
-    onMessage: (String) -> Unit = {},
+    onOpenProvider: (String) -> Unit = {},
+    onMessage: (courseId: String?, conversationId: String?) -> Unit = { _, _ -> },
 ) {
     val vm = appViewModel(key = "application-$applicationId") { c, _ -> ApplicationDetailViewModel(accountId, applicationId, c.applications) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -75,7 +76,7 @@ fun ApplicationDetailScreen(
         notFoundText = R.string.appdetail_not_found_text,
         failedTitle = R.string.appdetail_load_error,
     ) { app ->
-        DetailContent(app, state, sent, vm, onBack, onOpenCourse, onMessage)
+        DetailContent(app, state, sent, vm, onBack, onOpenCourse, onOpenProvider, onMessage)
     }
     state.pending?.let { action -> ConfirmDialog(action, state.application, state.busy, vm) }
 }
@@ -88,7 +89,8 @@ private fun DetailContent(
     vm: ApplicationDetailViewModel,
     onBack: () -> Unit,
     onOpenCourse: (String) -> Unit,
-    onMessage: (String) -> Unit,
+    onOpenProvider: (String) -> Unit = {},
+    onMessage: (courseId: String?, conversationId: String?) -> Unit,
 ) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
@@ -106,12 +108,26 @@ private fun DetailContent(
                     trailingIcon = R.drawable.ic_chevron_right,
                 )
             }
-            Text(text = app.providerName, style = MaterialTheme.typography.titleMedium, color = colors.onBandSoft)
+            val providerId = app.providerId
+            if (providerId == null) {
+                Text(text = app.providerName, style = MaterialTheme.typography.titleMedium, color = colors.onBandSoft)
+            } else {
+                // The kurum name opens the kurum page; the chevron after it says so (owner 2026-12-20)
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.appdetail_view_provider), onClick = { onOpenProvider(providerId) }),
+                ) {
+                    Text(text = app.providerName, style = MaterialTheme.typography.titleMedium, color = colors.onBandSoft, modifier = Modifier.weight(1f, fill = false))
+                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.onBandSoft, modifier = Modifier.size(KursbulSpacing.icon))
+                }
+            }
             // The status on the left and "Mesaj gönder" on the right, one row (owner 2026-12-20)
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 StatusPill(text = stringResource(app.status.textRes()), kind = app.status.pillKind())
                 Spacer(modifier = Modifier.weight(1f))
-                app.courseId?.let { id -> ContactButton(text = stringResource(R.string.course_message), onClick = { onMessage(id) }) }
+                if (app.courseId != null || app.conversationId != null) {
+                    ContactButton(text = stringResource(R.string.course_message), onClick = { onMessage(app.courseId, app.conversationId) })
+                }
             }
         },
     ) {

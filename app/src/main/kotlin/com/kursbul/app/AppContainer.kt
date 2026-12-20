@@ -3,6 +3,7 @@ package com.kursbul.app
 import android.content.Context
 import com.kursbul.app.data.ApiAuthBackend
 import com.kursbul.app.data.AuthBackend
+import com.kursbul.app.platform.AppearanceStore
 import com.kursbul.app.platform.KeystoreTokenStore
 import com.kursbul.app.session.AppleReturnInbox
 import com.kursbul.app.session.PendingSocialSignup
@@ -11,11 +12,16 @@ import com.kursbul.core.api.AccountApi
 import com.kursbul.core.api.ApiClient
 import com.kursbul.core.api.LegalApi
 import com.kursbul.core.api.PublicCatalog
+import com.kursbul.core.api.ReferenceApi
+import com.kursbul.core.api.ReferenceCatalog
+import com.kursbul.core.api.UserActions
+import com.kursbul.core.api.UserActionsApi
 import com.kursbul.core.api.SearchApi
 import com.kursbul.core.auth.AuthApi
 import com.kursbul.core.auth.AuthSession
 import com.kursbul.core.auth.DeviceLabel
 import com.kursbul.core.auth.TokenStore
+import com.kursbul.core.search.SavedCourses
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -40,6 +46,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** The refresh token, encrypted with a Keystore key (cleared on sign-out, never backed up). */
     val tokenStore: TokenStore = KeystoreTokenStore(context.applicationContext)
 
+    /** Görünüm: theme and language, kept on the device and read before the first frame. */
+    val appearance = AppearanceStore(context, CoroutineScope(SupervisorJob() + Dispatchers.IO))
+
     /** The refresh label is "Android app (<device model>)", never the name the user gave the phone. */
     private val deviceLabel = DeviceLabel.forModel(deviceModel)
     val session = AuthSession(authApi, tokenStore, deviceLabel)
@@ -47,6 +56,15 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** Every call that needs a signed-in person: adds the bearer token, refreshes once on 401. */
     val api = ApiClient(baseUrl, http, auth = session)
     val accountApi = AccountApi(api)
+
+    /** Cities, districts and branches for the filters (public, kept after the first read). */
+    val reference: ReferenceCatalog = ReferenceApi(publicApi)
+
+    /** Save, report and the tracking beacons. */
+    val userActions: UserActions = UserActionsApi(api)
+
+    /** The ids of the saved courses, for the hearts. */
+    val saved = SavedCourses(userActions)
 
     /** The same calls as [authApi], but sent with the bearer token (email verification needs a signed-in person). */
     private val signedInAuthApi = AuthApi(api)

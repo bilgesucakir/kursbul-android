@@ -204,6 +204,14 @@ public data class CourseCard(
     val thumbnailUrl: String? = null,
 )
 
+/** The three file sizes of one picture (API doc 25): absolute URLs, 320 / 800 / 1600 px wide. */
+@Serializable
+public data class ImageUrls(val small: String = "", val medium: String = "", val large: String = "")
+
+/** A picture (a kurum logo or a course photo). */
+@Serializable
+public data class ImageRef(val id: String = "", val width: Int = 0, val height: Int = 0, val urls: ImageUrls = ImageUrls())
+
 /** The kurum's own phone and email, public on purpose (doc 18). */
 @Serializable
 public data class ProviderContact(val phone: String? = null, val email: String? = null)
@@ -232,6 +240,7 @@ public data class PublicCourseDetails(
     val instructorNames: String? = null,
     val venueAccessibility: Map<AccessibilityFeature, Boolean> = emptyMap(),
     val otherAccessibilityText: String? = null,
+    val photos: List<ImageRef> = emptyList(),
 )
 
 /**
@@ -293,6 +302,7 @@ public data class PublicProvider(
     val website: String? = null,
     val workingHours: WorkingHours? = null,
     val workingHoursText: String? = null,
+    val logo: ImageRef? = null,
     val ageMin: Int? = null,
     val ageMax: Int? = null,
     val activitiesText: String? = null,

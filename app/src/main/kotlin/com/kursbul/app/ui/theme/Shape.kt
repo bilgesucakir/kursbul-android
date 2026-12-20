@@ -5,20 +5,28 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Shapes
 import androidx.compose.ui.unit.dp
 
-/** Three corner sizes by what the thing is (tokens.css `--radius`, `--radius-card`, `--radius-pill`). */
+/**
+ * Corner sizes of Design 3.0 (tokens.css `--d3-radius-*`; table in `docs/design-3.0.md`).
+ */
 object KursbulShapes {
-    /** Fields, buttons, menu items, rows: 7. */
-    val control = RoundedCornerShape(7.dp)
+    /** Buttons, fields, chips, menu items: 24, half a control's height, so they read as pills (`--d3-radius-control`). */
+    val control = RoundedCornerShape(24.dp)
 
-    /** Panels, cards, messages, dialogs: 11. */
-    val card = RoundedCornerShape(11.dp)
+    /** Cards, sheets, dialogs, messages: 16 (`--d3-radius-card`). */
+    val card = RoundedCornerShape(16.dp)
 
-    /** Chips, status pills, avatars. */
+    /** The kurum square on a row or a band: 14 (`--d3-radius-logo`). */
+    val logo = RoundedCornerShape(14.dp)
+
+    /** Buttons, fields and rows of the kurum panel ("quiet" Design 3.0): 12 (`--d3-radius-quiet`). */
+    val quiet = RoundedCornerShape(12.dp)
+
+    /** Pills, avatars, the type dots. */
     val pill = CircleShape
 }
 
 internal val KursbulMaterialShapes = Shapes(
-    extraSmall = KursbulShapes.control,
+    extraSmall = KursbulShapes.quiet,
     small = KursbulShapes.control,
     medium = KursbulShapes.card,
     large = KursbulShapes.card,

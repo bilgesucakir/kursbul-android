@@ -4,42 +4,46 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import com.kursbul.app.R
+import com.kursbul.app.ui.components.Band
+import com.kursbul.app.ui.components.BandChip
+import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.SurfaceBox
+import com.kursbul.app.ui.components.SectionCard
+import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
 /**
- * The frame of the public course and kurum pages: a back arrow on top, then what the page loaded (a spinner, an error with a retry, a calm
- * "not found", or the content). A guest page fills the screen, so it keeps clear of the system bars itself.
+ * The frame of the public course and kurum pages: what the page loaded (a spinner, an error with a retry, a calm "not found", or the content).
+ * The content draws its own band with the back chip; for the other states the frame draws a band with just the back chip. A guest page fills
+ * the screen, so it keeps clear of the system bars itself (the band pads for the status bar).
  */
 @Composable
 fun <T> LoadedPage(
@@ -56,58 +60,61 @@ fun <T> LoadedPage(
         modifier = Modifier
             .fillMaxSize()
             .background(KursbulTheme.colors.bg)
-            .then(if (fullScreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing) else Modifier),
+            .then(if (fullScreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier),
     ) {
-        IconButton(onClick = onBack, modifier = Modifier.padding(start = KursbulSpacing.s2, top = KursbulSpacing.s1)) {
-            Icon(
-                painter = painterResource(R.drawable.ic_arrow_back),
-                contentDescription = stringResource(R.string.action_back),
-                tint = KursbulTheme.colors.ink,
-            )
-        }
-        when (state) {
-            LoadState.Loading -> LoadingBlock()
-            LoadState.NotFound -> EmptyState(
-                title = stringResource(notFoundTitle),
-                text = stringResource(notFoundText),
-                actionText = stringResource(R.string.action_back),
-                onAction = onBack,
-            )
-            is LoadState.Failed -> ErrorState(title = stringResource(failedTitle), detail = state.error.text(), onRetry = onRetry)
-            is LoadState.Ready -> content(state.value)
+        if (state is LoadState.Ready) {
+            content(state.value)
+        } else {
+            Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+                Band { BackChip(onBack) }
+                D3Card(modifier = Modifier.pullUp(KursbulSpacing.overlap).padding(horizontal = KursbulSpacing.s4)) {
+                    when (state) {
+                        LoadState.Loading -> LoadingBlock()
+                        LoadState.NotFound -> EmptyState(
+                            title = stringResource(notFoundTitle),
+                            text = stringResource(notFoundText),
+                            actionText = stringResource(R.string.action_back),
+                            onAction = onBack,
+                        )
+                        is LoadState.Failed -> ErrorState(title = stringResource(failedTitle), detail = state.error.text(), onRetry = onRetry)
+                        is LoadState.Ready -> Unit
+                    }
+                }
+            }
         }
     }
 }
 
-/** The scrolling column of a loaded page. */
+/** The back chip on a band: a glass pill with the arrow and "Geri". */
 @Composable
-fun PageColumn(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = KursbulSpacing.s4)
-            .padding(bottom = KursbulSpacing.s6),
-        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
-    ) {
-        content()
+fun BackChip(onBack: () -> Unit) {
+    BandChip(text = stringResource(R.string.action_back), onClick = onBack, icon = R.drawable.ic_arrow_back)
+}
+
+/** The accent of a page's section bars: the course type's colour on a course page, the action blue elsewhere. */
+val LocalSectionAccent = compositionLocalOf<Color?> { null }
+
+/** The scrolling column of a loaded page: its [band] first, then the page's cards rising over the band's foot. */
+@Composable
+fun PageColumn(band: @Composable ColumnScope.() -> Unit, content: @Composable () -> Unit) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+        Band(content = band)
+        Column(
+            modifier = Modifier
+                .pullUp(KursbulSpacing.overlap)
+                .padding(horizontal = KursbulSpacing.s4)
+                .padding(bottom = KursbulSpacing.s6),
+            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+        ) {
+            content()
+        }
     }
 }
 
-/** A titled block: the title sits above the white box, never inside it (the web `.block`). */
+/** A titled block: a white card whose heading has a coloured bar in front of it (the web `.block`). */
 @Composable
 fun Section(title: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleLarge,
-            color = KursbulTheme.colors.ink,
-            modifier = Modifier.semantics { heading() },
-        )
-        SurfaceBox {
-            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) { content() }
-        }
-    }
+    SectionCard(title = title, accent = LocalSectionAccent.current ?: KursbulTheme.colors.primary) { content() }
 }
 
 /** A label with its value under it (the web `.fact`). A blank value draws nothing. */

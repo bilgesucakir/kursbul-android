@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Behind the first frame, before Compose draws: tokens.css bg. -->
-    <color name="window_background">#F4F5F7</color>
-    <!-- Launcher icon (placeholder): tokens.css primary. -->
-    <color name="ic_launcher_background">#2456C9</color>
+    <color name="window_background">#EEF2F7</color>
+    <!-- Launcher icon (placeholder): tokens.css d3-band (the navy). -->
+    <color name="ic_launcher_background">#002A5E</color>
 </resources>

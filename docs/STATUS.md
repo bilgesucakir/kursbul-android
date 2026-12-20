@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-12.
+Last updated: 2026-12-20.
 
 ## 1. Steps
 
@@ -9,7 +9,7 @@ Last updated: 2026-12-12.
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
-| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3a (2026-12-13) has the guest Ara list, course and kurum pages, guest dialog; filters, map, signed-in actions open |
+| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; map, Başvur and Mesaj gönder open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
@@ -35,6 +35,24 @@ Last updated: 2026-12-12.
 - **Not built:** filters, map, photos and logos (Coil step), signed-in save/apply/message, tracking beacons (contact tap, apply start). The old "sign in to see" prompts in the tabs are unreachable now but still in the code.
 - **Tests:** core decoding and API tests, app tests for price format, schedule text, guest texts and string parity, SearchViewModel paging and errors, LoadViewModel.
 
+### Android 3b (2026-12-18): what is in it
+
+- **Tab bars (owner 2026-12-13):** user Ara, Kurslarım, Başvurularım, Mesajlar, Profil; kurum Kurs ara, Kurum paneli, Bildirimler, Profil (`Tab.FIND`, `Tab.NOTIFICATIONS`). The bell on Ara and Kurslarım opens an empty Bildirimler page with a back arrow. English: Search, Find courses, Notifications.
+- **Theme to design v2:** radii 8 / 12 (were 7 / 11), `small` text 14.5sp (0.9667 of 15), `tag` 12.75sp; colours light and dark were already equal to `tokens.css`. Buttons and fields stay 44dp (the web value on touch screens), chips 36dp, touch targets 48dp (`KursbulSpacing.touch`). No borders or dividers. PagerNav arrows have no background box (48dp, ink when usable, faint when not).
+- **Filters:** funnel button next to the search field (outline with no filter, filled blue with any; description says how many), bottom sheet "Filtreler" with close, sort chips, type, branch (search, featured first, "+ N branş"), age or grade, lesson format, in person / online, city and district, days, earliest start / latest end, free / paid, min and max price, discounted, no extra fees, period, sports (who, para, tryout), kurum type, equipment, free trial, accepting applications, accessibility (open to disabilities, types, approach, wheelchair, venue features). Active filters are removable chips under the search; "Temizle"; empty result offers "Tüm aramayı temizle". Results reload on every change, paging kept. Logic in `core` `SearchFilters` (normalising like the web: a district needs its city, max below min dropped, sort RELEVANCE only with a text, DISTANCE only with a point, sports-only filters need the sports type, age wins over grade). **Not in the sheet:** weekly sessions / hours, date range, neighbourhood, sort DISTANCE and "Konumumu kullan" (need the location permission step).
+- **Kurs bulmama yardım et:** full-screen dialog from a button on Ara: 5 skippable steps, "n / 5", "Hangi spor branşı?" lower-cased with Turkish rules, up to 5 rows, "Tüm sonuçları gör" (applies the filters to Ara), "Baştan başla", zero results offers removing the branch, lesson type, place or age. Logic in `core` `Finder` (tests mirror `finder.test.ts`). Device location is not offered (no permission flow yet): city and district only.
+- **Save, Şikayet et, beacons:** signed-in USER accounts get a working heart (filled when saved; ids from `GET .../saved-courses/ids`, `PUT` / `DELETE` per course) on rows, the course page and the kurum page. Şikayet et (COURSE or PROVIDER, 1 to 500 characters, 409 `ALREADY_REPORTED` has its own text) for signed-in people only. The `contact-tap` beacon is sent when the phone or email of a course is tapped. Kurum accounts see no hearts.
+- **Pictures (Coil 3.7.0):** kurum logo on the kurum page header (initials in a tinted square when there is none or it fails), course photos on the course page (first large, others medium). Rows show no photo, like the web. Mesajlar logos wait for Mesajlar.
+- **Görünüm (Profil):** Dil (Türkçe / English) and Tema (Cihaz / Koyu / Açık) as segmented tiles, saved in DataStore (`kursbul_appearance`), read once before the first frame (window colour painted first). Language: `LocaleManager` on Android 13+, below that `attachBaseContext` wrapper + recreate (no appcompat). Not on the sign-in screen (it is not quiet there): guests follow the device, or what was saved earlier.
+- **Not built, open (needs its own step):** Başvur (apply flow and the `apply-start` beacon) and Mesaj gönder show a "Yakında" dialog; Başvurularım and Mesajlar tabs are still empty; the Ara map (MapLibre, Liste / Harita) is not started; Bildirimler is empty.
+- **Tests:** core 70+ (filters, finder, saved ids, appearance), app tests for ReferenceViewModel, FinderViewModel, report errors, initials, tab lists, existing ones kept.
+
+### Design 3.0 (2026-12-20)
+
+- **Theme:** the app now has the web's Design 3.0 "Arena" look: navy band `#002A5E` with faint court lines and the five-colour stripe, action blue `#0067E6`, the five type colours, page / surface / field / ink in light and dark, 16 dp cards, 24 dp pill buttons and fields, Figtree up to weight 900. Tokens, shapes, sizes and the Compose-to-web name map are saved in `docs/design-3.0.md`; the code is in `ui/theme/` and `ui/components/D3Components.kt`.
+- **Screens redone:** sign-in, sign-up and the other auth screens (`AuthFrame`: band with the big wordmark and "Spordan müziğe, size en uygun kursu bulun.", then the card), Ara (band with title, round white search field, funnel, type pills, filter chips, result count; rows with a type-colour logo square; pager), filter sheet and course finder (navy header, finder with a step strip), course page and kurum page (band with back chip, name, kurum; cards with a coloured section bar), Kurslarım, Bildirimler, Profil (Görünüm as segmented switches), Kurum paneli (quiet band), bottom bar, "Yakında" and sign-in dialogs. Behaviour, strings (one changed: the sign-in sentence), tests and accessibility are unchanged.
+- **Fixed 2026-12-20:** the finder test now accepts the place step with "Devam" (skipping it forgets the position); `activity-compose` is 1.13.1 (OSV: none). `test`, `lint` and `assembleDebug` pass.
+
 ### Android 2 (2026-12-12): what is in it
 
 - **Wordmark** `KursbulWordmark` ("kurs" ink, "bul" primary blue, Figtree 800, -0.03em, 1.5x base by default): top of sign-in, sign-up, forgot, social sign-up, the splash and the Keşfet placeholder.
@@ -59,7 +77,7 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | Compose BOM `androidx.compose:compose-bom` | 2026.12.00 | none |
 | ↳ `androidx.compose.ui:ui`, `ui-tooling-preview`, `ui-tooling` (debug), `ui-test-manifest` (debug) | 1.13.1 (from the BOM) | none |
 | ↳ `androidx.compose.material3:material3` | 1.5.0 (from the BOM) | none |
-| `androidx.activity:activity-compose` | 1.13.0 | none |
+| `androidx.activity:activity-compose` | 1.13.1 (from 1.13.0, OSV checked 2026-12-20) | none |
 | `androidx.lifecycle:lifecycle-viewmodel-compose`, `lifecycle-runtime-compose` | 2.11.1 | none |
 | `androidx.navigation:navigation-compose` | 2.10.2 | none |
 | `androidx.datastore:datastore-preferences` (refresh token ciphertext, step Android 2) | 1.3.0 | none |
@@ -68,12 +86,13 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `com.google.android.libraries.identity.googleid:googleid` (Android 2, Google Maven) | 1.2.1 | none |
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-test` (test) | 1.11.0 | none |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.13.0 | none |
+| `io.coil-kt.coil3:coil-compose`, `coil-network-okhttp` (Android 3b, newest stable 2026-12-18) | 3.7.0 | none |
 | `com.squareup.okhttp3:okhttp` | 5.5.1 | none |
 | `com.squareup.okhttp3:mockwebserver3` (test; the current MockWebServer artifact of OkHttp 5) | 5.5.1 | none |
 | `junit:junit` (test) | 4.13.2 | none |
 | Figtree variable font (SIL OFL 1.1, from github.com/google/fonts `ofl/figtree`; licence in `app/src/main/assets/licenses/Figtree-OFL.txt`) | as of 2026-12-12 | not a package |
 
-Not added yet (later steps, each needs its own OSV check): MapLibre Android, Coil, Play Billing. No dependency-injection library.
+Not added yet (later steps, each needs its own OSV check): MapLibre Android (newest on Maven Central is 2026.11.2-globe, not checked yet), Play Billing. No dependency-injection library.
 
 ## 3. Decided 2026-12-12
 
@@ -96,7 +115,7 @@ Not added yet (later steps, each needs its own OSV check): MapLibre Android, Coi
 
 ## 4. Open decisions
 
-- **Tab bars changed (owner, 2026-12-13), code not updated yet:** user **Ara, Kurslarım, Başvurularım, Mesajlar, Profil** (Bildirimler from a bell on Ara and Kurslarım, no longer inside Profil); Kurum **Kurs ara, Kurum paneli, Bildirimler, Profil** (Mesajlar stays a page in Kurum paneli). Same on iOS. Needs: `Tabs.kt`, tab strings and the tab-list tests.
+- **Tab bars changed (owner, 2026-12-13), done in Android 3b:** user **Ara, Kurslarım, Başvurularım, Mesajlar, Profil** (Bildirimler from a bell on Ara and Kurslarım, no longer inside Profil); Kurum **Kurs ara, Kurum paneli, Bildirimler, Profil** (Mesajlar stays a page in Kurum paneli). Same on iOS. Needs: `Tabs.kt`, tab strings and the tab-list tests.
 
 - **Map dark mode:** the web inverts the positron style with a CSS filter; Android needs a dark style (OpenFreeMap's dark style or our own colours).
 - **Fonts:** Figtree (web, since 2026-12-09); the iOS docs still say Alegreya Sans.

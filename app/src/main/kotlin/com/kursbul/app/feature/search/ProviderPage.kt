@@ -3,6 +3,9 @@ package com.kursbul.app.feature.search
 import android.content.res.Resources
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import com.kursbul.app.ui.components.BandTitle
+import com.kursbul.app.ui.components.D3Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +27,11 @@ import com.kursbul.app.platform.mailtoUri
 import com.kursbul.app.platform.openContact
 import com.kursbul.app.platform.telUri
 import com.kursbul.app.platform.webAddress
+import com.kursbul.core.api.ReportTarget
+import com.kursbul.app.ui.components.ProviderLogo
+import com.kursbul.app.ui.components.LogoSizeLarge
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.Alignment
 import com.kursbul.app.ui.components.ContactButton
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -37,7 +45,16 @@ import com.kursbul.core.model.PublicProvider
  * kurum's Kurslar as the same rows as the search. [guest] is null for a signed-in person (no save or message buttons yet); no Şikayet et for guests.
  */
 @Composable
-fun ProviderScreen(providerId: String, guest: GuestMode?, onBack: () -> Unit, onOpenCourse: (String) -> Unit) {
+fun ProviderScreen(
+    providerId: String,
+    guest: GuestMode?,
+    onBack: () -> Unit,
+    onOpenCourse: (String) -> Unit,
+    userId: String? = null,
+    onMessage: (String) -> Unit = {},
+) {
+    val saves = rememberSaves(userId)
+    var reporting by rememberSaveable { mutableStateOf(false) }
     val vm = appViewModel(key = "provider-$providerId") { c, _ -> LoadViewModel { c.catalog.provider(providerId) } }
     val state by vm.state.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
@@ -50,8 +67,20 @@ fun ProviderScreen(providerId: String, guest: GuestMode?, onBack: () -> Unit, on
         notFoundText = R.string.provider_not_found_text,
         failedTitle = R.string.provider_load_error,
     ) { provider ->
-        ProviderContent(provider, guestActions = guest != null, onAsk = { asking = it }, onOpenCourse = onOpenCourse)
+        ProviderContent(
+            provider = provider,
+            guestActions = guest != null,
+            onAsk = { asking = it },
+            onOpenCourse = onOpenCourse,
+            userId = userId,
+            saves = saves,
+            onMessage = { onMessage(provider.id) },
+            onReport = { reporting = true },
+            onBack = onBack,
+        )
     }
+    saves.ErrorDialog()
+    if (reporting && userId != null) ReportDialog(userId, ReportTarget.PROVIDER, providerId, onClose = { reporting = false })
     val action = asking
     if (guest != null && action != null) {
         GuestSignInDialog(action = action, onSignIn = { asking = null; guest.onSignIn() }, onDismiss = { asking = null })
@@ -59,23 +88,41 @@ fun ProviderScreen(providerId: String, guest: GuestMode?, onBack: () -> Unit, on
 }
 
 @Composable
-private fun ProviderContent(provider: PublicProvider, guestActions: Boolean, onAsk: (GuestAction) -> Unit, onOpenCourse: (String) -> Unit) {
+private fun ProviderContent(
+    provider: PublicProvider,
+    guestActions: Boolean,
+    onAsk: (GuestAction) -> Unit,
+    onOpenCourse: (String) -> Unit,
+    userId: String?,
+    saves: Saves,
+    onMessage: () -> Unit,
+    onReport: () -> Unit,
+    onBack: () -> Unit,
+) {
     val colors = KursbulTheme.colors
     val resources = LocalResources.current
     val context = LocalContext.current
 
-    PageColumn {
-        Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-            Text(
-                text = provider.name,
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.ink,
-                modifier = Modifier.semantics { heading() },
-            )
-            EnumTexts.providerType(provider.providerType)?.let { MutedText(stringResource(it)) }
+    PageColumn(band = {
+        BackChip(onBack)
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.CenterVertically) {
+            ProviderLogo(url = provider.logo?.urls?.medium, name = provider.name, size = LogoSizeLarge, typeColor = colors.typeEducation)
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                BandTitle(provider.name)
+                EnumTexts.providerType(provider.providerType)?.let {
+                    Text(text = stringResource(it), style = MaterialTheme.typography.bodyLarge, color = colors.onBandSoft)
+                }
+            }
         }
-        if (guestActions) {
-            ContactButton(text = stringResource(R.string.course_message), onClick = { onAsk(GuestAction.MESSAGE) })
+    }) {
+        if (guestActions || userId != null) {
+            D3Card {
+                ContactButton(
+                    text = stringResource(R.string.course_message),
+                    onClick = if (guestActions) ({ onAsk(GuestAction.MESSAGE) }) else onMessage,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         val phone = provider.contact?.phone?.takeIf { it.isNotBlank() }
@@ -151,12 +198,22 @@ private fun ProviderContent(provider: PublicProvider, guestActions: Boolean, onA
             MutedText(stringResource(R.string.provider_no_courses))
         } else {
             for (card in provider.courses) {
-                CourseRow(card = card, onOpen = { onOpenCourse(card.id) }, onHeart = if (guestActions) ({ onAsk(GuestAction.SAVE) }) else null)
+                CourseRow(
+                    card = card,
+                    onOpen = { onOpenCourse(card.id) },
+                    onHeart = when {
+                        guestActions -> ({ onAsk(GuestAction.SAVE) })
+                        userId != null -> ({ saves.toggle(card.id) })
+                        else -> null
+                    },
+                    saved = saves.isSaved(card.id),
+                )
             }
             if (provider.publishedCourseCount > provider.courses.size) {
                 MutedText(pluralStringResource(R.plurals.provider_first_only, provider.courses.size, provider.courses.size))
             }
         }
+        if (userId != null) InlineLink(text = stringResource(R.string.report_action), onClick = onReport)
     }
 }
 

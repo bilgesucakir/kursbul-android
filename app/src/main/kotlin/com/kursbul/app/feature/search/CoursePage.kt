@@ -7,6 +7,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import com.kursbul.app.ui.components.BandTitle
+import com.kursbul.app.ui.components.D3Card
+import com.kursbul.app.ui.components.TypeDot
+import com.kursbul.app.ui.components.typeColor
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -26,11 +36,15 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.platform.mailtoUri
 import com.kursbul.app.platform.openContact
 import com.kursbul.app.platform.telUri
+import androidx.compose.runtime.rememberCoroutineScope
+import com.kursbul.app.feature.auth.LocalAppContainer
 import com.kursbul.app.ui.components.ContactButton
+import com.kursbul.app.ui.components.CoursePhoto
+import com.kursbul.core.api.ReportTarget
+import kotlinx.coroutines.launch
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.StatusPill
-import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.BillingPeriod
@@ -53,7 +67,17 @@ import java.util.Locale
  * [guest] is null for a signed-in person: the save, apply and message buttons are not shown yet.
  */
 @Composable
-fun CourseScreen(courseId: String, guest: GuestMode?, onBack: () -> Unit, onOpenProvider: (String) -> Unit) {
+fun CourseScreen(
+    courseId: String,
+    guest: GuestMode?,
+    onBack: () -> Unit,
+    onOpenProvider: (String) -> Unit,
+    userId: String? = null,
+    onApply: (String) -> Unit = {},
+    onMessage: (String) -> Unit = {},
+) {
+    val saves = rememberSaves(userId)
+    var reporting by rememberSaveable { mutableStateOf(false) }
     val vm = appViewModel(key = "course-$courseId") { c, _ -> LoadViewModel { c.catalog.course(courseId) } }
     val state by vm.state.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
@@ -66,8 +90,21 @@ fun CourseScreen(courseId: String, guest: GuestMode?, onBack: () -> Unit, onOpen
         notFoundText = R.string.course_not_found_text,
         failedTitle = R.string.course_load_error,
     ) { course ->
-        CourseContent(course, guestActions = guest != null, onAsk = { asking = it }, onOpenProvider = onOpenProvider)
+        CourseContent(
+            course = course,
+            guestActions = guest != null,
+            onAsk = { asking = it },
+            onOpenProvider = onOpenProvider,
+            userId = userId,
+            saves = saves,
+            onApply = { onApply(course.card.id) },
+            onMessage = { onMessage(course.card.id) },
+            onReport = { reporting = true },
+            onBack = onBack,
+        )
     }
+    saves.ErrorDialog()
+    if (reporting && userId != null) ReportDialog(userId, ReportTarget.COURSE, courseId, onClose = { reporting = false })
     val action = asking
     if (guest != null && action != null) {
         GuestSignInDialog(action = action, onSignIn = { asking = null; guest.onSignIn() }, onDismiss = { asking = null })
@@ -75,7 +112,24 @@ fun CourseScreen(courseId: String, guest: GuestMode?, onBack: () -> Unit, onOpen
 }
 
 @Composable
-private fun CourseContent(course: PublicCourse, guestActions: Boolean, onAsk: (GuestAction) -> Unit, onOpenProvider: (String) -> Unit) {
+private fun CourseContent(
+    course: PublicCourse,
+    guestActions: Boolean,
+    onAsk: (GuestAction) -> Unit,
+    onOpenProvider: (String) -> Unit,
+    userId: String?,
+    saves: Saves,
+    onApply: () -> Unit,
+    onMessage: () -> Unit,
+    onReport: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val container = LocalAppContainer.current
+    val tapScope = rememberCoroutineScope()
+    /** The kurum phone or email was tapped: one public beacon, never shown, never blocking. */
+    fun contactTapped() {
+        tapScope.launch { container.userActions.beaconContactTap(course.card.id) }
+    }
     val colors = KursbulTheme.colors
     val card = course.card
     val details = course.details
@@ -83,36 +137,64 @@ private fun CourseContent(course: PublicCourse, guestActions: Boolean, onAsk: (G
     val locale = currentLocale()
     val context = LocalContext.current
 
-    PageColumn {
-        // Title row: the name with the heart next to it, then the actions.
-        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-            Text(
-                text = card.name,
-                style = MaterialTheme.typography.headlineMedium,
-                color = colors.ink,
-                modifier = Modifier.weight(1f, fill = false).semantics { heading() },
-            )
-            if (guestActions) HeartButton(onClick = { onAsk(GuestAction.SAVE) })
-        }
-        QuietButtonStart(text = card.provider.name, onClick = { onOpenProvider(card.provider.id) })
-        if (!card.acceptingApplications) StatusPill(stringResource(R.string.course_not_accepting_text), PillKind.NEUTRAL)
-        if (guestActions) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                if (card.acceptingApplications) {
-                    PrimaryButton(text = stringResource(R.string.course_apply), onClick = { onAsk(GuestAction.APPLY) }, modifier = Modifier.weight(1f))
-                }
-                ContactButton(text = stringResource(R.string.course_message), onClick = { onAsk(GuestAction.MESSAGE) }, modifier = Modifier.weight(1f))
+    val typeColor = colors.typeColor(card.type)
+    val typeName = EnumTexts.type(card.type)?.let { stringResource(it) }
+    val canAct = guestActions || userId != null
+    CompositionLocalProvider(LocalSectionAccent provides typeColor) {
+    PageColumn(band = {
+        BackChip(onBack)
+        if (typeName != null) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                TypeDot(card.type)
+                Text(text = typeName, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.onBand)
             }
+        }
+        BandTitle(card.name)
+        Text(
+            text = card.provider.name,
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.onBand,
+            modifier = Modifier
+                .defaultMinSize(minHeight = KursbulSpacing.target)
+                .clickable(role = Role.Button) { onOpenProvider(card.provider.id) }
+                .wrapContentHeight(Alignment.CenterVertically),
+        )
+        if (!card.acceptingApplications) StatusPill(stringResource(R.string.course_not_accepting_text), PillKind.NEUTRAL)
+    }) {
+        if (canAct) {
+            D3Card {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
+                    if (card.acceptingApplications) {
+                        PrimaryButton(
+                            text = stringResource(R.string.course_apply),
+                            onClick = if (guestActions) ({ onAsk(GuestAction.APPLY) }) else onApply,
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                    ContactButton(
+                        text = stringResource(R.string.course_message),
+                        onClick = if (guestActions) ({ onAsk(GuestAction.MESSAGE) }) else onMessage,
+                        modifier = Modifier.weight(1f),
+                    )
+                    if (guestActions) HeartButton(onClick = { onAsk(GuestAction.SAVE) })
+                    if (userId != null) HeartButton(onClick = { saves.toggle(card.id) }, saved = saves.isSaved(card.id))
+                }
+            }
+        }
+
+        for ((i, photo) in details.photos.withIndex()) {
+            val url = if (i == 0) photo.urls.large else photo.urls.medium
+            if (url.isNotBlank()) CoursePhoto(url, stringResource(R.string.course_photo_cd, card.name), photo.width, photo.height)
         }
 
         val contact = details.providerContact
         if (contact != null && (!contact.phone.isNullOrBlank() || !contact.email.isNullOrBlank())) {
             Section(stringResource(R.string.course_contact)) {
                 contact.phone?.takeIf { it.isNotBlank() }?.let { phone ->
-                    LinkFactRow(stringResource(R.string.contact_phone), formatPhone(phone)) { openContact(context, telUri(phone)) }
+                    LinkFactRow(stringResource(R.string.contact_phone), formatPhone(phone)) { contactTapped(); openContact(context, telUri(phone)) }
                 }
                 contact.email?.takeIf { it.isNotBlank() }?.let { email ->
-                    LinkFactRow(stringResource(R.string.contact_email), email) { openContact(context, mailtoUri(email)) }
+                    LinkFactRow(stringResource(R.string.contact_email), email) { contactTapped(); openContact(context, mailtoUri(email)) }
                 }
             }
         }
@@ -199,6 +281,9 @@ private fun CourseContent(course: PublicCourse, guestActions: Boolean, onAsk: (G
                 if (details.healthReportRequired) BodyText(stringResource(R.string.health_report))
             }
         }
+
+        if (userId != null) QuietButtonStart(text = stringResource(R.string.report_action), onClick = onReport)
+    }
     }
 }
 

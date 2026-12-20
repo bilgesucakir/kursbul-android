@@ -107,9 +107,9 @@ private fun ArrowCell(@DrawableRes icon: Int, description: String, enabled: Bool
     val colors = KursbulTheme.colors
     Box(
         modifier = Modifier
-            .defaultMinSize(minWidth = KursbulSpacing.target, minHeight = KursbulSpacing.target)
+            .defaultMinSize(minWidth = KursbulSpacing.touch, minHeight = KursbulSpacing.touch)
             .clip(KursbulShapes.control)
-            .then(if (enabled) Modifier.background(colors.surface).clickable(role = Role.Button, onClick = onClick) else Modifier)
+            .then(if (enabled) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button

@@ -23,12 +23,12 @@ import com.kursbul.app.ui.theme.KursbulType
  * letter-spacing -0.03em (the web `.brand`). 1.5 times the base size by default; the sign-in screens pass a bigger [size].
  */
 @Composable
-fun KursbulWordmark(modifier: Modifier = Modifier, size: TextUnit = KursbulType.wordmark) {
+fun KursbulWordmark(modifier: Modifier = Modifier, size: TextUnit = KursbulType.wordmark, onBand: Boolean = false) {
     val colors = KursbulTheme.colors
     val description = stringResource(R.string.wordmark)
     val style = TextStyle(
         fontFamily = FigtreeFamily,
-        fontWeight = FontWeight(KursbulType.WORDMARK_WEIGHT),
+        fontWeight = FontWeight(if (onBand) KursbulType.BLACK_WEIGHT else KursbulType.WORDMARK_WEIGHT),
         fontSize = size,
         letterSpacing = (-0.03f).em,
     )
@@ -36,8 +36,9 @@ fun KursbulWordmark(modifier: Modifier = Modifier, size: TextUnit = KursbulType.
     // One Text with two colours, so the letters keep their normal spacing and kerning across "kurs|bul".
     Text(
         text = buildAnnotatedString {
-            withStyle(SpanStyle(color = colors.ink)) { append("kurs") }
-            withStyle(SpanStyle(color = colors.primary)) { append("bul") }
+            // On the navy band (Design 3.0): "kurs" white, "bul" sky blue.
+            withStyle(SpanStyle(color = if (onBand) colors.onBand else colors.ink)) { append("kurs") }
+            withStyle(SpanStyle(color = if (onBand) colors.typeEducation else colors.primary)) { append("bul") }
         },
         style = style,
         modifier = modifier.clearAndSetSemantics { contentDescription = description },

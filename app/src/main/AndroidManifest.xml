@@ -16,6 +16,10 @@
 
     <!-- allowBackup is off: the refresh token must never leave this phone through a backup (a restored phone starts signed out).
          Cleartext HTTP is off here; only the debug build allows it, for the emulator address (src/debug). -->
+    <!-- Approximate location only, asked at the moment the person taps "Konumumu kullan"; everything works without it. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+
     <application
         android:name=".KursbulApp"
         android:allowBackup="false"

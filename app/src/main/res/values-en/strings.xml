@@ -2,7 +2,9 @@
 <!-- English never says "Kurum": it is "provider". Wording follows kursbul-vue-ui src/i18n/en.ts. -->
 <resources>
     <!-- Tab bars -->
-    <string name="tab_explore">Explore</string>
+    <string name="tab_explore">Search</string>
+    <string name="tab_find">Find courses</string>
+    <string name="tab_notifications">Notifications</string>
     <string name="tab_my_courses">My courses</string>
     <string name="tab_applications">Applications</string>
     <string name="tab_messages">Messages</string>
@@ -156,7 +158,7 @@
     <string name="profile_signed_in_as">Signed in as</string>
 
     <!-- Sign-in page frame and the way into the guest search -->
-    <string name="auth_purpose">Find and apply to sports, art, music and craft courses, or manage your own courses in one place.</string>
+    <string name="auth_purpose">From sports to music, find the course that suits you best.</string>
     <string name="login_browse">Browse courses</string>
 
     <!-- Guests: the dialog that asks for a sign-in (web signInPrompt) -->
@@ -367,4 +369,185 @@
         <item quantity="one">The first %1$d course is shown.</item>
         <item quantity="other">The first %1$d courses are shown.</item>
     </plurals>
+
+    <!-- Android 3b: filters, finder, save, report, appearance -->
+    <string name="notifications_open">Notifications</string>
+    <string name="filters_title">Filters</string>
+    <string name="filters_open_cd">Filters</string>
+    <plurals name="filters_open_active_cd">
+        <item quantity="one">Filters, %1$d selected</item>
+        <item quantity="other">Filters, %1$d selected</item>
+    </plurals>
+    <string name="filters_clear">Clear</string>
+    <string name="filters_show_results">Show results</string>
+    <string name="filter_remove_cd">Remove filter %1$s</string>
+    <string name="sort_label">Sort by</string>
+    <string name="sort_price">Price (low to high)</string>
+    <string name="sort_price_desc">Price (high to low)</string>
+    <string name="sort_newest">Newest</string>
+    <string name="sort_oldest">Oldest</string>
+    <string name="sort_name_asc">A–Z</string>
+    <string name="sort_name_desc">Z–A</string>
+    <string name="sort_relevance">Best match</string>
+    <string name="group_type">Course type</string>
+    <string name="group_branch">Branch</string>
+    <string name="branch_loading">Loading branches…</string>
+    <string name="branch_failed">The list of branches could not be loaded.</string>
+    <string name="branch_none">No branch with this name.</string>
+    <string name="branch_search">Search branches</string>
+    <plurals name="branch_more">
+        <item quantity="one">+ %1$d more</item>
+        <item quantity="other">+ %1$d more</item>
+    </plurals>
+    <string name="branch_less">Fewer</string>
+    <string name="group_age">Age</string>
+    <string name="group_age_grade">Age / Grade</string>
+    <string name="group_grade">Grade</string>
+    <string name="age_or_grade">You can pick an age or a grade, not both.</string>
+    <string name="group_format">Lesson format</string>
+    <string name="group_delivery">Where</string>
+    <string name="delivery_in_person">In person</string>
+    <string name="delivery_online">Online</string>
+    <string name="group_days">Days</string>
+    <string name="group_time">Time</string>
+    <string name="time_start_after">Earliest start</string>
+    <string name="time_end_before">Latest end</string>
+    <string name="group_price">Price</string>
+    <string name="price_paid">Paid</string>
+    <string name="price_min">At least (₺)</string>
+    <string name="price_max">At most (₺)</string>
+    <string name="filter_discounted">Discounted</string>
+    <string name="filter_no_extra_fees">No extra fees</string>
+    <string name="filter_free_trial">Free trial</string>
+    <string name="filter_accepting">Accepting applications</string>
+    <string name="group_period">Period</string>
+    <string name="group_sports">Sports courses</string>
+    <string name="filter_gender">Who can join</string>
+    <string name="filter_para">Para sport (adapted sport)</string>
+    <string name="filter_tryout">Tryout</string>
+    <string name="filter_tryout_yes">Tryout required</string>
+    <string name="filter_tryout_no">No tryout</string>
+    <string name="group_provider_type">Provider type</string>
+    <string name="group_equipment">Equipment</string>
+    <string name="equipment_none_needed">No equipment needed</string>
+    <string name="equipment_filter_rental">Can be rented</string>
+    <string name="group_accessibility">Accessibility</string>
+    <string name="filter_open_to_disabilities">Courses open to people with disabilities</string>
+    <string name="filter_disability_types">Supported disability types</string>
+    <string name="filter_approach">Approach</string>
+    <string name="filter_wheelchair">Wheelchair accessible</string>
+    <string name="filter_features">Venue accessibility</string>
+    <string name="place_title">Location</string>
+    <string name="place_any_city">All of Türkiye</string>
+    <string name="place_any_district">All districts</string>
+    <string name="place_failed">The list of cities and districts could not be loaded.</string>
+    <string name="place_pick_city">Choose a city</string>
+    <string name="tag_age">Age %1$d</string>
+    <string name="tag_grade">Grade %1$d</string>
+    <plurals name="tag_branches">
+        <item quantity="one">%1$d branch</item>
+        <item quantity="other">%1$d branches</item>
+    </plurals>
+    <string name="tag_from">At least %1$s</string>
+    <string name="tag_up_to">At most %1$s</string>
+    <string name="tag_start_after">After %1$s</string>
+    <string name="tag_end_before">Before %1$s</string>
+    <string name="search_empty_filters_title">No courses found with these filters.</string>
+    <string name="search_empty_filters_text">Try fewer filters or another place.</string>
+    <string name="search_clear_all">Clear the whole search</string>
+    <string name="finder_open">Help me find a course</string>
+    <string name="finder_title">Let’s find a course for you</string>
+    <string name="finder_back">Back</string>
+    <string name="finder_next">Continue</string>
+    <string name="finder_skip">No preference</string>
+    <string name="finder_progress">%1$d / %2$d</string>
+    <string name="finder_progress_cd">Question %1$d of %2$d</string>
+    <string name="finder_who_question">Who is the course for?</string>
+    <string name="finder_who_self">For me</string>
+    <string name="finder_who_child">For my child</string>
+    <string name="finder_age_question_self">How old are you?</string>
+    <string name="finder_age_question_child">How old is your child?</string>
+    <string name="finder_age_label">Age</string>
+    <plurals name="finder_age_years">
+        <item quantity="one">%1$d year old</item>
+        <item quantity="other">%1$d years old</item>
+    </plurals>
+    <string name="finder_age_error_self">Please enter an age from 18 to 99.</string>
+    <string name="finder_interest_question">What kind of course are you after?</string>
+    <string name="finder_branch_question">Which %1$s branch?</string>
+    <string name="finder_any_branch">Any</string>
+    <string name="finder_more">Show more</string>
+    <string name="finder_branches_failed">The list could not be loaded. You can pick the whole field instead.</string>
+    <string name="finder_place_question">Where should the course be?</string>
+    <string name="finder_place_failed">The city list could not be loaded. You can skip this question.</string>
+    <string name="finder_format_question">What kind of lessons do you want?</string>
+    <string name="finder_format_group">Group lessons</string>
+    <string name="finder_format_one_to_one">One-to-one lessons</string>
+    <string name="finder_loading">Looking for courses…</string>
+    <plurals name="finder_found">
+        <item quantity="one">1 course found</item>
+        <item quantity="other">%1$d courses found</item>
+    </plurals>
+    <plurals name="finder_showing">
+        <item quantity="one">The best one is below.</item>
+        <item quantity="other">The best %1$d are below.</item>
+    </plurals>
+    <string name="finder_see_all">See all results</string>
+    <string name="finder_restart">Start over</string>
+    <string name="finder_error">The courses could not be loaded right now.</string>
+    <string name="finder_empty">We found no course for these answers.</string>
+    <string name="finder_empty_hint">To widen the search, you can remove one:</string>
+    <string name="finder_widen_branch">Remove the branch</string>
+    <string name="finder_widen_format">Remove the lesson type</string>
+    <string name="finder_widen_place">Remove the place</string>
+    <string name="finder_widen_age">Remove the age</string>
+    <string name="course_photo_cd">Photo from %1$s</string>
+    <string name="course_unsave">Remove from saved</string>
+    <string name="report_action">Report</string>
+    <string name="report_title_course">Report course</string>
+    <string name="report_title_provider">Report provider</string>
+    <string name="report_intro">The Kursbul team reviews your report. The provider does not see who reported.</string>
+    <string name="report_reason">Why are you reporting this?</string>
+    <string name="report_reason_required">Write a short reason.</string>
+    <plurals name="report_left">
+        <item quantity="one">%1$d character left</item>
+        <item quantity="other">%1$d characters left</item>
+    </plurals>
+    <string name="report_send">Send report</string>
+    <string name="report_sent">Thank you, your report was received.</string>
+    <string name="report_already">You already reported this; it is being reviewed.</string>
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_language">Language</string>
+    <string name="appearance_theme">Theme</string>
+    <string name="theme_device">Device</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_light">Light</string>
+    <string name="language_tr">Türkçe</string>
+    <string name="language_en">English</string>
+    <string name="coming_title">Coming soon</string>
+    <string name="coming_apply">Applying comes in the next step, together with the Applications page.</string>
+    <string name="coming_message">Messaging comes in the next step, together with the Messages page.</string>
+    <string name="location_use">Use my location</string>
+    <string name="location_using">Your approximate location is used.</string>
+    <string name="location_remove">Remove location</string>
+    <string name="location_denied">Location permission was not given. You can pick the city and district yourself.</string>
+    <string name="location_failed">Your location could not be found. You can pick the city and district yourself.</string>
+    <string name="distance_label">Distance</string>
+    <string name="unit_km">km</string>
+    <string name="sort_distance">Nearest</string>
+    <string name="place_any_neighborhood">All neighbourhoods</string>
+    <string name="group_sessions">Lessons per week</string>
+    <string name="group_hours">Lesson hours per week</string>
+    <string name="range_min">At least</string>
+    <string name="range_max">At most</string>
+    <string name="group_dates">Date range</string>
+    <string name="date_from">Start (YYYY-MM-DD)</string>
+    <string name="date_to">End (YYYY-MM-DD)</string>
+    <string name="tag_sessions_min">At least %1$s lessons a week</string>
+    <string name="tag_sessions_max">At most %1$s lessons a week</string>
+    <string name="tag_hours_min">At least %1$s hours a week</string>
+    <string name="tag_hours_max">At most %1$s hours a week</string>
+    <string name="tag_date_from">From %1$s</string>
+    <string name="tag_date_to">Until %1$s</string>
+    <string name="tag_near_me">Near me, %1$s km</string>
 </resources>

@@ -16,47 +16,49 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import com.kursbul.app.R
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
-/** A page: the title on the page background, then the page's boxes (a title sits above its box, never inside it). */
+/**
+ * A page of Design 3.0: the navy [Band] with the page title, then the page's cards rising over the band's foot. A title sits on the band,
+ * never inside a card. [quiet] is the kurum panel's calmer variant: the same colours with a shorter band and smaller corners.
+ */
 @Composable
-fun PageFrame(title: String, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
-    PageFrame(
-        header = {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = KursbulTheme.colors.ink,
-                modifier = Modifier.semantics { heading() },
-            )
-        },
-        modifier = modifier,
-        content = content,
-    )
+fun PageFrame(title: String, modifier: Modifier = Modifier, quiet: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
+    PageFrame(header = { PageTitle(title) }, modifier = modifier, quiet = quiet, content = content)
 }
 
-/** A page with its own header (the Keşfet placeholder shows the wordmark instead of the plain title). */
+/** A page with its own band content (the title with a bell or a back button next to it). */
 @Composable
-fun PageFrame(header: @Composable () -> Unit, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
+fun PageFrame(
+    header: @Composable ColumnScope.() -> Unit,
+    modifier: Modifier = Modifier,
+    quiet: Boolean = false,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(
         modifier = modifier
             .fillMaxSize()
             .background(KursbulTheme.colors.bg)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s5),
-        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+            .verticalScroll(rememberScrollState()),
     ) {
-        header()
-        content()
+        val bottom = if (quiet) KursbulSpacing.s6 + KursbulSpacing.s2 else KursbulSpacing.overlap + KursbulSpacing.s2
+        Band(bottom = bottom, content = header)
+        Column(
+            modifier = Modifier
+                .pullUp(if (quiet) KursbulSpacing.s5 else KursbulSpacing.overlap)
+                .padding(horizontal = KursbulSpacing.s4),
+            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+        ) {
+            content()
+            Spacer(Modifier.height(KursbulSpacing.s4))
+        }
     }
 }
 
-/** A white panel with the page's 11dp corners. No border, no divider. */
+/** A white card with the page's 16 dp corners. No border, no divider. */
 @Composable
 fun SurfaceBox(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(
@@ -76,7 +78,7 @@ fun PlaceholderPage(title: String, extra: @Composable ColumnScope.() -> Unit = {
 
 /** Same, with its own header. */
 @Composable
-fun PlaceholderPage(header: @Composable () -> Unit, extra: @Composable ColumnScope.() -> Unit = {}) {
+fun PlaceholderPage(header: @Composable ColumnScope.() -> Unit, extra: @Composable ColumnScope.() -> Unit = {}) {
     PageFrame(header) {
         SurfaceBox {
             Text(
@@ -86,18 +88,13 @@ fun PlaceholderPage(header: @Composable () -> Unit, extra: @Composable ColumnSco
             )
         }
         extra()
-        Spacer(Modifier.height(KursbulSpacing.s4))
     }
 }
 
+/** The page title on the band: white, very heavy, the page's heading. */
 @Composable
-private fun PageTitle(title: String) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.headlineMedium,
-        color = KursbulTheme.colors.ink,
-        modifier = Modifier.semantics { heading() },
-    )
+fun PageTitle(title: String) {
+    BandTitle(title)
 }
 
 /**

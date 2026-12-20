@@ -199,3 +199,6 @@ internal val DarkKursbulColors = KursbulColors(
     inkLight = Color(0xFF0D1726),
     faintLight = Color(0xFF66728A),
 )
+
+/** The colour of MapLibre's own default marker (the web venue maps use that marker unchanged). */
+internal val MapDefaultMarkerColor = Color(0xFF3FB1CE)

@@ -64,7 +64,7 @@ import java.util.Locale
 
 /**
  * The public course page (`GET /courses/{id}/public`): title with the heart, Başvur and Mesaj gönder, the kurum link, then the
- * kurum's contact, about, Bilgiler, schedule, price, equipment, place, accessibility and health. No map (a later step), no Şikayet et for guests.
+ * kurum's contact, about, Bilgiler, schedule, price, equipment, place, accessibility and health. The place has a small map and the nearby stops; no Şikayet et for guests.
  * [guest] is null for a signed-in person: the save, apply and message buttons are not shown yet.
  */
 @Composable
@@ -249,12 +249,18 @@ private fun CourseContent(
 
         Section(stringResource(R.string.course_place)) {
             val venue = card.exactVenue
+            venue?.point?.takeIf { card.locationMode == LocationMode.VENUE }?.let { point ->
+                VenueMap(points = listOf(point), description = stringResource(R.string.map_venue_cd))
+            }
             venue?.label?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = colors.ink) }
-            venue?.addressLine?.takeIf { it.isNotBlank() }?.let { BodyText(it) }
+            venue?.addressOrNull()?.let { BodyText(it) }
             val area = areaLines(card, resources)
             if (area.isNotEmpty()) BodyText(area.joinToString(", "))
             if (card.locationMode == LocationMode.VENUE && venue == null) {
                 MutedText(stringResource(R.string.course_place_only_district))
+            }
+            if (card.locationMode == LocationMode.VENUE) {
+                TransitStops(details.transitStops)
             }
         }
 

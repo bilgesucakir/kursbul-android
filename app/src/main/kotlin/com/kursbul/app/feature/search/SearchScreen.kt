@@ -26,6 +26,9 @@ import com.kursbul.app.ui.components.BandChip
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.TypePills
+import com.kursbul.app.ui.components.SegmentedSwitch
+import com.kursbul.core.search.MapArea
+import androidx.compose.runtime.remember
 import com.kursbul.app.ui.components.pullUp
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardActions
@@ -98,6 +101,95 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
     // A new page starts at the top of the list.
     LaunchedEffect(state.page, state.filters) { listState.scrollToItem(0) }
 
+    val mapVm = appViewModel(key = "$key-map") { c, _ -> SearchMapViewModel(c.catalog) }
+    var mapMode by rememberSaveable { mutableStateOf(false) }
+    // The middle of the chosen city's districts (or the chosen district), where the map starts when there is no point.
+    val mapCentre = remember(refState.districts, state.filters.cityId, state.filters.districtId) {
+        val districts = (state.filters.cityId?.let { refState.districts[it] } as? Listed.Ready)?.items.orEmpty()
+        MapArea.centreOf(
+            districts.filter { state.filters.districtId == null || it.id == state.filters.districtId }.mapNotNull { d -> d.centroid?.let { it.lat to it.lon } },
+        )
+    }
+    val viewOptions = listOf(false to stringResource(R.string.search_view_list), true to stringResource(R.string.search_view_map))
+    val viewDescription = stringResource(R.string.search_view_cd)
+
+    // The band of Ara; in the map view it is shorter (no finder button, no count) so the map has room.
+    val band: @Composable (Boolean) -> Unit = { inMap ->
+        Band(bottom = if (inMap) KursbulSpacing.s4 else KursbulSpacing.overlap + KursbulSpacing.s2) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BandTitle(text = stringResource(R.string.search_title), modifier = Modifier.weight(1f))
+                if (guest != null) BandChip(text = stringResource(R.string.action_close), onClick = guest.onClose)
+                if (guest == null && onOpenNotifications != null) {
+                    IconButton(onClick = onOpenNotifications) {
+                        Icon(painterResource(R.drawable.ic_tab_bell), contentDescription = stringResource(R.string.notifications_open), tint = colors.onBand)
+                    }
+                }
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
+                SearchField(
+                    text = state.text,
+                    onText = vm::onText,
+                    onSearch = vm::submit,
+                    onClear = vm::clear,
+                    modifier = Modifier.weight(1f),
+                )
+                FilterButton(active = state.filters.hasAny(), count = state.filters.activeCount(), onClick = { showFilters = true })
+            }
+            TypePills(
+                selected = state.filters.types,
+                onToggle = { type ->
+                    val f = state.filters
+                    vm.setFilters(f.copy(types = if (type in f.types) f.types - type else f.types + type, branchIds = emptySet()))
+                },
+                nameOf = { type -> typeNames[type].orEmpty() },
+            )
+            ActiveFilterRow(filters = state.filters, names = names, onChange = vm::setFilters, modifier = Modifier.fillMaxWidth())
+            SegmentedSwitch(
+                options = viewOptions,
+                selected = mapMode,
+                onSelect = { mapMode = it },
+                modifier = Modifier.semantics { contentDescription = viewDescription },
+            )
+            if (!inMap) {
+            // Owner 2026-12-20: "make it more colorful": the finder's yellow, the dark type ink and a sparkle
+            BandChip(
+                text = stringResource(R.string.finder_open),
+                onClick = { showFinder = true },
+                icon = R.drawable.ic_sparkle,
+                fill = KursbulTheme.colors.typeMusic,
+                ink = KursbulTheme.colors.onType,
+            )
+            if (!state.loading && state.error == null && !state.isEmpty) {
+                Text(
+                    text = pluralStringResource(R.plurals.search_result_count, state.totalElements.toInt(), state.totalElements.toInt()),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = colors.onBandSoft,
+                )
+            }
+            }
+        }
+    }
+
+    if (mapMode) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(colors.bg)
+                .then(
+                    if (guest != null) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier,
+                ),
+        ) {
+            band(true)
+            SearchMapPane(
+                filters = state.filters,
+                centre = mapCentre,
+                vm = mapVm,
+                onOpenCourse = onOpenCourse,
+                onShowList = { mapMode = false },
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+        }
+    } else {
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -108,53 +200,7 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
             ),
         verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
     ) {
-        item(key = "band") {
-            Band {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    BandTitle(text = stringResource(R.string.search_title), modifier = Modifier.weight(1f))
-                    if (guest != null) BandChip(text = stringResource(R.string.action_close), onClick = guest.onClose)
-                    if (guest == null && onOpenNotifications != null) {
-                        IconButton(onClick = onOpenNotifications) {
-                            Icon(painterResource(R.drawable.ic_tab_bell), contentDescription = stringResource(R.string.notifications_open), tint = colors.onBand)
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
-                    SearchField(
-                        text = state.text,
-                        onText = vm::onText,
-                        onSearch = vm::submit,
-                        onClear = vm::clear,
-                        modifier = Modifier.weight(1f),
-                    )
-                    FilterButton(active = state.filters.hasAny(), count = state.filters.activeCount(), onClick = { showFilters = true })
-                }
-                TypePills(
-                    selected = state.filters.types,
-                    onToggle = { type ->
-                        val f = state.filters
-                        vm.setFilters(f.copy(types = if (type in f.types) f.types - type else f.types + type, branchIds = emptySet()))
-                    },
-                    nameOf = { type -> typeNames[type].orEmpty() },
-                )
-                ActiveFilterRow(filters = state.filters, names = names, onChange = vm::setFilters, modifier = Modifier.fillMaxWidth())
-                // Owner 2026-12-20: "make it more colorful": the finder's yellow, the dark type ink and a sparkle
-                BandChip(
-                    text = stringResource(R.string.finder_open),
-                    onClick = { showFinder = true },
-                    icon = R.drawable.ic_sparkle,
-                    fill = KursbulTheme.colors.typeMusic,
-                    ink = KursbulTheme.colors.onType,
-                )
-                if (!state.loading && state.error == null && !state.isEmpty) {
-                    Text(
-                        text = pluralStringResource(R.plurals.search_result_count, state.totalElements.toInt(), state.totalElements.toInt()),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onBandSoft,
-                    )
-                }
-            }
-        }
+        item(key = "band") { band(false) }
         when {
             state.loading -> item(key = "loading") { StateCard { LoadingBlock() } }
             state.error != null -> item(key = "error") {
@@ -201,6 +247,7 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
                 }
             }
         }
+    }
     }
 
     saves.ErrorDialog()

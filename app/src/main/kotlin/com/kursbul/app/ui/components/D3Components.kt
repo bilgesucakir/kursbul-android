@@ -15,7 +15,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.appendInlineContent
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -140,9 +143,24 @@ fun Band(
 
 /** The page title on the band (web h1 on `.d3-band`): white, very heavy, tight; it is the page's heading. */
 @Composable
-fun BandTitle(text: String, modifier: Modifier = Modifier) {
+fun BandTitle(text: String, modifier: Modifier = Modifier, @androidx.annotation.DrawableRes trailingIcon: Int? = null) {
+    val size = KursbulType.bandTitle
+    val inline = trailingIcon?.let { drawable ->
+        mapOf(
+            "trailing" to androidx.compose.foundation.text.InlineTextContent(
+                androidx.compose.ui.text.Placeholder(size, size, androidx.compose.ui.text.PlaceholderVerticalAlign.TextCenter),
+            ) { Icon(painterResource(drawable), contentDescription = null, tint = KursbulTheme.colors.onBand, modifier = Modifier.fillMaxSize()) },
+        )
+    }.orEmpty()
     Text(
-        text = text,
+        text = androidx.compose.ui.text.buildAnnotatedString {
+            append(text)
+            if (trailingIcon != null) {
+                append(" ")
+                appendInlineContent("trailing", "›")
+            }
+        },
+        inlineContent = inline,
         style = MaterialTheme.typography.headlineMedium.copy(
             fontSize = KursbulType.bandTitle,
             fontWeight = FontWeight(KursbulType.BLACK_WEIGHT),
@@ -254,6 +272,8 @@ fun SectionCard(
     title: String,
     modifier: Modifier = Modifier,
     accent: Color = KursbulTheme.colors.primary,
+    /** An optional small button at the right end of the title row (Düzenle). */
+    action: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KursbulTheme.colors
@@ -264,8 +284,9 @@ fun SectionCard(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT)),
                 color = colors.ink,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.weight(1f).semantics { heading() },
             )
+            if (action != null) action()
         }
         Column(modifier = Modifier.padding(top = KursbulSpacing.s3), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), content = content)
     }
@@ -308,7 +329,13 @@ fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, onSelect: (
 
 /** The danger button: the art coral with the dark type text on it (never white on coral). */
 @Composable
-fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun DangerButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @androidx.annotation.DrawableRes icon: Int? = null,
+) {
     val colors = KursbulTheme.colors
     Button(
         onClick = onClick,
@@ -322,7 +349,11 @@ fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifie
             disabledContentColor = colors.onDanger,
         ),
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold))
+        if (icon != null) {
+            ButtonIcon(icon)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
     }
 }
 

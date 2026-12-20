@@ -7,9 +7,13 @@ import com.kursbul.app.platform.AppearanceStore
 import com.kursbul.app.platform.KeystoreTokenStore
 import com.kursbul.app.session.AppleReturnInbox
 import com.kursbul.app.session.PendingSocialSignup
+import com.kursbul.app.feature.profile.ApiProfileBackend
+import com.kursbul.app.feature.profile.ProfileBackend
 import com.kursbul.app.session.SessionManager
 import com.kursbul.core.api.AccountApi
 import com.kursbul.core.api.ApiClient
+import com.kursbul.core.api.ApplicationApi
+import com.kursbul.core.api.Applications
 import com.kursbul.core.api.LegalApi
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.api.ReferenceApi
@@ -57,11 +61,17 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val api = ApiClient(baseUrl, http, auth = session)
     val accountApi = AccountApi(api)
 
+    /** The Profil pages: change the profile, the sessions, delete the account. */
+    val profileBackend: ProfileBackend = ApiProfileBackend(accountApi)
+
     /** Cities, districts and branches for the filters (public, kept after the first read). */
     val reference: ReferenceCatalog = ReferenceApi(publicApi)
 
     /** Save, report and the tracking beacons. */
     val userActions: UserActions = UserActionsApi(api)
+
+    /** Başvur and Başvurularım: send, list, read, withdraw (API doc 19). */
+    val applications: Applications = ApplicationApi(api)
 
     /** The ids of the saved courses, for the hearts. */
     val saved = SavedCourses(userActions)

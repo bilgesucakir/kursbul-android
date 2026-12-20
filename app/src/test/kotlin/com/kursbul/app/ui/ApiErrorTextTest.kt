@@ -48,4 +48,38 @@ class ApiErrorTextTest {
             assertEquals(code, true, text is ErrorText.Plain && text.res != R.string.error_generic)
         }
     }
+
+    @Test
+    fun everyApplicationErrorCodeOfApiDoc19HasItsOwnText() {
+        val codes = mapOf(
+            "SELF_APPLICANT_MISMATCH" to R.string.error_app_self_mismatch,
+            "INVALID_BIRTH_DATE" to R.string.error_app_invalid_birth_date,
+            "AGE_OUT_OF_RANGE" to R.string.error_app_age_out_of_range,
+            "GENDER_MISMATCH" to R.string.error_app_gender_mismatch,
+            "GENDER_REQUIRED" to R.string.error_app_gender_required,
+            "GRADE_REQUIRED" to R.string.error_app_grade_required,
+            "GRADE_OUT_OF_RANGE" to R.string.error_app_grade_out_of_range,
+            "GRADE_EDUCATION_ONLY" to R.string.error_app_grade_education_only,
+            "GUARDIAN_REQUIRED" to R.string.error_app_guardian_required,
+            "GUARDIAN_CONSENT_REQUIRED" to R.string.error_app_guardian_consent,
+            "BODY_MEASURES_SPORTS_ONLY" to R.string.error_app_body_sports_only,
+            "BODY_MEASURES_BOTH_OR_NONE" to R.string.error_app_body_both,
+            "HEALTH_CONSENT_REQUIRED" to R.string.error_app_health_consent,
+            "SUPPORT_NEEDS_TEXT_WITHOUT_NEEDS" to R.string.error_app_support_text,
+            "HEALTH_WARNINGS_NOT_ACKNOWLEDGED" to R.string.error_app_warnings_ack,
+            "INVALID_PHONE" to R.string.error_app_invalid_phone,
+            "APPLICATION_NOT_FOUND" to R.string.error_app_not_found,
+            "HEALTH_CONSENT_NOT_FOUND" to R.string.error_app_health_not_found,
+            "COURSE_NOT_ACCEPTING_APPLICATIONS" to R.string.error_app_course_closed,
+            "DUPLICATE_APPLICATION" to R.string.error_app_duplicate,
+            "INVALID_STATUS_TRANSITION" to R.string.error_app_status_changed,
+            "APPLICATION_LIMIT_REACHED" to R.string.error_app_limit,
+        )
+        for ((code, text) in codes) assertEquals(code, ErrorText.Plain(text), ApiError(409, code).toErrorText())
+    }
+
+    @Test
+    fun theApplicationLimitIsNeverTheRateLimitWait() {
+        assertEquals(ErrorText.Plain(R.string.error_app_limit), ApiError(429, "APPLICATION_LIMIT_REACHED", 60).toErrorText())
+    }
 }

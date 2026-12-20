@@ -31,7 +31,7 @@ import com.kursbul.app.ui.theme.KursbulTheme
 
 /** A calm centred message: a title, one sentence and, optionally, one soft button (empty list, page not found). */
 @Composable
-fun EmptyState(title: String, text: String?, modifier: Modifier = Modifier, actionText: String? = null, onAction: (() -> Unit)? = null) {
+fun EmptyState(title: String, text: String?, modifier: Modifier = Modifier, actionText: String? = null, onAction: (() -> Unit)? = null, @androidx.annotation.DrawableRes actionIcon: Int? = null) {
     val colors = KursbulTheme.colors
     Column(
         modifier = modifier.fillMaxWidth().padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s6),
@@ -40,7 +40,7 @@ fun EmptyState(title: String, text: String?, modifier: Modifier = Modifier, acti
     ) {
         Text(text = title, style = MaterialTheme.typography.titleLarge, color = colors.ink, textAlign = TextAlign.Center)
         if (text != null) Text(text = text, style = MaterialTheme.typography.bodyLarge, color = colors.muted, textAlign = TextAlign.Center)
-        if (actionText != null && onAction != null) SecondaryButton(text = actionText, onClick = onAction, modifier = Modifier.padding(top = KursbulSpacing.s2))
+        if (actionText != null && onAction != null) SecondaryButton(text = actionText, onClick = onAction, modifier = Modifier.padding(top = KursbulSpacing.s2), icon = actionIcon)
     }
 }
 
@@ -64,7 +64,8 @@ fun LoadingBlock(modifier: Modifier = Modifier) {
     }
 }
 
-enum class PillKind { NEUTRAL, SUCCESS }
+/** The colour follows the meaning (web `StatusText`): grey = waiting, green = good, amber = needs the person's attention, red = a negative end. */
+enum class PillKind { NEUTRAL, SUCCESS, WARNING, DANGER }
 
 /** A small status pill with a dot (the web `.pill`): grey "Başvuru almıyor", green "Ücretsiz deneme". */
 @Composable
@@ -73,6 +74,8 @@ fun StatusPill(text: String, kind: PillKind, modifier: Modifier = Modifier) {
     val (soft, ink) = when (kind) {
         PillKind.NEUTRAL -> colors.neutralSoft to colors.muted
         PillKind.SUCCESS -> colors.successSoft to colors.success
+        PillKind.WARNING -> colors.warningSoft to colors.warning
+        PillKind.DANGER -> colors.errorSoft to colors.error
     }
     Row(
         modifier = modifier

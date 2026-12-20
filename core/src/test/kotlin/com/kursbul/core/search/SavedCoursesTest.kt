@@ -22,6 +22,8 @@ private class FakeActions : UserActions {
         return ids
     }
 
+    override suspend fun savedCourses(accountId: String, page: Int, size: Int): com.kursbul.core.model.Page<com.kursbul.core.model.SavedCourse> = com.kursbul.core.model.Page()
+
     override suspend fun save(accountId: String, courseId: String) {
         fail?.let { throw it }
         calls += "save $courseId"

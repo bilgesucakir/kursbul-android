@@ -10,12 +10,20 @@ Last updated: 2026-12-20.
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
 | Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; map, Başvur and Mesaj gönder open |
-| Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
+| Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | 🟡 Partly done: Başvurularım and Başvur built (see "Android 4: Başvur and Başvurularım"); Kurslarım, Mesajlar, Kampanyalar, Bildirimler, Ayarlar open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
 | Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | ⏳ Open |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
 | Later | Push (FCM) | Firebase project, API push sending | ⏳ Open |
+
+### Android 4: Başvur and Başvurularım (2026-12-20)
+
+- **Başvur** (course page, USER only; guests keep the sign-in prompt): `ApplyScreen` + `ApplyViewModel`. Arrows on the band (`ChevronSteps`, shared with the course finder): Kim için, Kursiyer, Veli (only under 18), Sağlık, Onay. The same fields and checks as the web (`core/applications/ApplyForm.kt`: names, birth date and age, grade for Eğitim, gender, phone length, guardian block, Spor height/weight, support needs, health warnings and consent, Aydınlatma Metni, Veli Beyanı). "Kendim" fills from the account and locks the fields. Every API error code of doc 19 has its own words at its field (`ApiErrorText.kt`). `GET /legal/versions` is read when the form opens; the consent links open the texts in the browser. `apply-start` is sent once when the form opens for a course that takes applications. After sending, the app goes to Başvurularım and shows the new application with the green "Başvurunuz gönderildi" card. Nothing typed is saved anywhere; it lives in the ViewModel until sent.
+- **Başvurularım**: `ApplicationsScreen` (band with the count, status filter chips, a card per application with the status pill in the web colours: green accepted, amber tryout pending, red negative ends, grey sent/in review; "Seçme: when, where" for rows that wait for a tryout; numbered pages; pull to refresh; empty state with "Kurs ara"). `ApplicationDetailScreen`: course, kurum, status, tryout, the kurum's answer, every answer as sent (health block only while it exists), dates, and the actions: "Başvuruyu geri çek" (coral, with a confirmation), "Kurstan ayrıl" (accepted only) and "Sağlık bilgisi onayını geri çek". Each asks first.
+- **Still "Yakında"**: "Mesaj gönder" (Mesajlar is not built). The application page has no message button for the same reason.
+- **Not done on a live API**: no application was sent or withdrawn; everything is tested with fakes and MockWebServer.
+- **Tests**: `ApplyFormTest`, `ApplicationApiTest` (core); `ApplyViewModelTest`, `ApplicationsViewModelTest`, `ApplicationDetailViewModelTest`, `ApiErrorTextTest` (app).
 
 ### Android 1 (2026-12-12): what is in it
 
@@ -46,6 +54,13 @@ Last updated: 2026-12-20.
 - **Görünüm (Profil):** Dil (Türkçe / English) and Tema (Cihaz / Koyu / Açık) as segmented tiles, saved in DataStore (`kursbul_appearance`), read once before the first frame (window colour painted first). Language: `LocaleManager` on Android 13+, below that `attachBaseContext` wrapper + recreate (no appcompat). Not on the sign-in screen (it is not quiet there): guests follow the device, or what was saved earlier.
 - **Not built, open (needs its own step):** Başvur (apply flow and the `apply-start` beacon) and Mesaj gönder show a "Yakında" dialog; Başvurularım and Mesajlar tabs are still empty; the Ara map (MapLibre, Liste / Harita) is not started; Bildirimler is empty.
 - **Tests:** core 70+ (filters, finder, saved ids, appearance), app tests for ReferenceViewModel, FinderViewModel, report errors, initials, tab lists, existing ones kept.
+
+### Android 4, Profil part (2026-12-20, branch `feat/profile-saved`)
+- **Profil**: "Çıkış yap" is coral (`DangerButton`). Cards in the web order: signed-in person, Hesap bilgileri (name and phone editable, `PUT /accounts/{id}/profile` as the web: home location sent back, language left out; email with verified state and birth date shown read-only), Görünüm, then rows to **Kaydettiklerim** (USER only) and **Oturumlar**, and **Hesabı sil** (coral bar, dialog with the password, or the emailed code for Google/Apple-only accounts; signs out after the 204).
+- **Kaydettiklerim** (`GET /accounts/{id}/saved-courses`): navy band with back arrow, "N kurs kaydettiniz", the same `CourseRow` as Ara with a filled heart that removes the row ("Geri al" offered), numbered pages, pull to refresh, refresh when coming back from a course, empty state with "Kurs ara". Opens the course page inside the Profil tab.
+- **Oturumlar**: devices list, "Bu cihaz" pill, "Oturumu kapat", "Tüm cihazlardan çıkış yap" (revoke-all, then signs out here).
+- **Yakında rows**: Şifre ve e-posta (password and email change), Bildirim ayarları, Engellenen kurumlar (needs the chat API, comes with Mesajlar), Verilerimi indir (file download). Gender is not on the Account in the API or the web profile, so it is not shown.
+- Not run on a device yet (hand testing: save/unsave from Profil, edit name/phone, end another session).
 
 ### Design 3.0 (2026-12-20)
 

@@ -3,9 +3,7 @@ package com.kursbul.app.feature.search
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.height
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -57,15 +55,7 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
-import androidx.compose.ui.unit.LayoutDirection
+import com.kursbul.app.ui.components.ChevronSteps
 import com.kursbul.core.api.Branch
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.LessonFormat
@@ -77,33 +67,6 @@ import com.kursbul.core.search.Widen
 
 private val TYPES = listOf(CourseType.SPORTS, CourseType.ART, CourseType.MUSIC, CourseType.CRAFTS_HOBBIES, CourseType.EDUCATION)
 private const val BRANCHES_SHOWN = 12
-
-/** An arrow step (web `.chev li`): a notch on the left, a point on the right; the first one has a round left end instead of the notch. */
-private class ChevronShape(private val first: Boolean) : Shape {
-    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        val a = with(density) { KursbulSpacing.chevPoint.toPx() }
-        val w = size.width
-        val h = size.height
-        val p = Path()
-        if (first) {
-            p.moveTo(h / 2, 0f)
-            p.lineTo(w - a, 0f)
-            p.lineTo(w, h / 2)
-            p.lineTo(w - a, h)
-            p.lineTo(h / 2, h)
-            p.arcTo(Rect(0f, 0f, h, h), 90f, 180f, false)
-        } else {
-            p.moveTo(0f, 0f)
-            p.lineTo(w - a, 0f)
-            p.lineTo(w, h / 2)
-            p.lineTo(w - a, h)
-            p.lineTo(0f, h)
-            p.lineTo(a, h / 2)
-        }
-        p.close()
-        return Outline.Generic(p)
-    }
-}
 
 /**
  * "Kurs bulmama yardım et": a full-screen dialog with five skippable questions (Kimin için, Yaş, Tür and branş, Nerede, Grup or Birebir),
@@ -145,42 +108,9 @@ fun CourseFinderDialog(reference: ReferenceViewModel, onClose: () -> Unit, onSee
                     }
                 }
                 if (!state.showResults) {
-                    // The steps as arrows, like the web `.chev` on a phone: done ones green, the current one blue with its name, the rest glass
-                    // (decoration; the "n / 5" above says it to screen readers). Each arrow tucks into the notch of the one before it.
+                    // The steps as arrows, like the web `.chev` on a phone (decoration; the "n / 5" above says it to screen readers).
                     val names = listOf(R.string.finder_step_who, R.string.finder_step_age, R.string.finder_step_interest, R.string.finder_step_place, R.string.finder_step_format)
-                    Row(
-                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { },
-                        horizontalArrangement = Arrangement.spacedBy(-KursbulSpacing.chevOverlap),
-                    ) {
-                        FinderStep.entries.forEachIndexed { i, _ ->
-                            val n = i + 1
-                            val now = n == state.progress
-                            val fill = when {
-                                n < state.progress -> colors.typeSports
-                                now -> colors.primary
-                                else -> colors.glassStrong
-                            }
-                            Box(
-                                modifier = Modifier
-                                    .weight(if (now) 3f else 1f)
-                                    .height(KursbulSpacing.chev)
-                                    .clip(ChevronShape(first = i == 0))
-                                    .background(fill),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                if (now) {
-                                    Text(
-                                        text = stringResource(names[i]),
-                                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight(KursbulType.BLACK_WEIGHT)),
-                                        color = colors.onPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                        modifier = Modifier.padding(horizontal = KursbulSpacing.s4),
-                                    )
-                                }
-                            }
-                        }
-                    }
+                    ChevronSteps(names = names.map { stringResource(it) }, current = state.progress, decorative = true)
                 }
             }
             Column(

@@ -1,12 +1,190 @@
 package com.kursbul.app.feature.applications
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
-import com.kursbul.app.ui.components.PlaceholderPage
+import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.profile.formatMoment
+import com.kursbul.app.ui.components.Band
+import com.kursbul.app.ui.components.BandLead
+import com.kursbul.app.ui.components.BandTitle
+import com.kursbul.app.ui.components.D3Card
+import com.kursbul.app.ui.components.EmptyState
+import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadingBlock
+import com.kursbul.app.ui.components.PagerNav
+import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.pullUp
+import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.theme.KursbulShapes
+import com.kursbul.app.ui.theme.KursbulSpacing
+import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.applications.ApplicationStatuses
+import com.kursbul.core.model.ApplicationRelationship
+import com.kursbul.core.model.ApplicationStatus
+import com.kursbul.core.model.ApplicationSummary
 
-/** Empty placeholder, built in a later step. */
+/**
+ * Başvurularım (web MyApplicationsView): the navy band with the title and "N başvurunuz var", a row of status filters, one card per application
+ * (course, kurum, who it is for, the status in words and colour, the day it was sent, the tryout while it waits), numbered pages, pull to refresh,
+ * and an empty state with "Kurs ara". [onOpen] opens one application; [onFindCourses] goes to Kurs ara.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ApplicationsScreen() {
-    PlaceholderPage(title = stringResource(R.string.tab_applications))
+fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: () -> Unit) {
+    val vm = appViewModel(key = "applications-$accountId") { c, _ -> ApplicationsViewModel(accountId, c.applications) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val colors = KursbulTheme.colors
+    val listState = rememberLazyListState()
+    LaunchedEffect(state.page) { listState.scrollToItem(0) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
+    val locale = LocalConfiguration.current.locales[0]
+
+    PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize().background(colors.bg)) {
+        LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+            item(key = "band") {
+                Band {
+                    BandTitle(stringResource(R.string.tab_applications))
+                    if (state.totalElements > 0) {
+                        BandLead(text = pluralStringResource(R.plurals.apps_count, state.totalElements.toInt(), state.totalElements.toInt()))
+                    }
+                    StatusFilters(selected = state.status, onSelect = vm::filter)
+                }
+            }
+            when {
+                state.loading -> item(key = "loading") { StateCard { LoadingBlock() } }
+                state.error != null -> item(key = "error") {
+                    StateCard {
+                        ErrorState(title = stringResource(R.string.apps_load_error), detail = state.error?.text().orEmpty(), onRetry = vm::retry)
+                    }
+                }
+                state.isEmpty && state.status == null -> item(key = "empty") {
+                    StateCard {
+                        EmptyState(
+                            title = stringResource(R.string.apps_empty_title),
+                            text = stringResource(R.string.apps_empty_text),
+                            actionText = stringResource(R.string.apps_empty_action),
+                            onAction = onFindCourses,
+                            actionIcon = R.drawable.ic_search,
+                        )
+                    }
+                }
+                state.isEmpty -> item(key = "empty-filter") {
+                    StateCard {
+                        EmptyState(
+                            title = stringResource(R.string.apps_empty_filter_title),
+                            text = stringResource(R.string.apps_empty_filter_text),
+                            actionText = stringResource(R.string.apps_show_all),
+                            onAction = { vm.filter(null) },
+                            actionIcon = R.drawable.ic_list,
+                        )
+                    }
+                }
+                else -> {
+                    itemsIndexed(state.items, key = { _, it -> it.id }) { index, row ->
+                        ApplicationRow(
+                            row = row,
+                            tryoutLine = state.tryouts[row.id]?.let {
+                                stringResource(R.string.apps_tryout, formatMoment(it.at, locale).orEmpty(), it.place).trimEnd(',', ' ')
+                            },
+                            onOpen = { onOpen(row.id) },
+                            modifier = Modifier.then(if (index == 0) Modifier.pullUp(KursbulSpacing.overlap) else Modifier).padding(horizontal = KursbulSpacing.s4),
+                        )
+                    }
+                    item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
+                }
+            }
+        }
+    }
+}
+
+/** "Tümü" and one chip per status, sideways; the chosen one is filled. Each chip is a radio button of one group. */
+@Composable
+private fun StatusFilters(selected: ApplicationStatus?, onSelect: (ApplicationStatus?) -> Unit) {
+    val options: List<ApplicationStatus?> = listOf(null) + ApplicationStatuses.FILTER
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        items(options, key = { it?.name ?: "all" }) { option ->
+            val on = option == selected
+            val colors = KursbulTheme.colors
+            Text(
+                text = stringResource(option?.textRes() ?: R.string.apps_filter_all),
+                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                color = if (on) colors.band else colors.onBand,
+                modifier = Modifier
+                    .background(if (on) colors.onBand else colors.glassStrong, KursbulShapes.pill)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
+                    .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ApplicationRow(row: ApplicationSummary, tryoutLine: String?, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    val status = stringResource(row.status.textRes())
+    val sent = formatMoment(row.submittedAt, locale)?.let { stringResource(R.string.apps_sent_on, it) }
+    val who = if (row.relationship == ApplicationRelationship.SELF) {
+        stringResource(R.string.apps_for_self)
+    } else {
+        stringResource(R.string.apps_for_other, listOf(row.applicantFirstName, row.applicantLastName).filter { it.isNotBlank() }.joinToString(" "))
+    }
+    val spoken = listOfNotNull(row.courseName, row.providerName, status, who, sent, tryoutLine).joinToString(". ")
+    D3Card(modifier = modifier.clickable(onClick = onOpen, role = Role.Button).semantics(mergeDescendants = true) { contentDescription = spoken }) {
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.Top) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                Text(
+                    text = row.courseName,
+                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                    color = colors.ink,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Text(text = row.providerName, style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            StatusPill(text = status, kind = row.status.pillKind())
+        }
+        Text(text = who, style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.padding(top = KursbulSpacing.s2))
+        tryoutLine?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink) }
+        sent?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+    }
+}
+
+/** A white card that rises over the band, for the loading, error and empty states of the list. */
+@Composable
+private fun StateCard(content: @Composable () -> Unit) {
+    D3Card(modifier = Modifier.pullUp(KursbulSpacing.overlap).padding(horizontal = KursbulSpacing.s4)) { content() }
 }

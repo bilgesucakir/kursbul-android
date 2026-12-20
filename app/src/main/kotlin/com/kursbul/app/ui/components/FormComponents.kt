@@ -88,6 +88,8 @@ fun KursbulTextField(
     onImeAction: (() -> Unit)? = null,
     enabled: Boolean = true,
     readOnly: Boolean = false,
+    /** False for a free text (a note): the box grows to several lines and Enter starts a new one. */
+    singleLine: Boolean = true,
 ) {
     val colors = KursbulTheme.colors
     var visible by remember { mutableStateOf(false) }
@@ -99,7 +101,8 @@ fun KursbulTextField(
             modifier = Modifier.fillMaxWidth().heightIn(min = KursbulSpacing.target),
             enabled = enabled,
             readOnly = readOnly,
-            singleLine = true,
+            singleLine = singleLine,
+            minLines = if (singleLine) 1 else 3,
             isError = error != null,
             textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
             shape = KursbulShapes.control,
@@ -151,6 +154,11 @@ fun KursbulTextField(
     }
 }
 
+@Composable
+internal fun ButtonIcon(@androidx.annotation.DrawableRes icon: Int) {
+    androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, modifier = Modifier.size(KursbulSpacing.icon))
+}
+
 /** The one filled button of a screen. While [busy] it says what it is doing and ignores taps. */
 @Composable
 fun PrimaryButton(
@@ -161,6 +169,8 @@ fun PrimaryButton(
     busy: Boolean = false,
     @androidx.annotation.DrawableRes icon: Int? = null,
     padding: PaddingValues = ButtonDefaults.ContentPadding,
+    /** The symbol comes after the text (Devam →) instead of before it. */
+    iconAfter: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
     Button(
@@ -176,17 +186,27 @@ fun PrimaryButton(
             disabledContentColor = colors.onPrimary,
         ),
     ) {
-        if (icon != null && !busy) {
-            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, modifier = Modifier.size(KursbulSpacing.icon))
+        if (icon != null && !busy && !iconAfter) {
+            ButtonIcon(icon)
             androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
         }
         Text(text = if (busy) stringResource(R.string.action_working) else text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        if (icon != null && !busy && iconAfter) {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+            ButtonIcon(icon)
+        }
     }
 }
 
 /** The soft blue button (no border). */
 @Composable
-fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun SecondaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @androidx.annotation.DrawableRes icon: Int? = null,
+) {
     val colors = KursbulTheme.colors
     Button(
         onClick = onClick,
@@ -200,20 +220,39 @@ fun SecondaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modi
             disabledContentColor = colors.faint,
         ),
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        if (icon != null) {
+            ButtonIcon(icon)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
 /** Plain blue text for a small action. */
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun QuietButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @androidx.annotation.DrawableRes icon: Int? = null,
+    iconAfter: Boolean = false,
+) {
     TextButton(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.primaryText)
+        if (icon != null && !iconAfter) {
+            ButtonIcon(icon)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.primaryText, maxLines = 1)
+        if (icon != null && iconAfter) {
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+            ButtonIcon(icon)
+        }
     }
 }
 

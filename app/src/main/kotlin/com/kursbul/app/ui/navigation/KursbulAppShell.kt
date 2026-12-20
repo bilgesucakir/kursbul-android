@@ -30,11 +30,15 @@ import androidx.navigation.compose.navigation
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.kursbul.app.R
+import com.kursbul.app.feature.applications.ApplicationDetailScreen
 import com.kursbul.app.feature.applications.ApplicationsScreen
+import com.kursbul.app.feature.applications.ApplyScreen
 import com.kursbul.app.feature.messages.MessagesScreen
 import com.kursbul.app.feature.mycourses.MyCoursesScreen
 import com.kursbul.app.feature.panel.PanelScreen
 import com.kursbul.app.feature.profile.ProfileScreen
+import com.kursbul.app.feature.profile.SavedScreen
+import com.kursbul.app.feature.profile.SessionsScreen
 import com.kursbul.app.feature.search.CourseScreen
 import com.kursbul.app.feature.search.ProviderScreen
 import com.kursbul.app.feature.search.SearchScreen
@@ -95,19 +99,74 @@ fun KursbulAppShell(
                                 tab, account, onSignIn, onSignUp, onSignOut,
                                 onOpenCourse = { navController.navigate("${tab.route}-$COURSE/$it") { launchSingleTop = true } },
                                 onOpenNotifications = { navController.navigate("${tab.route}-$NOTIFICATIONS") { launchSingleTop = true } },
+                                onOpenSaved = { navController.navigate("${tab.route}-$SAVED") { launchSingleTop = true } },
+                                onOpenSessions = { navController.navigate("${tab.route}-$SESSIONS") { launchSingleTop = true } },
+                                onOpenApplication = { navController.navigate("${tab.route}-$APPLICATION/$it?sent=false") { launchSingleTop = true } },
+                                onFindCourses = { navController.switchTo(Tab.EXPLORE) },
                             )
+                        }
+                        if (tab == Tab.PROFILE) {
+                            composable("${tab.route}-$SAVED") {
+                                SavedScreen(
+                                    accountId = account?.id.orEmpty(),
+                                    onOpenCourse = { navController.navigate("${tab.route}-$COURSE/$it") { launchSingleTop = true } },
+                                    onOpenSearch = { navController.switchTo(Tab.EXPLORE) },
+                                    onBack = { navController.popBackStack() },
+                                )
+                            }
+                            composable("${tab.route}-$SESSIONS") { SessionsScreen(accountId = account?.id.orEmpty(), onBack = { navController.popBackStack() }) }
                         }
                         if (tab == Tab.EXPLORE || tab == Tab.MY_COURSES) {
                             composable("${tab.route}-$NOTIFICATIONS") { NotificationsPage(onBack = { navController.popBackStack() }) }
                         }
-                        if (tab == Tab.EXPLORE || tab == Tab.FIND) {
+                        if (tab == Tab.APPLICATIONS) {
+                            composable(
+                                "${tab.route}-$APPLICATION/{id}?sent={sent}",
+                                arguments = listOf(
+                                    navArgument("id") { type = NavType.StringType },
+                                    navArgument("sent") { type = NavType.BoolType; defaultValue = false },
+                                ),
+                            ) { backStack ->
+                                ApplicationDetailScreen(
+                                    accountId = account?.id.orEmpty(),
+                                    applicationId = backStack.arguments?.getString("id").orEmpty(),
+                                    sent = backStack.arguments?.getBoolean("sent") == true,
+                                    onBack = { navController.popBackStack() },
+                                    onOpenCourse = { navController.navigate("${tab.route}-$COURSE/$it") { launchSingleTop = true } },
+                                    onMessage = { coming = ComingSoon.MESSAGE },
+                                )
+                            }
+                        }
+                        if (tab == Tab.EXPLORE || tab == Tab.PROFILE || tab == Tab.APPLICATIONS) {
+                            // Başvur: only a signed-in USER gets here (the course page asks guests to sign in first)
+                            composable("${tab.route}-$APPLY/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                if (account != null && userId != null) {
+                                    ApplyScreen(
+                                        courseId = backStack.arguments?.getString("id").orEmpty(),
+                                        account = account,
+                                        onBack = { navController.popBackStack() },
+                                        onSent = { id ->
+                                            // The form is done: leave it, go to Başvurularım, and show the new application there
+                                            navController.popBackStack()
+                                            navController.switchTo(Tab.APPLICATIONS)
+                                            navController.navigate("${Tab.APPLICATIONS.route}-$APPLICATION/$id?sent=true") { launchSingleTop = true }
+                                        },
+                                        onOpenApplications = {
+                                            navController.popBackStack()
+                                            navController.switchTo(Tab.APPLICATIONS)
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                        if (tab == Tab.EXPLORE || tab == Tab.FIND || tab == Tab.PROFILE || tab == Tab.APPLICATIONS) {
                             // The public pages open inside the Ara tab, so the bottom bar stays and back returns to the list.
                             composable("${tab.route}-$COURSE/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
                                 CourseScreen(
                                     courseId = backStack.arguments?.getString("id").orEmpty(),
                                     guest = null,
                                     userId = userId,
-                                    onApply = { coming = ComingSoon.APPLY },
+                                    onApply = { navController.navigate("${tab.route}-$APPLY/$it") { launchSingleTop = true } },
                                     onMessage = { coming = ComingSoon.MESSAGE },
                                     onBack = { navController.popBackStack() },
                                     onOpenProvider = { navController.navigate("${tab.route}-$PROVIDER/$it") { launchSingleTop = true } },
@@ -181,15 +240,19 @@ private fun TabRoot(
     onSignOut: suspend () -> Unit,
     onOpenCourse: (String) -> Unit,
     onOpenNotifications: () -> Unit,
+    onOpenSaved: () -> Unit,
+    onOpenSessions: () -> Unit,
+    onOpenApplication: (String) -> Unit,
+    onFindCourses: () -> Unit,
 ) {
     when (tab) {
         Tab.EXPLORE -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId, onOpenNotifications = onOpenNotifications)
         Tab.FIND -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId)
         Tab.NOTIFICATIONS -> NotificationsScreen()
         Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(onOpenNotifications)
-        Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else ApplicationsScreen()
+        Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else if (userId != null) ApplicationsScreen(userId, onOpenApplication, onFindCourses)
         Tab.MESSAGES -> if (account == null) Prompt(R.string.tab_messages, R.string.prompt_messages, onSignIn, onSignUp) else MessagesScreen()
-        Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(account, onSignOut)
+        Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(account, onSignOut, onOpenSaved, onOpenSessions)
         Tab.PANEL -> PanelScreen()
     }
 }
@@ -202,3 +265,7 @@ private fun Prompt(@StringRes title: Int, @StringRes text: Int, onSignIn: () -> 
 private const val COURSE = "course"
 private const val PROVIDER = "provider"
 private const val NOTIFICATIONS = "notifications"
+private const val SAVED = "saved"
+private const val SESSIONS = "sessions"
+private const val APPLY = "apply"
+private const val APPLICATION = "application"

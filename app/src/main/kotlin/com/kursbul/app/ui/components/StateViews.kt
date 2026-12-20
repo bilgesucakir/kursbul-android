@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
@@ -87,18 +88,23 @@ fun StatusPill(text: String, kind: PillKind, modifier: Modifier = Modifier) {
 
 /** "Mesaj gönder": the web's soft green contact button (a named exception of the design, DESIGN.md 5). */
 @Composable
-fun ContactButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun ContactButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, @androidx.annotation.DrawableRes icon: Int? = R.drawable.ic_send) {
     val colors = KursbulTheme.colors
     Button(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
-        contentPadding = ButtonDefaults.ContentPadding,
+        // Tighter sides than Material's 24dp so "Mesaj gönder" and its icon stay on one line beside Başvur (owner 2026-12-20)
+        contentPadding = PaddingValues(horizontal = KursbulSpacing.s3),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.successSoft.compositeOver(colors.surface),
             contentColor = colors.success,
         ),
     ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge)
+        if (icon != null) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, modifier = Modifier.size(KursbulSpacing.icon))
+            androidx.compose.foundation.layout.Spacer(Modifier.padding(start = KursbulSpacing.s2))
+        }
+        Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
     }
 }

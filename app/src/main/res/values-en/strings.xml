@@ -555,4 +555,44 @@
     <string name="tag_date_from">From %1$s</string>
     <string name="tag_date_to">Until %1$s</string>
     <string name="tag_near_me">Near me, %1$s km</string>
+    <!-- Maps (Search map, course page, provider page) -->
+    <string name="search_view_cd">View</string>
+    <string name="search_view_list">List</string>
+    <string name="search_view_map">Map</string>
+    <plurals name="map_cd">
+        <item quantity="one">Map: %d course</item>
+        <item quantity="other">Map: %d courses</item>
+    </plurals>
+    <string name="map_cd_empty">Map</string>
+    <plurals name="map_counts">
+        <item quantity="one">%1$d course in %2$d places</item>
+        <item quantity="other">%1$d courses in %2$d places</item>
+    </plurals>
+    <string name="map_loading">Loading the map…</string>
+    <string name="map_none">No courses to show on the map in this area.</string>
+    <string name="map_truncated">There are too many courses; some are not shown. Zoom in or add filters.</string>
+    <string name="map_online_note">Online courses are not shown on the map.</string>
+    <string name="map_failed">The map could not be loaded. The courses are in the list.</string>
+    <string name="map_go_list">Go to the list</string>
+    <string name="map_error">The courses on the map could not be loaded.</string>
+    <plurals name="map_pin_more">
+        <item quantity="one">%d more course at this place.</item>
+        <item quantity="other">%d more courses at this place.</item>
+    </plurals>
+    <string name="map_card_close">Close the card</string>
+    <string name="map_venue_cd">Map showing where the course takes place</string>
+    <string name="map_locations_cd">Map showing the locations of the provider</string>
+    <string name="map_enlarge">Open the map</string>
+    <string name="map_close">Close the map</string>
+    <string name="course_transit">Public transport nearby</string>
+    <string name="course_transit_distance">%d m</string>
+    <string name="course_transit_lines">Lines: %s</string>
+    <string name="course_transit_wheelchair_yes">Wheelchair accessible</string>
+    <string name="course_transit_wheelchair_no">Not wheelchair accessible</string>
+    <string name="transit_metro">Metro</string>
+    <string name="transit_bus">Bus</string>
+    <string name="transit_tram">Tram</string>
+    <string name="transit_ferry">Ferry</string>
+    <string name="transit_train">Train</string>
+    <string name="transit_other">Other</string>
 </resources>

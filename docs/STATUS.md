@@ -9,7 +9,7 @@ Last updated: 2026-12-20.
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
-| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; map, Başvur and Mesaj gönder open |
+| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3c (2026-12-20) maps (Ara Liste / Harita, course page place map + nearby stops, kurum locations map); 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; Başvur and Mesaj gönder open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Kampanyalar, Bildirimler, Ayarlar) | | ⏳ Open |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
@@ -44,7 +44,7 @@ Last updated: 2026-12-20.
 - **Save, Şikayet et, beacons:** signed-in USER accounts get a working heart (filled when saved; ids from `GET .../saved-courses/ids`, `PUT` / `DELETE` per course) on rows, the course page and the kurum page. Şikayet et (COURSE or PROVIDER, 1 to 500 characters, 409 `ALREADY_REPORTED` has its own text) for signed-in people only. The `contact-tap` beacon is sent when the phone or email of a course is tapped. Kurum accounts see no hearts.
 - **Pictures (Coil 3.7.0):** kurum logo on the kurum page header (initials in a tinted square when there is none or it fails), course photos on the course page (first large, others medium). Rows show no photo, like the web. Mesajlar logos wait for Mesajlar.
 - **Görünüm (Profil):** Dil (Türkçe / English) and Tema (Cihaz / Koyu / Açık) as segmented tiles, saved in DataStore (`kursbul_appearance`), read once before the first frame (window colour painted first). Language: `LocaleManager` on Android 13+, below that `attachBaseContext` wrapper + recreate (no appcompat). Not on the sign-in screen (it is not quiet there): guests follow the device, or what was saved earlier.
-- **Not built, open (needs its own step):** Başvur (apply flow and the `apply-start` beacon) and Mesaj gönder show a "Yakında" dialog; Başvurularım and Mesajlar tabs are still empty; the Ara map (MapLibre, Liste / Harita) is not started; Bildirimler is empty.
+- **Not built, open (needs its own step):** Başvur (apply flow and the `apply-start` beacon) and Mesaj gönder show a "Yakında" dialog; Başvurularım and Mesajlar tabs are still empty; Bildirimler is empty.
 - **Tests:** core 70+ (filters, finder, saved ids, appearance), app tests for ReferenceViewModel, FinderViewModel, report errors, initials, tab lists, existing ones kept.
 
 ### Design 3.0 (2026-12-20)
@@ -87,12 +87,13 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-test` (test) | 1.11.0 | none |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.13.0 | none |
 | `io.coil-kt.coil3:coil-compose`, `coil-network-okhttp` (Android 3b, newest stable 2026-12-18) | 3.7.0 | none |
+| `org.maplibre.gl:android-sdk` (Android 3c maps; its GeoJSON helper comes along as a transitive part) | 13.8.0 (from 11.11.0) | OSV checked 2026-12-20, none |
 | `com.squareup.okhttp3:okhttp` | 5.5.1 | none |
 | `com.squareup.okhttp3:mockwebserver3` (test; the current MockWebServer artifact of OkHttp 5) | 5.5.1 | none |
 | `junit:junit` (test) | 4.13.2 | none |
 | Figtree variable font (SIL OFL 1.1, from github.com/google/fonts `ofl/figtree`; licence in `app/src/main/assets/licenses/Figtree-OFL.txt`) | as of 2026-12-12 | not a package |
 
-Not added yet (later steps, each needs its own OSV check): MapLibre Android (newest on Maven Central is 2026.11.2-globe, not checked yet), Play Billing. No dependency-injection library.
+Not added yet (later steps, each needs its own OSV check): Play Billing. No dependency-injection library.
 
 ## 3. Decided 2026-12-12
 
@@ -117,7 +118,14 @@ Not added yet (later steps, each needs its own OSV check): MapLibre Android (new
 
 - **Tab bars changed (owner, 2026-12-13), done in Android 3b:** user **Ara, Kurslarım, Başvurularım, Mesajlar, Profil** (Bildirimler from a bell on Ara and Kurslarım, no longer inside Profil); Kurum **Kurs ara, Kurum paneli, Bildirimler, Profil** (Mesajlar stays a page in Kurum paneli). Same on iOS. Needs: `Tabs.kt`, tab strings and the tab-list tests.
 
-- **Map dark mode:** the web inverts the positron style with a CSS filter; Android needs a dark style (OpenFreeMap's dark style or our own colours).
+- **Map dark mode (done 2026-12-20):** the web inverts the positron style with a CSS filter; Android uses OpenFreeMap's own dark style (`https://tiles.openfreemap.org/styles/dark`) when the theme is dark and positron in light (`ui/map/MapLibreView.kt`). Looked fine on the emulator; the light path was not screenshotted (the app was set to dark).
 - **Fonts:** Figtree (web, since 2026-12-09); the iOS docs still say Alegreya Sans.
 - **Type base size:** 15sp, the same as the web (owner review 2026-12-10), with the web rem ratios; one constant, `KursbulType.BASE`.
 - **English tab names:** Search, My courses, Applications, Messages, Profile; Kurum side Find courses, Provider panel, Notifications, Profile (to confirm; earlier proposal Explore for the search tab).
+
+## Maps (Android 3c, 2026-12-20)
+- **Ara Liste / Harita:** a `SegmentedSwitch` in the band; Harita shows the map with the list's filters (`SearchMapViewModel`, `SearchMapPane`). Same endpoints and rules as the web: a view up to 1.5 x 2.0 degrees asks `/courses/map` (pins), a wider one `/courses/map/clusters`; with no place chosen the map opens on the clusters of everywhere and fits to them; the request waits 450 ms after the camera stops. Pins are circles in the course type's colour (action blue when a place holds several types) with the count; a tap opens a card with up to 2 courses (+ "N more"), a tap on a course opens the course page. Online-only filter: a note, no request. No location permission asked.
+- **Course page, Yer:** a small map (no gestures, 200 dp) with the venue point, a tap opens it big in a dialog (move and zoom); the nearby stops are the API list (`transitStops`), as on the web, not map points. Only for venue courses that show their exact address.
+- **Kurum page, Konumlar:** the same small map with every exact venue.
+- Code: `core/search/MapArea.kt` (pure rules, tested), `ui/map/MapLibreView.kt` (AndroidView wrapper, lifecycle through a `LifecycleEventObserver`, released on dispose), `feature/search/{SearchMapPane,SearchMapViewModel,VenueMap}.kt`. Attribution button stays (bottom right).
+- Open: no list under the Harita for screen readers (the Liste view is the accessible equivalent; the map has a "Harita: N kurs" description); light basemap not screenshotted.

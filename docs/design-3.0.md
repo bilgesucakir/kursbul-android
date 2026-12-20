@@ -101,3 +101,10 @@ Font: Figtree variable font (`res/font/figtree.ttf`, already bundled), weights 4
 
 Type icons (our own outline set, 24 dp, stroke 2.2): `ic_type_sports` (volleyball), `ic_type_art` (pencil), `ic_type_music` (note),
 `ic_type_crafts` (sewing button), `ic_type_education` (open book).
+
+## Maps (`ui/map/`, `feature/search/SearchMapPane.kt`, `VenueMap.kt`)
+No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#RRGGBB` for the style (`toMapColor()`).
+- Basemap: OpenFreeMap `positron` (light) and `dark` (dark theme).
+- Pin / bubble: filled circle in the course type colour (`typeSports` ... `typeEducation`) with `onType` count; several types or a wide-view bubble use `primary` with `onPrimary`; ring `surface`, 2.5 dp.
+- Venue pin: circle 10 dp in the type colour (`primary` for a kurum) with a 28 % halo and a `surface` ring.
+- Status chip and pin card: `surface`, pill / card shapes; card text `ink` / `muted`; map background while loading `sunk`.

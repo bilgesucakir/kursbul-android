@@ -7,8 +7,12 @@ import java.util.Locale
 @Serializable
 public data class City(val id: Int, val name: String = "", val plateCode: Int = 0)
 
+/** The middle of a district (`lat`, `lon`), when the API has one; the map starts there. */
 @Serializable
-public data class District(val id: Int, val name: String = "")
+public data class Centroid(val lat: Double, val lon: Double)
+
+@Serializable
+public data class District(val id: Int, val name: String = "", val centroid: Centroid? = null)
 
 @Serializable
 public data class Neighborhood(val id: Int, val name: String = "")

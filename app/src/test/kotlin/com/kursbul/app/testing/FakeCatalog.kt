@@ -2,11 +2,14 @@ package com.kursbul.app.testing
 
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.model.CourseCard
+import com.kursbul.core.model.CourseClusterResult
+import com.kursbul.core.model.CourseMapResult
 import com.kursbul.core.model.CourseProviderRef
 import com.kursbul.core.model.Page
 import com.kursbul.core.model.PublicCourse
 import com.kursbul.core.model.PublicCourseDetails
 import com.kursbul.core.model.PublicProvider
+import com.kursbul.core.search.MapBounds
 import com.kursbul.core.search.SearchFilters
 
 /** Made-up course card (no real kurum or person). */
@@ -24,6 +27,25 @@ class FakeCatalog : PublicCatalog {
         searches += filters.q to page
         filtersSeen += filters
         return onSearch(filters.q, page)
+    }
+
+    /** What the map asked: the box (or null) and the zoom of a clusters call; the box of a pins call. */
+    val mapCalls = mutableListOf<MapBounds>()
+    val clusterCalls = mutableListOf<Pair<MapBounds?, Int>>()
+    val mapFiltersSeen = mutableListOf<SearchFilters>()
+    var onMap: suspend (MapBounds) -> CourseMapResult = { CourseMapResult() }
+    var onClusters: suspend (MapBounds?, Int) -> CourseClusterResult = { _, _ -> CourseClusterResult() }
+
+    override suspend fun map(filters: SearchFilters, bounds: MapBounds): CourseMapResult {
+        mapFiltersSeen += filters
+        mapCalls += bounds
+        return onMap(bounds)
+    }
+
+    override suspend fun clusters(filters: SearchFilters, bounds: MapBounds?, zoom: Int): CourseClusterResult {
+        mapFiltersSeen += filters
+        clusterCalls += bounds to zoom
+        return onClusters(bounds, zoom)
     }
 
     override suspend fun course(courseId: String): PublicCourse = onCourse(courseId)

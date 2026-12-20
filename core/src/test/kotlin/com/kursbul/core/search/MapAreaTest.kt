@@ -7,7 +7,6 @@ import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.ExactVenue
 import com.kursbul.core.model.GeoPoint
 import com.kursbul.core.model.MapCluster
-import com.kursbul.core.model.MapCourse
 import com.kursbul.core.model.MapPin
 import com.kursbul.core.model.PublicCourseDetails
 import com.kursbul.core.model.TransitMode
@@ -127,11 +126,9 @@ class MapAreaTest {
     }
 
     @Test
-    fun aPinTakesTheTypeOfItsCoursesOnlyWhenTheyShareOne() {
-        fun course(type: CourseType) = MapCourse(id = "c", type = type)
-        assertEquals(CourseType.ART, MapArea.pinType(MapPin(1.0, 1.0, 2, listOf(course(CourseType.ART), course(CourseType.ART)))))
-        assertNull(MapArea.pinType(MapPin(1.0, 1.0, 2, listOf(course(CourseType.ART), course(CourseType.MUSIC)))))
-        assertNull(MapArea.pinType(MapPin(1.0, 1.0, 1, emptyList())))
+    fun pinCountTextAndBubbleSizesFollowTheWeb() {
+        assertEquals(listOf(13, 13, 11, 11, 9), listOf(2, 9, 10, 99, 100).map { MapArea.pinFontSize(it) })
+        assertEquals(listOf(48, 48, 60, 60, 72), listOf(1, 9, 10, 99, 100).map { MapArea.clusterDiameterDp(it) })
     }
 
     @Test

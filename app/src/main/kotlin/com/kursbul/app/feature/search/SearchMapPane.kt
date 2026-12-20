@@ -41,11 +41,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import com.kursbul.app.R
 import com.kursbul.app.ui.components.TypeDot
-import com.kursbul.app.ui.components.typeColor
 import com.kursbul.app.ui.map.MapController
 import com.kursbul.app.ui.map.MapLibreView
 import com.kursbul.app.ui.map.rememberMapController
-import com.kursbul.app.ui.map.toMapColor
+import com.kursbul.app.ui.map.MapMarkers
 import com.kursbul.app.ui.theme.KursbulColors
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -59,7 +58,6 @@ import com.kursbul.core.search.MapArea
 import com.kursbul.core.search.SearchFilters
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.style.expressions.Expression
-import org.maplibre.android.style.layers.CircleLayer
 import org.maplibre.android.style.layers.PropertyFactory
 import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonOptions
@@ -69,8 +67,7 @@ import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 private const val SOURCE = "kb-points"
-private const val CIRCLES = "kb-points-circle"
-private const val LABELS = "kb-points-label"
+private const val SYMBOLS = "kb-points-symbol"
 private const val PROP_KIND = "kind"
 private const val PROP_INDEX = "i"
 private const val KIND_PIN = "pin"
@@ -119,7 +116,7 @@ fun SearchMapPane(
                 startLng = start.lng,
                 startZoom = start.zoom,
                 modifier = Modifier.fillMaxSize(),
-                onStyle = { style -> installLayers(style, colors) },
+                onStyle = { style -> installLayers(style) },
                 onIdle = vm::onCameraIdle,
                 onTap = { point ->
                     when (val hit = hitAt(controller, point, density)) {
@@ -139,7 +136,7 @@ fun SearchMapPane(
                 },
             )
             // Draw what the API sent whenever it, the style or the theme changes.
-            LaunchedEffect(pins, clusters, controller.styleVersion, colors) { drawPoints(controller, pins, clusters, colors) }
+            LaunchedEffect(pins, clusters, controller.styleVersion, colors) { drawPoints(controller, pins, clusters, colors, density) }
             LaunchedEffect(centre, filters.lat, filters.lng, filters.radiusKm, filters.districtId, controller.styleVersion) {
                 // A place chosen or its centre found after the map came up: move there (the web does the same).
                 if (controller.map != null && (filters.hasPlace)) controller.jumpTo(start.lat, start.lng, start.zoom)
@@ -186,7 +183,7 @@ private fun hitAt(controller: MapController, point: LatLng, density: Float): Hit
     val screen = map.projection.toScreenLocation(point)
     val reach = 24f * density
     val box = android.graphics.RectF(screen.x - reach, screen.y - reach, screen.x + reach, screen.y + reach)
-    val feature = map.queryRenderedFeatures(box, CIRCLES).firstOrNull() ?: return null
+    val feature = map.queryRenderedFeatures(box, SYMBOLS).firstOrNull() ?: return null
     val index = feature.getNumberProperty(PROP_INDEX)?.toInt() ?: return null
     return when (feature.getStringProperty(PROP_KIND)) {
         KIND_PIN -> Hit.Pin(index)
@@ -196,51 +193,43 @@ private fun hitAt(controller: MapController, point: LatLng, density: Float): Hit
 }
 
 
-/** The source and its two layers: a circle per point and the count in it. */
-private fun installLayers(style: org.maplibre.android.maps.Style, colors: KursbulColors) {
+/** The source and the one symbol layer: every pin and bubble is a picture (drawn in `MapMarkers`), tip- or centre-anchored per point. */
+private fun installLayers(style: org.maplibre.android.maps.Style) {
     if (style.getSource(SOURCE) != null) return
     style.addSource(GeoJsonSource(SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>()), GeoJsonOptions()))
-    val circles = CircleLayer(CIRCLES, SOURCE).withProperties(
-        PropertyFactory.circleRadius(Expression.get("r")),
-        PropertyFactory.circleColor(Expression.get("color")),
-        PropertyFactory.circleStrokeColor(colors.surface.toMapColor()),
-        PropertyFactory.circleStrokeWidth(2.5f),
+    style.addLayer(
+        SymbolLayer(SYMBOLS, SOURCE).withProperties(
+            PropertyFactory.iconImage(Expression.get("img")),
+            PropertyFactory.iconAnchor(Expression.get("anchor")),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
+        ),
     )
-    val labels = SymbolLayer(LABELS, SOURCE).withProperties(
-        PropertyFactory.textField(Expression.get("label")),
-        PropertyFactory.textFont(arrayOf("Noto Sans Bold")),
-        PropertyFactory.textSize(13f),
-        PropertyFactory.textColor(Expression.get("ink")),
-        PropertyFactory.textAllowOverlap(true),
-        PropertyFactory.textIgnorePlacement(true),
-    )
-    style.addLayer(circles)
-    style.addLayer(labels)
 }
 
-/** Writes the pins (or, in a wide view, the bubbles) into the source. */
-private fun drawPoints(controller: MapController, pins: List<MapPin>, clusters: List<MapCluster>, colors: KursbulColors) {
-    val source = controller.style?.getSourceAs<GeoJsonSource>(SOURCE) ?: return
+/** Writes the pins (or, in a wide view, the bubbles) into the source, with the pictures they need. */
+private fun drawPoints(controller: MapController, pins: List<MapPin>, clusters: List<MapCluster>, colors: KursbulColors, density: Float) {
+    val style = controller.style ?: return
+    val source = style.getSourceAs<GeoJsonSource>(SOURCE) ?: return
     val features = ArrayList<Feature>(pins.size + clusters.size)
     pins.forEachIndexed { i, pin ->
-        val type = MapArea.pinType(pin)
+        val img = MapMarkers.pinName(pin.courseCount)
+        MapMarkers.ensure(style, img) { MapMarkers.pin(pin.courseCount, colors, density) }
         val f = Feature.fromGeometry(Point.fromLngLat(pin.lng, pin.lat))
         f.addStringProperty(PROP_KIND, KIND_PIN)
         f.addNumberProperty(PROP_INDEX, i)
-        f.addStringProperty("color", (type?.let { colors.typeColor(it) } ?: colors.primary).toMapColor())
-        f.addStringProperty("ink", (if (type != null) colors.onType else colors.onPrimary).toMapColor())
-        f.addStringProperty("label", if (pin.courseCount > 1) pin.courseCount.toString() else "")
-        f.addNumberProperty("r", if (pin.courseCount > 1) 15 else 10)
+        f.addStringProperty("img", img)
+        f.addStringProperty("anchor", "bottom")
         features += f
     }
     clusters.forEachIndexed { i, c ->
+        val img = MapMarkers.clusterName(c.courseCount)
+        MapMarkers.ensure(style, img) { MapMarkers.cluster(c.courseCount, colors, density) }
         val f = Feature.fromGeometry(Point.fromLngLat(c.lng, c.lat))
         f.addStringProperty(PROP_KIND, KIND_CLUSTER)
         f.addNumberProperty(PROP_INDEX, i)
-        f.addStringProperty("color", colors.primary.toMapColor())
-        f.addStringProperty("ink", colors.onPrimary.toMapColor())
-        f.addStringProperty("label", c.courseCount.toString())
-        f.addNumberProperty("r", if (c.courseCount >= 100) 26 else if (c.courseCount >= 10) 21 else 17)
+        f.addStringProperty("img", img)
+        f.addStringProperty("anchor", "center")
         features += f
     }
     source.setGeoJson(FeatureCollection.fromFeatures(features))

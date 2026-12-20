@@ -86,8 +86,8 @@ class MapController {
     }
 
     companion object {
-        /** left, top, right, bottom in dp: room for the status chip on top (about 56 dp) and the attribution button below. */
-        val FIT_PADDING_DP = intArrayOf(48, 84, 48, 64)
+        /** left, top, right, bottom in dp: room on top for the status chip (about 68 dp) and the 65 dp pin that stands above its point and the attribution button below. */
+        val FIT_PADDING_DP = intArrayOf(48, 150, 48, 64)
     }
 }
 

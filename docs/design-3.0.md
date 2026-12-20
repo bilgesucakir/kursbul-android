@@ -105,6 +105,6 @@ Type icons (our own outline set, 24 dp, stroke 2.2): `ic_type_sports` (volleybal
 ## Maps (`ui/map/`, `feature/search/SearchMapPane.kt`, `VenueMap.kt`)
 No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#RRGGBB` for the style (`toMapColor()`).
 - Basemap: OpenFreeMap `positron` (light) and `dark` (dark theme).
-- Pin / bubble: filled circle in the course type colour (`typeSports` ... `typeEducation`) with `onType` count; several types or a wide-view bubble use `primary` with `onPrimary`; ring `surface`, 2.5 dp.
-- Venue pin: circle 10 dp in the type colour (`primary` for a kurum) with a 28 % halo and a `surface` ring.
+- Search pin (as the web `PinMap.vue`): a teardrop (viewBox 28 x 38, drawn 48 x 65 dp, tip on the point), `primary` fill, `bg` ring 1.5, the count in `onPrimary` bold (13 / 11 from 10 / 9 from 100) or a white dot for one course. All pins are blue, no type colour. Wide-view bubble: `primary` disc, `bg` ring 2 dp, white bold count, 48 / 60 / 72 dp (under 10 / 10-99 / 100+). Drawn by `MapMarkers` as style images in one SymbolLayer.
+- Venue marker (course Yer, kurum Konumlar): MapLibre's own default marker as on the web, a light-blue teardrop (`MapDefaultMarkerColor`, `#3FB1CE`, in the theme file) with a white dot; no halo, no type colour.
 - Status chip and pin card: `surface`, pill / card shapes; card text `ink` / `muted`; map background while loading `sunk`.

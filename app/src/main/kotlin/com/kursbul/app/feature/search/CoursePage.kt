@@ -250,7 +250,7 @@ private fun CourseContent(
         Section(stringResource(R.string.course_place)) {
             val venue = card.exactVenue
             venue?.point?.takeIf { card.locationMode == LocationMode.VENUE }?.let { point ->
-                VenueMap(points = listOf(point), description = stringResource(R.string.map_venue_cd), type = card.type)
+                VenueMap(points = listOf(point), description = stringResource(R.string.map_venue_cd))
             }
             venue?.label?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = colors.ink) }
             venue?.addressOrNull()?.let { BodyText(it) }

@@ -34,45 +34,43 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.kursbul.app.R
-import com.kursbul.app.ui.components.typeColor
 import com.kursbul.app.ui.map.MapController
 import com.kursbul.app.ui.map.MapLibreView
 import com.kursbul.app.ui.map.rememberMapController
-import com.kursbul.app.ui.map.toMapColor
+import com.kursbul.app.ui.map.MapMarkers
 import com.kursbul.app.ui.theme.KursbulColors
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
-import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.GeoPoint
 import com.kursbul.core.search.MapArea
 import com.kursbul.core.model.PublicTransitStop
 import com.kursbul.core.model.TransitMode
 import com.kursbul.core.model.Wheelchair
 import org.maplibre.android.maps.Style
-import org.maplibre.android.style.layers.CircleLayer
+import org.maplibre.android.style.layers.Property
 import org.maplibre.android.style.layers.PropertyFactory
+import org.maplibre.android.style.layers.SymbolLayer
 import org.maplibre.android.style.sources.GeoJsonSource
 import org.maplibre.geojson.Feature
 import org.maplibre.geojson.FeatureCollection
 import org.maplibre.geojson.Point
 
 private const val VENUE_SOURCE = "kb-venues"
-private const val VENUE_HALO = "kb-venues-halo"
-private const val VENUE_DOT = "kb-venues-dot"
+private const val VENUE_SYMBOL = "kb-venues-symbol"
 private const val VENUE_ZOOM = 15.0
 
 /**
- * The map of one venue or of a kurum's venues on a public page (the web `VenueMap`): the same OpenFreeMap basemap, a round pin in the course type's
- * colour (the action blue for a kurum), nothing else. Only exact points are given: a venue that shows only its district has none and is never drawn.
+ * The map of one venue or of a kurum's venues on a public page (the web `VenueMap`): the same OpenFreeMap basemap and MapLibre's own default marker, nothing else.
+ * Only exact points are given: a venue that shows only its district has none and is never drawn.
  * The small map does not take gestures (the page scrolls over it); a tap opens the same map big, where it can be moved and zoomed.
  */
 @Composable
-fun VenueMap(points: List<GeoPoint>, description: String, type: CourseType?, modifier: Modifier = Modifier) {
+fun VenueMap(points: List<GeoPoint>, description: String, modifier: Modifier = Modifier) {
     if (points.isEmpty()) return
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxWidth().height(200.dp).clip(KursbulShapes.card).background(KursbulTheme.colors.sunk)) {
-        VenueMapBody(points = points, description = description, type = type, interactive = false, modifier = Modifier.fillMaxSize())
+        VenueMapBody(points = points, description = description, interactive = false, modifier = Modifier.fillMaxSize())
         // The map takes no touch of its own here; this layer turns a tap into "open the big map".
         Box(
             modifier = Modifier
@@ -83,7 +81,7 @@ fun VenueMap(points: List<GeoPoint>, description: String, type: CourseType?, mod
     if (open) {
         Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(modifier = Modifier.fillMaxSize().background(KursbulTheme.colors.sunk)) {
-                VenueMapBody(points = points, description = description, type = type, interactive = true, modifier = Modifier.fillMaxSize())
+                VenueMapBody(points = points, description = description, interactive = true, modifier = Modifier.fillMaxSize())
                 IconButton(
                     onClick = { open = false },
                     modifier = Modifier
@@ -102,7 +100,7 @@ fun VenueMap(points: List<GeoPoint>, description: String, type: CourseType?, mod
 }
 
 @Composable
-private fun VenueMapBody(points: List<GeoPoint>, description: String, type: CourseType?, interactive: Boolean, modifier: Modifier) {
+private fun VenueMapBody(points: List<GeoPoint>, description: String, interactive: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
     val controller = rememberMapController()
     val density = LocalDensity.current.density
@@ -119,37 +117,31 @@ private fun VenueMapBody(points: List<GeoPoint>, description: String, type: Cour
         startZoom = VENUE_ZOOM,
         modifier = modifier,
         interactive = interactive,
-        onStyle = { style -> installVenueLayers(style, colors, type) },
+        onStyle = { style -> installVenueLayers(style) },
     )
     LaunchedEffect(points, controller.styleVersion, colors) {
-        drawVenues(controller, points)
+        drawVenues(controller, points, colors, density)
         if (box != null && points.size > 1) controller.fit(box, VENUE_ZOOM, animate = false, padding = intArrayOf(pad, pad, pad, pad))
     }
 }
 
-private fun installVenueLayers(style: Style, colors: KursbulColors, type: CourseType?) {
+private fun installVenueLayers(style: Style) {
     if (style.getSource(VENUE_SOURCE) != null) return
-    val fill = (type?.let { colors.typeColor(it) } ?: colors.primary).toMapColor()
     style.addSource(GeoJsonSource(VENUE_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>())))
     style.addLayer(
-        CircleLayer(VENUE_HALO, VENUE_SOURCE).withProperties(
-            PropertyFactory.circleRadius(20f),
-            PropertyFactory.circleColor(fill),
-            PropertyFactory.circleOpacity(0.28f),
-        ),
-    )
-    style.addLayer(
-        CircleLayer(VENUE_DOT, VENUE_SOURCE).withProperties(
-            PropertyFactory.circleRadius(10f),
-            PropertyFactory.circleColor(fill),
-            PropertyFactory.circleStrokeColor(colors.surface.toMapColor()),
-            PropertyFactory.circleStrokeWidth(3f),
+        SymbolLayer(VENUE_SYMBOL, VENUE_SOURCE).withProperties(
+            PropertyFactory.iconImage(MapMarkers.VENUE_NAME),
+            PropertyFactory.iconAnchor(Property.ICON_ANCHOR_BOTTOM),
+            PropertyFactory.iconAllowOverlap(true),
+            PropertyFactory.iconIgnorePlacement(true),
         ),
     )
 }
 
-private fun drawVenues(controller: MapController, points: List<GeoPoint>) {
-    val source = controller.style?.getSourceAs<GeoJsonSource>(VENUE_SOURCE) ?: return
+private fun drawVenues(controller: MapController, points: List<GeoPoint>, colors: KursbulColors, density: Float) {
+    val style = controller.style ?: return
+    val source = style.getSourceAs<GeoJsonSource>(VENUE_SOURCE) ?: return
+    MapMarkers.ensure(style, MapMarkers.VENUE_NAME) { MapMarkers.venue(colors, density) }
     source.setGeoJson(FeatureCollection.fromFeatures(points.map { Feature.fromGeometry(Point.fromLngLat(it.lng, it.lat)) }))
 }
 

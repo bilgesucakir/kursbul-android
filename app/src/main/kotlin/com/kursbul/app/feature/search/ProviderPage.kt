@@ -173,7 +173,7 @@ private fun ProviderContent(
         if (provider.venues.isNotEmpty() || provider.serviceAreas.isNotEmpty()) {
             Section(stringResource(R.string.provider_locations)) {
                 val points = provider.venues.mapNotNull { it.exact?.point }
-                VenueMap(points = points, description = stringResource(R.string.map_locations_cd), type = null)
+                VenueMap(points = points, description = stringResource(R.string.map_locations_cd))
                 for (venue in provider.venues) {
                     Column {
                         venue.exact?.label?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = colors.ink) }

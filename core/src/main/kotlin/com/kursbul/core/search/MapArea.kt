@@ -1,6 +1,5 @@
 package com.kursbul.core.search
 
-import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.GeoPoint
 import com.kursbul.core.model.MapCluster
 import com.kursbul.core.model.MapPin
@@ -91,14 +90,11 @@ public object MapArea {
     /** A cluster that holds one place only: fly to the point instead of fitting a box with no size. */
     public fun isSinglePlace(c: MapCluster): Boolean = c.minLat == c.maxLat && c.minLng == c.maxLng
 
-    /**
-     * The type that colours a pin: the type of its courses when they all share one, otherwise null (the app then draws the action blue,
-     * since no one type is right).
-     */
-    public fun pinType(pin: MapPin): CourseType? {
-        val types = pin.courses.map { it.type }.filter { it != CourseType.UNKNOWN }.toSet()
-        return types.singleOrNull()
-    }
+    /** Font size (in the 28-unit pin box) of the count in a pin: 13, 11 from 10 courses, 9 from 100. */
+    public fun pinFontSize(count: Int): Int = if (count >= 100) 9 else if (count >= 10) 11 else 13
+
+    /** Diameter in dp of a cluster bubble: 48 below 10 courses, 60 from 10, 72 from 100 (the web `--target` x 1, 1.25, 1.5). */
+    public fun clusterDiameterDp(count: Int): Int = if (count >= 100) 72 else if (count >= 10) 60 else 48
 
     /** True when the area is smaller than the pin endpoint's limit. */
     public fun shouldAskPins(b: MapBounds): Boolean = valid(b) && !tooLarge(b)

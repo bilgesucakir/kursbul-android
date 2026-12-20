@@ -29,6 +29,7 @@ import com.kursbul.app.feature.search.BackChip
 import com.kursbul.app.feature.search.FactRow
 import com.kursbul.app.feature.search.LoadedPage
 import com.kursbul.app.feature.search.PageColumn
+import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.DangerButton
@@ -283,7 +284,10 @@ private fun ConfirmDialog(
         shape = KursbulShapes.card,
         title = { Text(text = stringResource(title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = { Text(text = text, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
-        confirmButton = { DangerButton(text = stringResource(confirm), onClick = vm::confirm, enabled = !busy, icon = icon) },
-        dismissButton = { QuietButton(text = stringResource(R.string.action_cancel), onClick = vm::cancel, enabled = !busy, icon = R.drawable.ic_close) },
+        confirmButton = {
+            DialogButtons(stringResource(R.string.action_cancel), vm::cancel, cancelEnabled = !busy) {
+                DangerButton(text = stringResource(confirm), onClick = vm::confirm, enabled = !busy, icon = icon, modifier = it)
+            }
+        },
     )
 }

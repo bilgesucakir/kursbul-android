@@ -1,20 +1,16 @@
 package com.kursbul.app.feature.search
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.kursbul.app.R
+import com.kursbul.app.ui.components.DialogButtons
+import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.theme.KursbulShapes
-import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
 /** What a signed-out person tried to do on a public page. Each one asks for a sign-in with its own sentence. */
@@ -46,18 +42,8 @@ fun GuestSignInDialog(action: GuestAction, onSignIn: () -> Unit, onDismiss: () -
         title = { Text(text = stringResource(R.string.guest_dialog_title), style = MaterialTheme.typography.titleLarge) },
         text = { Text(text = stringResource(action.text), style = MaterialTheme.typography.bodyLarge) },
         confirmButton = {
-            Button(
-                onClick = onSignIn,
-                shape = KursbulShapes.control,
-                modifier = Modifier.defaultMinSize(minHeight = KursbulSpacing.target),
-                colors = ButtonDefaults.buttonColors(containerColor = colors.primary, contentColor = colors.onPrimary),
-            ) {
-                Text(text = stringResource(R.string.action_sign_in), style = MaterialTheme.typography.labelLarge)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, shape = KursbulShapes.control, modifier = Modifier.defaultMinSize(minHeight = KursbulSpacing.target)) {
-                Text(text = stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+            DialogButtons(stringResource(R.string.action_cancel), onDismiss) {
+                PrimaryButton(text = stringResource(R.string.action_sign_in), onClick = onSignIn, modifier = it)
             }
         },
     )

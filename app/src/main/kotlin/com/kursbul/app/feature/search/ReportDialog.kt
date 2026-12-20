@@ -19,6 +19,7 @@ import androidx.compose.ui.text.input.ImeAction
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.LocalAppContainer
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.KursbulTextField
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -97,10 +98,11 @@ fun ReportDialog(accountId: String, target: ReportTarget, targetId: String, onCl
         confirmButton = {
             if (sent) {
                 QuietButton(text = stringResource(R.string.action_close), onClick = onClose)
-            } else {
+            } else DialogButtons(stringResource(R.string.action_cancel), onClose, cancelEnabled = !busy) { full ->
                 PrimaryButton(
                     text = stringResource(R.string.report_send),
                     busy = busy,
+                    modifier = full,
                     onClick = {
                         if (reason.isBlank()) {
                             missing = true
@@ -124,6 +126,5 @@ fun ReportDialog(accountId: String, target: ReportTarget, targetId: String, onCl
                 )
             }
         },
-        dismissButton = if (sent) null else ({ QuietButton(text = stringResource(R.string.action_cancel), onClick = onClose, enabled = !busy) }),
     )
 }

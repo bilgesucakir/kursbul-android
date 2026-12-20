@@ -29,6 +29,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.search.currentLocale
+import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.KursbulTextField
 import com.kursbul.app.ui.components.MessageBox
@@ -243,11 +244,8 @@ private fun DeleteDialog(vm: DeleteAccountViewModel, state: DeleteAccountState) 
             }
         },
         confirmButton = {
-            DangerButton(text = stringResource(R.string.delete_confirm), onClick = { vm.confirm(proof) }, enabled = !state.busy && proof.isNotBlank(), icon = R.drawable.ic_trash)
-        },
-        dismissButton = {
-            TextButton(onClick = vm::dismiss, enabled = !state.busy) {
-                Text(text = stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+            DialogButtons(stringResource(R.string.action_cancel), vm::dismiss, cancelEnabled = !state.busy) {
+                DangerButton(text = stringResource(R.string.delete_confirm), onClick = { vm.confirm(proof) }, enabled = !state.busy && proof.isNotBlank(), icon = R.drawable.ic_trash, modifier = it)
             }
         },
     )

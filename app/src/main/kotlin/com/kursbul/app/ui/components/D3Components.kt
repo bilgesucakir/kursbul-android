@@ -364,3 +364,20 @@ fun DangerButton(
 fun StatusBarScrim(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(KursbulTheme.colors.band))
 }
+
+/**
+ * The buttons of a confirmation dialog (owner 2026-12-20): the action full width, and "Vazgeç" as a full-width soft button right under
+ * it, so the two line up. Pass it as `confirmButton` and leave `dismissButton` out. [confirm] gets the full-width modifier.
+ */
+@Composable
+fun DialogButtons(
+    cancelText: String,
+    onCancel: () -> Unit,
+    cancelEnabled: Boolean = true,
+    confirm: @Composable (Modifier) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        confirm(Modifier.fillMaxWidth())
+        SecondaryButton(text = cancelText, onClick = onCancel, enabled = cancelEnabled, modifier = Modifier.fillMaxWidth())
+    }
+}

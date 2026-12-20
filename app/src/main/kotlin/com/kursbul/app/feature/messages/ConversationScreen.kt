@@ -59,6 +59,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.search.ReportDialog
+import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.DangerButton
@@ -234,7 +235,7 @@ private fun ThreadHead(
             }
             if (!conversation.blockedByMe) {
                 IconButton(onClick = onBlock, enabled = !busy) {
-                    Icon(painterResource(R.drawable.ic_x_circle), contentDescription = stringResource(R.string.msg_block), tint = colors.onBand)
+                    Icon(painterResource(R.drawable.ic_x_circle), contentDescription = stringResource(R.string.msg_block), tint = colors.danger)
                 }
             }
         }
@@ -511,7 +512,10 @@ private fun BlockDialog(busy: Boolean, onConfirm: () -> Unit, onCancel: () -> Un
         shape = KursbulShapes.card,
         title = { Text(text = stringResource(R.string.msg_block_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = { Text(text = stringResource(R.string.msg_block_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
-        confirmButton = { DangerButton(text = stringResource(R.string.msg_block), onClick = onConfirm, enabled = !busy, icon = R.drawable.ic_x_circle) },
-        dismissButton = { QuietButton(text = stringResource(R.string.action_cancel), onClick = onCancel, enabled = !busy, icon = R.drawable.ic_close) },
+        confirmButton = {
+            DialogButtons(stringResource(R.string.action_cancel), onCancel, cancelEnabled = !busy) {
+                DangerButton(text = stringResource(R.string.msg_block), onClick = onConfirm, enabled = !busy, icon = R.drawable.ic_x_circle, modifier = it)
+            }
+        },
     )
 }

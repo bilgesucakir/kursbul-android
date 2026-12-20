@@ -25,6 +25,7 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.profile.formatMoment
 import com.kursbul.app.feature.search.currentLocale
+import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
@@ -80,8 +81,11 @@ fun BlockedProvidersScreen(accountId: String, onBack: () -> Unit) {
                 Text(text = stringResource(R.string.msg_unblock), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
             },
             text = { Text(text = stringResource(R.string.blocked_confirm_text, row.providerName), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
-            confirmButton = { PrimaryButton(text = stringResource(R.string.msg_unblock), onClick = vm::confirm, busy = state.busy, icon = R.drawable.ic_undo) },
-            dismissButton = { QuietButton(text = stringResource(R.string.action_cancel), onClick = vm::cancel, enabled = !state.busy, icon = R.drawable.ic_close) },
+            confirmButton = {
+                DialogButtons(stringResource(R.string.action_cancel), vm::cancel, cancelEnabled = !state.busy) {
+                    PrimaryButton(text = stringResource(R.string.msg_unblock), onClick = vm::confirm, busy = state.busy, icon = R.drawable.ic_undo, modifier = it)
+                }
+            },
         )
     }
 }

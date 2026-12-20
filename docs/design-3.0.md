@@ -111,7 +111,8 @@ No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#
 
 ## Chat (Mesajlar)
 
-- Conversation head: a short band (`Band(bottom = s4)`) with back, kurum logo, name and course, each with a chevron when it opens a page; actions are icon-only at the right.
+- Conversation head: a short band (`Band(bottom = s4, stripe = false)`, no five-colour stripe so the thread reads calmer; owner 2026-12-20) with back, kurum logo, name and course, each with a chevron when it opens a page; actions are icon-only at the right.
 - Message bubbles: own = `primary` with `onPrimary`, 16 dp corners and a 4 dp corner at the bottom right; the kurum's = `surface` with a 4 dp bar in the kurum's accent (one of the five type colours chosen by a stable hash of the kurum id) and a 4 dp corner at the bottom left. Thread background = `field`. Date pills = music yellow at 22 % over the surface.
 - Application steps are quiet centred lines (info icon, muted).
-- Composer: pill field in `field` colour and a round `primary` icon-only send button (48 dp).
+- Composer: pill field in `field` colour and a round icon-only send button (48 dp) in `typeSports` green with an `onType` icon (owner 2026-12-20).
+- Şikayet et: the flag sits at the bottom left of the kurum's message, the time at the bottom right (owner 2026-12-20).

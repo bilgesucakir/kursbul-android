@@ -2,6 +2,7 @@ package com.kursbul.app.feature.messages
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -173,7 +174,7 @@ private fun ThreadHead(
     onOpenProvider: (String) -> Unit,
 ) {
     val colors = KursbulTheme.colors
-    Band(bottom = KursbulSpacing.s4) {
+    Band(bottom = KursbulSpacing.s4, stripe = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             IconButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back), tint = colors.onBand)
@@ -363,7 +364,12 @@ private fun Bubble(message: ChatMessage, hue: Color, maxWidth: androidx.compose.
                 .background(if (own) colors.primary else colors.surface),
         ) {
             if (!own) Box(Modifier.width(4.dp).fillMaxHeight().background(hue))
-            Column(modifier = Modifier.padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2)) {
+            // IntrinsicSize.Max: the footer row can span the bubble (flag at the left, time at the right) without widening it.
+            Column(
+                modifier = Modifier
+                    .width(IntrinsicSize.Max)
+                    .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+            ) {
                 Text(
                     text = message.body.orEmpty(),
                     style = MaterialTheme.typography.bodyLarge,
@@ -371,8 +377,8 @@ private fun Bubble(message: ChatMessage, hue: Color, maxWidth: androidx.compose.
                 )
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
-                    modifier = Modifier.align(Alignment.End),
+                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3, Alignment.End),
+                    modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (!own) {
                         Icon(
@@ -383,6 +389,7 @@ private fun Bubble(message: ChatMessage, hue: Color, maxWidth: androidx.compose.
                                 .size(20.dp)
                                 .clickable(role = Role.Button) { onReport(message.id) },
                         )
+                        Spacer(Modifier.weight(1f))
                     }
                     Text(
                         text = clockTime(message.createdAt),
@@ -474,10 +481,11 @@ private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSe
                 enabled = !state.sending,
                 modifier = Modifier.size(KursbulSpacing.target),
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary,
-                    disabledContainerColor = colors.primary.copy(alpha = 0.5f),
-                    disabledContentColor = colors.onPrimary,
+                    // Green send (owner 2026-12-20): the sports green is a type colour, so the icon is onType (dark), never white.
+                    containerColor = colors.typeSports,
+                    contentColor = colors.onType,
+                    disabledContainerColor = colors.typeSports.copy(alpha = 0.5f),
+                    disabledContentColor = colors.onType,
                 ),
             ) {
                 Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.msg_send))

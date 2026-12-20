@@ -120,11 +120,13 @@ fun Modifier.courtLines(color: Color, alpha: Float = 0.08f): Modifier = drawBehi
 /**
  * The navy head band of a page (web `.d3-band`): the court lines at 8 %, the content, the five-colour stripe at the bottom. It reaches under the
  * status bar and pads itself for it. [bottom] is the room under the content; the card below usually rises over it with [pullUp].
+ * [stripe] = false leaves the stripe out (the conversation head, where it only adds noise above the messages).
  */
 @Composable
 fun Band(
     modifier: Modifier = Modifier,
     bottom: Dp = KursbulSpacing.overlap + KursbulSpacing.s2,
+    stripe: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KursbulTheme.colors
@@ -137,7 +139,7 @@ fun Band(
             verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
             content = content,
         )
-        TypeStripe(Modifier.align(Alignment.BottomCenter))
+        if (stripe) TypeStripe(Modifier.align(Alignment.BottomCenter))
     }
 }
 

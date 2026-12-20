@@ -17,7 +17,7 @@ import com.kursbul.app.R
  * 400 text, 600 labels, 700 strong, 750 page titles, 800 the wordmark.
  */
 val FigtreeFamily = FontFamily(
-    listOf(400, 500, 600, 700, 750, 800).map { weight ->
+    listOf(400, 500, 600, 700, 750, 800, 900).map { weight ->
         Font(
             resId = R.font.figtree,
             weight = FontWeight(weight),
@@ -35,14 +35,32 @@ object KursbulType {
     val section: TextUnit = (BASE * 1.125f).sp // 17: section heading
     val item: TextUnit = (BASE * 1.0625f).sp // 16: list item title
     val body: TextUnit = BASE.sp // 15: text
-    val small: TextUnit = (BASE * 0.875f).sp // 13: notes, captions, field errors
-    val tag: TextUnit = 12.sp // tab-bar labels (the web's 0.65rem tag is too small for a thumb UI)
+    val small: TextUnit = (BASE * 0.9667f).sp // 14.5: notes, captions, facts, pills, field errors (tokens.css --fs-small)
+    val tag: TextUnit = (BASE * 0.85f).sp // 12.75: tab-bar labels, unread badge (tokens.css --fs-tag)
 
     /** The wordmark: 1.5 times the base size, the same as the web `.brand` (1.5rem). */
     val wordmark: TextUnit = (BASE * 1.5f).sp
     /** The wordmark above the sign-in card: `calc(var(--fs-display) * 1.6)` of the web `AuthLayout`, 45sp. */
     val authWordmark: TextUnit = (BASE * 1.875f * 1.6f).sp
+    // ---- Design 3.0 (sizes in rem of the base) ----
+    /** The wordmark on the band, 1.9rem on phones (`--d3-brand-phone`). */
+    val bandBrand: TextUnit = (BASE * 1.9f).sp
+    /** The big wordmark above the sign-in card, 3.25rem on phones (`--d3-brand-auth-phone`). */
+    val bandAuthBrand: TextUnit = (BASE * 3.25f).sp
+    /** The page title on the band (`--d3-fs-h1-phone`, 2.1rem), letter-spacing -0.04em (`--d3-ls-h1`). */
+    val bandTitle: TextUnit = (BASE * 2.1f).sp
+    val bandTitleTracking: TextUnit = (-0.04f).em
+    /** The sentence under a band title (`--d3-fs-lead`, 1.15rem). */
+    val lead: TextUnit = (BASE * 1.15f).sp
+    /** A section heading in a card (`--d3-fs-h2`, 1.5rem). */
+    val cardTitle: TextUnit = (BASE * 1.2f).sp
+    /** The course name on a result row (`--d3-fs-row`, 1.2rem) and its price (`--d3-fs-price`, 1.25rem). */
+    val row: TextUnit = (BASE * 1.2f).sp
+    val price: TextUnit = (BASE * 1.15f).sp
     const val WORDMARK_WEIGHT: Int = 800
+
+    /** The heaviest weight: band titles and the wordmark on the band (web 900). */
+    const val BLACK_WEIGHT: Int = 900
 
     const val LABEL_WEIGHT: Int = 600
     const val STRONG_WEIGHT: Int = 700

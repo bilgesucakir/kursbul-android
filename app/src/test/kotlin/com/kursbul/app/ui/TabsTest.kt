@@ -19,8 +19,8 @@ class TabsTest {
     }
 
     @Test
-    fun theKurumSideHasThreeTabs() {
-        assertEquals(listOf(Tab.EXPLORE, Tab.PANEL, Tab.PROFILE), Side.KURUM.tabs())
+    fun theKurumSideHasFourTabs() {
+        assertEquals(listOf(Tab.FIND, Tab.PANEL, Tab.NOTIFICATIONS, Tab.PROFILE), Side.KURUM.tabs())
     }
 
     @Test

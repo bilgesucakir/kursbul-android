@@ -36,7 +36,7 @@ enum class PanelPage(@StringRes val label: Int) {
  */
 @Composable
 fun PanelScreen() {
-    PageFrame(title = stringResource(R.string.tab_panel)) {
+    PageFrame(title = stringResource(R.string.tab_panel), quiet = true) {
         SurfaceBox {
             for (page in PanelPage.entries) {
                 Box(

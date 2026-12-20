@@ -19,7 +19,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -54,13 +54,10 @@ import java.time.LocalDate
 import java.time.Month
 import java.time.format.TextStyle
 
-/** The widest an auth card gets (the web sign-in card is 448px). */
-private val AUTH_WIDTH = 448.dp
-
 /**
- * A full-screen page above the tabs (sign in, sign up, ...), laid out like the web `AuthLayout`: a big centred wordmark and the one
- * sentence on what Kursbul is on the page background, then a card (surface colour, 11dp corners, no border) with the title and the
- * content, centred. Handles the status bar and the keyboard itself.
+ * A full-screen page above the tabs (sign in, sign up, ...), laid out like the web `AuthFrame` of Design 3.0: the navy band with the big centred
+ * wordmark ("kurs" white, "bul" sky blue) and the one sentence on what Kursbul is, then a card (16 dp corners, no border) that rises over the
+ * band's foot, with the title centred and the content. Handles the status bar and the keyboard itself.
  */
 @Composable
 fun AuthFrame(
@@ -70,54 +67,54 @@ fun AuthFrame(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KursbulTheme.colors
-    Box(
+    Column(
         modifier = modifier
             .fillMaxSize()
             .background(colors.bg)
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            .imePadding(),
-        contentAlignment = Alignment.TopCenter,
+            .imePadding()
+            .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Column(
-            modifier = Modifier
-                .widthIn(max = AUTH_WIDTH)
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s6),
-            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s5),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+        Band {
             if (showWordmark) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    KursbulWordmark(size = KursbulType.authWordmark)
+                Column(
+                    modifier = Modifier.fillMaxWidth().widthIn(max = KursbulSpacing.authWidth),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+                ) {
+                    KursbulWordmark(size = KursbulType.bandAuthBrand, onBand = true)
                     Text(
                         text = stringResource(R.string.auth_purpose),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = colors.muted,
+                        style = MaterialTheme.typography.bodyLarge.copy(fontSize = KursbulType.lead),
+                        color = colors.onBandSoft,
                         textAlign = TextAlign.Center,
                     )
                 }
-            }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(colors.surface, KursbulShapes.card)
-                    .padding(KursbulSpacing.s5),
-                verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                if (title != null) {
-                    Text(
-                        text = title,
-                        style = MaterialTheme.typography.titleLarge,
-                        color = colors.ink,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                }
-                content()
             }
         }
+        Column(
+            modifier = Modifier
+                .pullUp(KursbulSpacing.overlap)
+                .widthIn(max = KursbulSpacing.authWidth)
+                .fillMaxWidth()
+                .padding(horizontal = KursbulSpacing.s4)
+                .background(colors.surface, KursbulShapes.card)
+                .padding(KursbulSpacing.s5),
+            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (title != null) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT)),
+                    color = colors.ink,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.semantics { heading() },
+                )
+            }
+            content()
+        }
+        Spacer(Modifier.windowInsetsPadding(WindowInsets.navigationBars).heightIn(min = KursbulSpacing.s5))
     }
 }
 
@@ -209,7 +206,7 @@ fun SocialButtons(onGoogle: () -> Unit, onApple: () -> Unit, enabled: Boolean) {
 private val BRAND_FACE = Color(0xFFFFFFFF)
 private val BRAND_INK = Color(0xFF1F1F1F)
 private val BRAND_OUTLINE = Color(0xFF747775)
-private val BRAND_SHAPE = RoundedCornerShape(4.dp)
+private val BRAND_SHAPE = RoundedCornerShape(50)
 
 @Composable
 private fun BrandButton(

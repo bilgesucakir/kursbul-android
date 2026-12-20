@@ -8,6 +8,7 @@ import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.api.SearchApi
 import com.kursbul.core.model.CourseCard
+import com.kursbul.core.search.SearchFilters
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,8 +20,8 @@ import kotlinx.coroutines.launch
 data class SearchUiState(
     /** What is typed in the box. */
     val text: String = "",
-    /** The text the list was searched with (null = no text). */
-    val submitted: String? = null,
+    /** The filters the list was searched with; the searched text is `filters.q` (null = no text). */
+    val filters: SearchFilters = SearchFilters(),
     /** The courses of the page on screen. */
     val items: List<CourseCard> = emptyList(),
     val totalElements: Long = 0,
@@ -35,6 +36,9 @@ data class SearchUiState(
 ) {
     /** The search worked and found nothing. */
     val isEmpty: Boolean get() = !loading && error == null && items.isEmpty()
+
+    /** The text the list was searched with (null = no text). */
+    val submitted: String? get() = filters.q
 }
 
 /**
@@ -60,15 +64,36 @@ class SearchViewModel(
     /** Searches for the typed text (the keyboard's search key), from page 1. */
     fun submit() {
         val text = _state.value.text.trim()
-        _state.update { it.copy(text = text, submitted = text.ifEmpty { null }) }
+        _state.update { it.copy(text = text, filters = it.filters.copy(q = text.ifEmpty { null })) }
         load(1)
     }
 
-    /** Empties the box; when a text search was showing, the list goes back to all courses, page 1. */
+    /** Empties the box; when a text search was showing, the list goes back to the other filters, page 1. */
     fun clear() {
-        val wasSearching = _state.value.submitted != null
-        _state.update { it.copy(text = "", submitted = null) }
+        val wasSearching = _state.value.filters.q != null
+        _state.update { it.copy(text = "", filters = it.filters.copy(q = null)) }
         if (wasSearching) load(1)
+    }
+
+    /** Takes new filters (the text stays what was searched), normalised, and reloads from page 1. */
+    fun setFilters(filters: SearchFilters) {
+        _state.update { it.copy(filters = filters.copy(q = it.filters.q).normalized()) }
+        load(1)
+    }
+
+    /** "Temizle": every filter, the place and the sort go; the searched text stays. */
+    fun clearFilters() = setFilters(_state.value.filters.withoutFilters())
+
+    /** "Tüm aramayı temizle": the text and every filter. */
+    fun clearAll() {
+        _state.update { it.copy(text = "", filters = SearchFilters()) }
+        load(1)
+    }
+
+    /** Starts from the answers of the course finder (the text is dropped, as the web does). */
+    fun applyFinder(filters: SearchFilters) {
+        _state.update { it.copy(text = "", filters = filters.copy(q = null).normalized()) }
+        load(1)
     }
 
     /** Opens page [page] (from 1) of the current search. Ignores pages outside the list and the page already on screen. */
@@ -86,10 +111,10 @@ class SearchViewModel(
     private fun load(page: Int) {
         job?.cancel()
         _state.update { it.copy(page = page, loading = true, error = null) }
-        val query = _state.value.submitted
+        val filters = _state.value.filters
         job = viewModelScope.launch {
             try {
-                val answer = catalog.searchCourses(query, page - 1, pageSize)
+                val answer = catalog.search(filters, page - 1, pageSize)
                 _state.update {
                     it.copy(
                         items = answer.items,

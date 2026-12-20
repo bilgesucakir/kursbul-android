@@ -1,0 +1,333 @@
+package com.kursbul.app.ui.components
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.kursbul.app.R
+import com.kursbul.app.ui.theme.KursbulColors
+import com.kursbul.app.ui.theme.KursbulShapes
+import com.kursbul.app.ui.theme.KursbulSpacing
+import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.app.ui.theme.KursbulType
+import com.kursbul.core.model.CourseType
+
+// The shared pieces of Design 3.0 (docs/design-3.0.md): the navy band, the type colours, the type pills, the cards and the segmented switch.
+
+/** The five course types in the order the web shows them. */
+val CourseTypesInOrder: List<CourseType> =
+    listOf(CourseType.SPORTS, CourseType.ART, CourseType.MUSIC, CourseType.CRAFTS_HOBBIES, CourseType.EDUCATION)
+
+/** A type's full colour (always used as a fill with [KursbulColors.onType] on it). Unknown falls back to the action blue. */
+fun KursbulColors.typeColor(type: CourseType): Color = when (type) {
+    CourseType.SPORTS -> typeSports
+    CourseType.ART -> typeArt
+    CourseType.MUSIC -> typeMusic
+    CourseType.CRAFTS_HOBBIES -> typeCrafts
+    CourseType.EDUCATION -> typeEducation
+    CourseType.UNKNOWN -> primary
+}
+
+/** A type's icon: volleyball, pencil, note, sewing button, open book. */
+@DrawableRes
+fun CourseType.iconRes(): Int? = when (this) {
+    CourseType.SPORTS -> R.drawable.ic_type_sports
+    CourseType.ART -> R.drawable.ic_type_art
+    CourseType.MUSIC -> R.drawable.ic_type_music
+    CourseType.CRAFTS_HOBBIES -> R.drawable.ic_type_crafts
+    CourseType.EDUCATION -> R.drawable.ic_type_education
+    CourseType.UNKNOWN -> null
+}
+
+/** Pulls a piece up over the thing above it by [by] (the web `margin-top: calc(-1 * var(--d3-overlap))`): the card that rises over the band. */
+fun Modifier.pullUp(by: Dp): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(constraints)
+    val shift = by.roundToPx().coerceAtMost(placeable.height)
+    layout(placeable.width, placeable.height - shift) { placeable.place(0, -shift) }
+}
+
+/** The five-colour stripe at the foot of the band (`--d3-h-stripe`): one fifth each, in the order of the types. */
+@Composable
+fun TypeStripe(modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    Row(modifier = modifier.fillMaxWidth().height(KursbulSpacing.stripe)) {
+        for (type in CourseTypesInOrder) {
+            Box(Modifier.weight(1f).fillMaxWidth().height(KursbulSpacing.stripe).background(colors.typeColor(type)))
+        }
+    }
+}
+
+/**
+ * The faint court lines: the outer rectangle, the centre line, two boxes at the ends and a centre circle, 8 % of the on-band colour
+ * (the web `CourtLines`). Decoration only: it has no semantics.
+ */
+fun Modifier.courtLines(color: Color, alpha: Float = 0.08f): Modifier = drawBehind {
+    val line = Stroke(width = 1.5.dp.toPx())
+    val c = color.copy(alpha = alpha)
+    val sx = size.width / 1200f
+    val sy = size.height / 520f
+    drawRect(c, Offset(40f * sx, 40f * sy), Size(1120f * sx, 440f * sy), style = line)
+    drawLine(c, Offset(600f * sx, 40f * sy), Offset(600f * sx, 480f * sy), strokeWidth = line.width)
+    drawRect(c, Offset(40f * sx, 150f * sy), Size(150f * sx, 220f * sy), style = line)
+    drawRect(c, Offset(1010f * sx, 150f * sy), Size(150f * sx, 220f * sy), style = line)
+    drawCircle(c, radius = size.height * 0.31f, center = Offset(size.width / 2f, size.height / 2f), style = line)
+}
+
+/**
+ * The navy head band of a page (web `.d3-band`): the court lines at 8 %, the content, the five-colour stripe at the bottom. It reaches under the
+ * status bar and pads itself for it. [bottom] is the room under the content; the card below usually rises over it with [pullUp].
+ */
+@Composable
+fun Band(
+    modifier: Modifier = Modifier,
+    bottom: Dp = KursbulSpacing.overlap + KursbulSpacing.s2,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = KursbulTheme.colors
+    Box(modifier = modifier.fillMaxWidth().background(colors.band).courtLines(colors.onBand)) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(start = KursbulSpacing.s4, end = KursbulSpacing.s4, top = KursbulSpacing.s3, bottom = bottom),
+            verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+            content = content,
+        )
+        TypeStripe(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** The page title on the band (web h1 on `.d3-band`): white, very heavy, tight; it is the page's heading. */
+@Composable
+fun BandTitle(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineMedium.copy(
+            fontSize = KursbulType.bandTitle,
+            fontWeight = FontWeight(KursbulType.BLACK_WEIGHT),
+            letterSpacing = KursbulType.bandTitleTracking,
+            lineHeight = KursbulType.bandTitle * 1.05f,
+        ),
+        color = KursbulTheme.colors.onBand,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+/** The sentence under a band title. */
+@Composable
+fun BandLead(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = KursbulType.lead),
+        color = KursbulTheme.colors.onBandSoft,
+        modifier = modifier,
+    )
+}
+
+/** A white pill on the band (a back button, a link): glass fill, white text. */
+@Composable
+fun BandChip(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    @DrawableRes icon: Int? = null,
+    fill: Color? = null,
+    ink: Color? = null,
+) {
+    val colors = KursbulTheme.colors
+    val face = fill ?: colors.glass
+    val textColor = ink ?: colors.onBand
+    Row(
+        modifier = modifier
+            .heightIn(min = KursbulSpacing.target)
+            .clip(KursbulShapes.pill)
+            .background(face)
+            .selectable(selected = false, role = Role.Button, onClick = onClick)
+            .padding(horizontal = KursbulSpacing.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = textColor, modifier = Modifier.size(20.dp))
+        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = textColor)
+    }
+}
+
+/** The coloured circle with a type's icon in it (the "dot" of a type pill). */
+@Composable
+fun TypeDot(type: CourseType, modifier: Modifier = Modifier, inverted: Boolean = false) {
+    val colors = KursbulTheme.colors
+    val fill = if (inverted) colors.onType else colors.typeColor(type)
+    val ink = if (inverted) colors.typeColor(type) else colors.onType
+    Box(modifier = modifier.size(KursbulSpacing.typeDot).background(fill, KursbulShapes.pill), contentAlignment = Alignment.Center) {
+        type.iconRes()?.let { Icon(painterResource(it), contentDescription = null, tint = ink, modifier = Modifier.size(KursbulSpacing.typeDotIcon)) }
+    }
+}
+
+/**
+ * Design 3.0, Kurs ara: the five course types as pills on the band, scrolling sideways. A chosen type is filled with its colour and the dark
+ * text; each pill says "chosen" to screen readers, so colour is never the only signal. [nameOf] is the type's written name.
+ */
+@Composable
+fun TypePills(selected: Set<CourseType>, onToggle: (CourseType) -> Unit, nameOf: (CourseType) -> String, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    Row(
+        modifier = modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        for (type in CourseTypesInOrder) {
+            val on = type in selected
+            Row(
+                modifier = Modifier
+                    .heightIn(min = KursbulSpacing.touch)
+                    .clip(KursbulShapes.pill)
+                    .background(if (on) colors.typeColor(type) else colors.glass)
+                    .toggleable(value = on, role = Role.Checkbox, onValueChange = { onToggle(type) })
+                    .padding(start = KursbulSpacing.s1 + 1.dp, end = KursbulSpacing.s4),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+            ) {
+                TypeDot(type, inverted = on)
+                Text(
+                    text = nameOf(type),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (on) colors.onType else colors.onBand,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** A white card (16 dp corners, no border) that holds a page's content. */
+@Composable
+fun D3Card(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues(KursbulSpacing.s4), content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().background(KursbulTheme.colors.surface, KursbulShapes.card).padding(padding),
+        content = content,
+    )
+}
+
+/** A section of a page: a card whose heading has a coloured bar in front of it (the web card heading). */
+@Composable
+fun SectionCard(
+    title: String,
+    modifier: Modifier = Modifier,
+    accent: Color = KursbulTheme.colors.primary,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val colors = KursbulTheme.colors
+    D3Card(modifier = modifier) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+            Box(Modifier.size(width = 5.dp, height = 22.dp).background(accent, KursbulShapes.pill))
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT)),
+                color = colors.ink,
+                modifier = Modifier.semantics { heading() },
+            )
+        }
+        Column(modifier = Modifier.padding(top = KursbulSpacing.s3), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), content = content)
+    }
+}
+
+/**
+ * A segmented switch (the web Görünüm one): one rounded track in the field colour, the chosen segment filled with the action blue.
+ * Each segment is a radio button of one group; [label] names the group for screen readers.
+ */
+@Composable
+fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    Row(
+        modifier = modifier.fillMaxWidth().background(colors.field, KursbulShapes.pill).padding(KursbulSpacing.s1),
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+    ) {
+        for ((value, name) in options) {
+            val on = value == selected
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .heightIn(min = KursbulSpacing.segment)
+                    .clip(KursbulShapes.pill)
+                    .background(if (on) colors.primary else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
+                    .padding(horizontal = KursbulSpacing.s3),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = name,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = if (on) colors.onPrimary else colors.muted,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** The danger button: the art coral with the dark type text on it (never white on coral). */
+@Composable
+fun DangerButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val colors = KursbulTheme.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = KursbulShapes.control,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.danger,
+            contentColor = colors.onDanger,
+            disabledContainerColor = colors.danger.copy(alpha = 0.5f),
+            disabledContentColor = colors.onDanger,
+        ),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold))
+    }
+}
+
+/** The navy strip behind the status bar: pages scroll under it, so the white status icons stay readable (the web sticky header). */
+@Composable
+fun StatusBarScrim(modifier: Modifier = Modifier) {
+    Box(modifier = modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(KursbulTheme.colors.band))
+}

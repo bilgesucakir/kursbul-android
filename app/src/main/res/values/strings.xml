@@ -4,7 +4,9 @@
     <string name="app_name" translatable="false">Kursbul</string>
 
     <!-- Tab bars -->
-    <string name="tab_explore">Keşfet</string>
+    <string name="tab_explore">Ara</string>
+    <string name="tab_find">Kurs ara</string>
+    <string name="tab_notifications">Bildirimler</string>
     <string name="tab_my_courses">Kurslarım</string>
     <string name="tab_applications">Başvurularım</string>
     <string name="tab_messages">Mesajlar</string>
@@ -112,7 +114,7 @@
     <string name="login_forgot">Şifremi unuttum</string>
     <string name="login_no_account">Hesabınız yok mu?</string>
     <string name="login_google">Google ile oturum açın</string>
-    <string name="login_apple">Apple ile giriş yap</string>
+    <string name="login_apple">Apple ile oturum açın</string>
     <string name="login_two_factor_web">Yönetici hesaplarıyla giriş yalnızca web sitesinde yapılır (kursbul.app).</string>
     <string name="login_browser_failed">Tarayıcı açılamadı. Lütfen tekrar deneyin.</string>
 
@@ -161,7 +163,7 @@
     <string name="profile_signed_in_as">Giriş yapılan hesap</string>
 
     <!-- Sign-in page frame and the way into the guest search -->
-    <string name="auth_purpose">Spor, sanat, müzik ve el sanatları kurslarını bulun, başvurun; kurslarınızı tek yerden yönetin.</string>
+    <string name="auth_purpose">Spordan müziğe, size en uygun kursu bulun.</string>
     <string name="login_browse">Kurslara göz at</string>
 
     <!-- Guests: the dialog that asks for a sign-in (web signInPrompt) -->
@@ -372,4 +374,185 @@
         <item quantity="one">İlk %1$d kurs gösteriliyor.</item>
         <item quantity="other">İlk %1$d kurs gösteriliyor.</item>
     </plurals>
+
+    <!-- Android 3b: filters, finder, save, report, appearance -->
+    <string name="notifications_open">Bildirimler</string>
+    <string name="filters_title">Filtreler</string>
+    <string name="filters_open_cd">Filtreler</string>
+    <plurals name="filters_open_active_cd">
+        <item quantity="one">Filtreler, %1$d seçili</item>
+        <item quantity="other">Filtreler, %1$d seçili</item>
+    </plurals>
+    <string name="filters_clear">Temizle</string>
+    <string name="filters_show_results">Sonuçları göster</string>
+    <string name="filter_remove_cd">%1$s filtresini kaldır</string>
+    <string name="sort_label">Sırala</string>
+    <string name="sort_price">Ücret (artan)</string>
+    <string name="sort_price_desc">Ücret (azalan)</string>
+    <string name="sort_newest">En yeni</string>
+    <string name="sort_oldest">En eski</string>
+    <string name="sort_name_asc">A–Z</string>
+    <string name="sort_name_desc">Z–A</string>
+    <string name="sort_relevance">En uygun</string>
+    <string name="group_type">Kurs türü</string>
+    <string name="group_branch">Branş</string>
+    <string name="branch_loading">Branşlar yükleniyor…</string>
+    <string name="branch_failed">Branş listesi yüklenemedi.</string>
+    <string name="branch_none">Bu adla branş yok.</string>
+    <string name="branch_search">Branş ara</string>
+    <plurals name="branch_more">
+        <item quantity="one">+ %1$d branş</item>
+        <item quantity="other">+ %1$d branş</item>
+    </plurals>
+    <string name="branch_less">Daha az</string>
+    <string name="group_age">Yaş</string>
+    <string name="group_age_grade">Yaş / Sınıf</string>
+    <string name="group_grade">Sınıf</string>
+    <string name="age_or_grade">Yaş ya da sınıftan yalnızca birini seçebilirsiniz.</string>
+    <string name="group_format">Ders biçimi</string>
+    <string name="group_delivery">Ders yeri</string>
+    <string name="delivery_in_person">Yüz yüze</string>
+    <string name="delivery_online">Online</string>
+    <string name="group_days">Günler</string>
+    <string name="group_time">Saat</string>
+    <string name="time_start_after">En erken başlangıç</string>
+    <string name="time_end_before">En geç bitiş</string>
+    <string name="group_price">Ücret</string>
+    <string name="price_paid">Ücretli</string>
+    <string name="price_min">En az (₺)</string>
+    <string name="price_max">En çok (₺)</string>
+    <string name="filter_discounted">İndirimli</string>
+    <string name="filter_no_extra_fees">Ek ücret yok</string>
+    <string name="filter_free_trial">Ücretsiz deneme</string>
+    <string name="filter_accepting">Başvuru alıyor</string>
+    <string name="group_period">Dönem</string>
+    <string name="group_sports">Spor kursları</string>
+    <string name="filter_gender">Kimler katılabilir</string>
+    <string name="filter_para">Para spor (uyarlanmış spor)</string>
+    <string name="filter_tryout">Seçme (deneme)</string>
+    <string name="filter_tryout_yes">Seçme gerekir</string>
+    <string name="filter_tryout_no">Seçme gerekmez</string>
+    <string name="group_provider_type">Kurum türü</string>
+    <string name="group_equipment">Ekipman</string>
+    <string name="equipment_none_needed">Ekipman gerekmez</string>
+    <string name="equipment_filter_rental">Kiralanabilir</string>
+    <string name="group_accessibility">Erişilebilirlik</string>
+    <string name="filter_open_to_disabilities">Engelli bireylere açık kurslar</string>
+    <string name="filter_disability_types">Desteklenen engel türleri</string>
+    <string name="filter_approach">Yaklaşım</string>
+    <string name="filter_wheelchair">Tekerlekli sandalye ile girilebilir</string>
+    <string name="filter_features">Mekân erişilebilirliği</string>
+    <string name="place_title">Konum</string>
+    <string name="place_any_city">Tüm Türkiye</string>
+    <string name="place_any_district">Tüm ilçeler</string>
+    <string name="place_failed">İl ve ilçe listesi yüklenemedi.</string>
+    <string name="place_pick_city">İl seçin</string>
+    <string name="tag_age">%1$d yaş</string>
+    <string name="tag_grade">%1$d. sınıf</string>
+    <plurals name="tag_branches">
+        <item quantity="one">%1$d branş</item>
+        <item quantity="other">%1$d branş</item>
+    </plurals>
+    <string name="tag_from">En az %1$s</string>
+    <string name="tag_up_to">En çok %1$s</string>
+    <string name="tag_start_after">%1$s sonrası</string>
+    <string name="tag_end_before">%1$s öncesi</string>
+    <string name="search_empty_filters_title">Bu filtrelerle kurs bulunamadı.</string>
+    <string name="search_empty_filters_text">Filtreleri azaltmayı ya da başka bir yer denemeyi deneyin.</string>
+    <string name="search_clear_all">Tüm aramayı temizle</string>
+    <string name="finder_open">Kurs bulmama yardım et</string>
+    <string name="finder_title">Size uygun kursu bulalım</string>
+    <string name="finder_back">Geri</string>
+    <string name="finder_next">Devam</string>
+    <string name="finder_skip">Fark etmez</string>
+    <string name="finder_progress">%1$d / %2$d</string>
+    <string name="finder_progress_cd">Soru %1$d, toplam %2$d</string>
+    <string name="finder_who_question">Kursu kim için arıyorsunuz?</string>
+    <string name="finder_who_self">Kendim için</string>
+    <string name="finder_who_child">Çocuğum için</string>
+    <string name="finder_age_question_self">Kaç yaşındasınız?</string>
+    <string name="finder_age_question_child">Çocuğunuz kaç yaşında?</string>
+    <string name="finder_age_label">Yaş</string>
+    <plurals name="finder_age_years">
+        <item quantity="one">%1$d yaş</item>
+        <item quantity="other">%1$d yaş</item>
+    </plurals>
+    <string name="finder_age_error_self">Lütfen 18 ile 99 arasında bir yaş yazın.</string>
+    <string name="finder_interest_question">Hangi alanda kurs arıyorsunuz?</string>
+    <string name="finder_branch_question">Hangi %1$s branşı?</string>
+    <string name="finder_any_branch">Hepsi</string>
+    <string name="finder_more">Daha fazla</string>
+    <string name="finder_branches_failed">Dallar yüklenemedi. Tüm alanı seçebilirsiniz.</string>
+    <string name="finder_place_question">Kursu nerede arıyorsunuz?</string>
+    <string name="finder_place_failed">İl listesi yüklenemedi. Bu soruyu atlayabilirsiniz.</string>
+    <string name="finder_format_question">Nasıl bir ders istersiniz?</string>
+    <string name="finder_format_group">Grup dersi</string>
+    <string name="finder_format_one_to_one">Birebir ders</string>
+    <string name="finder_loading">Kurslar aranıyor…</string>
+    <plurals name="finder_found">
+        <item quantity="one">%1$d kurs bulundu</item>
+        <item quantity="other">%1$d kurs bulundu</item>
+    </plurals>
+    <plurals name="finder_showing">
+        <item quantity="one">En uygun %1$d tanesi aşağıda.</item>
+        <item quantity="other">En uygun %1$d tanesi aşağıda.</item>
+    </plurals>
+    <string name="finder_see_all">Tüm sonuçları gör</string>
+    <string name="finder_restart">Baştan başla</string>
+    <string name="finder_error">Kurslar şu an getirilemedi.</string>
+    <string name="finder_empty">Bu cevaplarla kurs bulamadık.</string>
+    <string name="finder_empty_hint">Aramayı genişletmek için birini kaldırabilirsiniz:</string>
+    <string name="finder_widen_branch">Dalı kaldır</string>
+    <string name="finder_widen_format">Ders türünü kaldır</string>
+    <string name="finder_widen_place">Konumu kaldır</string>
+    <string name="finder_widen_age">Yaşı kaldır</string>
+    <string name="course_photo_cd">%1$s kursundan fotoğraf</string>
+    <string name="course_unsave">Kaydedilenlerden çıkar</string>
+    <string name="report_action">Şikayet et</string>
+    <string name="report_title_course">Kursu şikayet et</string>
+    <string name="report_title_provider">Kurumu şikayet et</string>
+    <string name="report_intro">Şikayetinizi Kursbul ekibi inceler. Kurum kimin şikayet ettiğini görmez.</string>
+    <string name="report_reason">Neden şikayet ediyorsunuz?</string>
+    <string name="report_reason_required">Kısaca nedenini yazın.</string>
+    <plurals name="report_left">
+        <item quantity="one">%1$d karakter kaldı</item>
+        <item quantity="other">%1$d karakter kaldı</item>
+    </plurals>
+    <string name="report_send">Şikayeti gönder</string>
+    <string name="report_sent">Şikayetiniz alındı. Teşekkür ederiz.</string>
+    <string name="report_already">Bunu zaten şikayet ettiniz; şikayetiniz inceleniyor.</string>
+    <string name="appearance_title">Görünüm</string>
+    <string name="appearance_language">Dil</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="theme_device">Cihaz</string>
+    <string name="theme_dark">Koyu</string>
+    <string name="theme_light">Açık</string>
+    <string name="language_tr">Türkçe</string>
+    <string name="language_en">English</string>
+    <string name="coming_title">Yakında</string>
+    <string name="coming_apply">Başvuru, Başvurularım sayfasıyla birlikte bir sonraki adımda geliyor.</string>
+    <string name="coming_message">Mesajlaşma, Mesajlar sayfasıyla birlikte bir sonraki adımda geliyor.</string>
+    <string name="location_use">Konumumu kullan</string>
+    <string name="location_using">Yaklaşık konumunuz kullanılıyor.</string>
+    <string name="location_remove">Konumu kaldır</string>
+    <string name="location_denied">Konum izni verilmedi. İl ve ilçeyi kendiniz seçebilirsiniz.</string>
+    <string name="location_failed">Konumunuz alınamadı. İl ve ilçeyi kendiniz seçebilirsiniz.</string>
+    <string name="distance_label">Mesafe</string>
+    <string name="unit_km">km</string>
+    <string name="sort_distance">En yakın</string>
+    <string name="place_any_neighborhood">Tüm mahalleler</string>
+    <string name="group_sessions">Haftada ders sayısı</string>
+    <string name="group_hours">Haftada ders saati</string>
+    <string name="range_min">En az</string>
+    <string name="range_max">En çok</string>
+    <string name="group_dates">Tarih aralığı</string>
+    <string name="date_from">Başlangıç (YYYY-AA-GG)</string>
+    <string name="date_to">Bitiş (YYYY-AA-GG)</string>
+    <string name="tag_sessions_min">Haftada en az %1$s ders</string>
+    <string name="tag_sessions_max">Haftada en çok %1$s ders</string>
+    <string name="tag_hours_min">Haftada en az %1$s saat</string>
+    <string name="tag_hours_max">Haftada en çok %1$s saat</string>
+    <string name="tag_date_from">%1$s sonrası</string>
+    <string name="tag_date_to">%1$s öncesi</string>
+    <string name="tag_near_me">Yakınımda, %1$s km</string>
 </resources>

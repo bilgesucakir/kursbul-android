@@ -7,6 +7,7 @@ import com.kursbul.core.model.Page
 import com.kursbul.core.model.PublicCourse
 import com.kursbul.core.model.PublicCourseDetails
 import com.kursbul.core.model.PublicProvider
+import com.kursbul.core.search.SearchFilters
 
 /** Made-up course card (no real kurum or person). */
 fun card(id: String, name: String = "Kurs $id") = CourseCard(id = id, name = name, provider = CourseProviderRef("p-1", "Örnek Kulüp"))
@@ -14,13 +15,15 @@ fun card(id: String, name: String = "Kurs $id") = CourseCard(id = id, name = nam
 /** A scriptable [PublicCatalog]: [onSearch] answers every search call; [searches] records what was asked. */
 class FakeCatalog : PublicCatalog {
     val searches = mutableListOf<Pair<String?, Int>>()
+    val filtersSeen = mutableListOf<SearchFilters>()
     var onSearch: suspend (String?, Int) -> Page<CourseCard> = { _, _ -> Page() }
     var onCourse: suspend (String) -> PublicCourse = { PublicCourse(card(it), PublicCourseDetails()) }
     var onProvider: suspend (String) -> PublicProvider = { PublicProvider(id = it, name = "Kulüp") }
 
-    override suspend fun searchCourses(text: String?, page: Int, size: Int): Page<CourseCard> {
-        searches += text to page
-        return onSearch(text, page)
+    override suspend fun search(filters: SearchFilters, page: Int, size: Int): Page<CourseCard> {
+        searches += filters.q to page
+        filtersSeen += filters
+        return onSearch(filters.q, page)
     }
 
     override suspend fun course(courseId: String): PublicCourse = onCourse(courseId)

@@ -461,6 +461,11 @@
     <string name="finder_next">Continue</string>
     <string name="finder_skip">No preference</string>
     <string name="finder_progress">%1$d / %2$d</string>
+    <string name="finder_step_who">Who</string>
+    <string name="finder_step_age">Age</string>
+    <string name="finder_step_interest">Interest</string>
+    <string name="finder_step_place">Place</string>
+    <string name="finder_step_format">Format</string>
     <string name="finder_progress_cd">Question %1$d of %2$d</string>
     <string name="finder_who_question">Who is the course for?</string>
     <string name="finder_who_self">For me</string>

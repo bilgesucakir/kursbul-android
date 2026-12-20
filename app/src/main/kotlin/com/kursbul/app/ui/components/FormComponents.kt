@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -152,13 +153,22 @@ fun KursbulTextField(
 
 /** The one filled button of a screen. While [busy] it says what it is doing and ignores taps. */
 @Composable
-fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) {
+fun PrimaryButton(
+    text: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    busy: Boolean = false,
+    @androidx.annotation.DrawableRes icon: Int? = null,
+    padding: PaddingValues = ButtonDefaults.ContentPadding,
+) {
     val colors = KursbulTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled && !busy,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
+        contentPadding = padding,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
             contentColor = colors.onPrimary,
@@ -166,7 +176,11 @@ fun PrimaryButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
             disabledContentColor = colors.onPrimary,
         ),
     ) {
-        Text(text = if (busy) stringResource(R.string.action_working) else text, style = MaterialTheme.typography.labelLarge)
+        if (icon != null && !busy) {
+            androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, modifier = Modifier.size(KursbulSpacing.icon))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+        }
+        Text(text = if (busy) stringResource(R.string.action_working) else text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

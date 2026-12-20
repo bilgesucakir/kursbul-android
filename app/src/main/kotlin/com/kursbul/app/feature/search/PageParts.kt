@@ -21,6 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.kursbul.app.ui.components.CourseTypesInOrder
+import com.kursbul.app.ui.components.typeColor
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,12 +95,18 @@ fun BackChip(onBack: () -> Unit) {
     BandChip(text = stringResource(R.string.action_back), onClick = onBack, icon = R.drawable.ic_arrow_back)
 }
 
-/** The accent of a page's section bars: the course type's colour on a course page, the action blue elsewhere. */
-val LocalSectionAccent = compositionLocalOf<Color?> { null }
+/** Counts a page's sections so each one takes the next of the five type colours (owner 2026-12-20: one colour per section, like the web). */
+class SectionCounter {
+    private var n = 0
+    fun next(): Int = n++
+}
+
+val LocalSectionCounter = compositionLocalOf<SectionCounter?> { null }
 
 /** The scrolling column of a loaded page: its [band] first, then the page's cards rising over the band's foot. */
 @Composable
 fun PageColumn(band: @Composable ColumnScope.() -> Unit, content: @Composable () -> Unit) {
+    val counter = remember { SectionCounter() }
     Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Band(content = band)
         Column(
@@ -106,7 +116,7 @@ fun PageColumn(band: @Composable ColumnScope.() -> Unit, content: @Composable ()
                 .padding(bottom = KursbulSpacing.s6),
             verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
         ) {
-            content()
+            CompositionLocalProvider(LocalSectionCounter provides counter) { content() }
         }
     }
 }
@@ -114,7 +124,12 @@ fun PageColumn(band: @Composable ColumnScope.() -> Unit, content: @Composable ()
 /** A titled block: a white card whose heading has a coloured bar in front of it (the web `.block`). */
 @Composable
 fun Section(title: String, content: @Composable () -> Unit) {
-    SectionCard(title = title, accent = LocalSectionAccent.current ?: KursbulTheme.colors.primary) { content() }
+    // The index is kept for the section's life, so a section that recomposes alone keeps its colour
+    val counter = LocalSectionCounter.current
+    val index = remember(counter) { counter?.next() }
+    val colors = KursbulTheme.colors
+    val accent = index?.let { colors.typeColor(CourseTypesInOrder[it % CourseTypesInOrder.size]) } ?: colors.primary
+    SectionCard(title = title, accent = accent) { content() }
 }
 
 /** A label with its value under it (the web `.fact`). A blank value draws nothing. */

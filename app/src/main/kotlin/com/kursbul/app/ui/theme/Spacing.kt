@@ -56,4 +56,8 @@ object KursbulSpacing {
 
     /** A step of the course finder's progress strip (`--d3-h-bar`). */
     val progressBar: Dp = 8.dp
+    /** The course finder's arrow steps on the band (web `.chev li`): height, the point's depth, how far each tucks into the one before. */
+    val chev: Dp = 40.dp
+    val chevPoint: Dp = 12.dp
+    val chevOverlap: Dp = 8.dp
 }

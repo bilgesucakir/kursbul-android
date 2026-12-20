@@ -1,6 +1,7 @@
 package com.kursbul.app.feature.search
 
 import android.content.res.Resources
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -140,7 +141,7 @@ private fun CourseContent(
     val typeColor = colors.typeColor(card.type)
     val typeName = EnumTexts.type(card.type)?.let { stringResource(it) }
     val canAct = guestActions || userId != null
-    CompositionLocalProvider(LocalSectionAccent provides typeColor) {
+    run {
     PageColumn(band = {
         BackChip(onBack)
         if (typeName != null) {
@@ -168,13 +169,15 @@ private fun CourseContent(
                         PrimaryButton(
                             text = stringResource(R.string.course_apply),
                             onClick = if (guestActions) ({ onAsk(GuestAction.APPLY) }) else onApply,
+                            icon = R.drawable.ic_apply,
                             modifier = Modifier.weight(1f),
+                            padding = PaddingValues(horizontal = KursbulSpacing.s3),
                         )
                     }
                     ContactButton(
                         text = stringResource(R.string.course_message),
                         onClick = if (guestActions) ({ onAsk(GuestAction.MESSAGE) }) else onMessage,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1.25f),
                     )
                     if (guestActions) HeartButton(onClick = { onAsk(GuestAction.SAVE) })
                     if (userId != null) HeartButton(onClick = { saves.toggle(card.id) }, saved = saves.isSaved(card.id))

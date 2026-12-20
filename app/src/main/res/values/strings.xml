@@ -466,6 +466,11 @@
     <string name="finder_next">Devam</string>
     <string name="finder_skip">Fark etmez</string>
     <string name="finder_progress">%1$d / %2$d</string>
+    <string name="finder_step_who">Kim için</string>
+    <string name="finder_step_age">Yaş</string>
+    <string name="finder_step_interest">İlgi alanı</string>
+    <string name="finder_step_place">Yer</string>
+    <string name="finder_step_format">Biçim</string>
     <string name="finder_progress_cd">Soru %1$d, toplam %2$d</string>
     <string name="finder_who_question">Kursu kim için arıyorsunuz?</string>
     <string name="finder_who_self">Kendim için</string>

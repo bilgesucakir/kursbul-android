@@ -97,7 +97,7 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 | Photo upload | system Photo Picker (`PickVisualMedia`) | no storage permission; upload flow of API doc 25 |
 | Membership | Google Play Billing **(needs approval)** | API Google Play check is still TODO (doc 27); subscriptions can only be created after the first upload to internal testing |
 | Push | Firebase Cloud Messaging, later | needs a Firebase project and the API's push sending (not built); the in-app notification list works without push |
-| Exports (xlsx) | download to cache, share sheet (`FileProvider`) | delete the file after |
+| Exports (xlsx) | download to cache, share sheet (`FileProvider`) | delete the file after; "Verilerimi indir" (JSON) uses the system save dialog instead, no cache copy |
 | Clipboard (promotion codes) | `ClipboardManager` | only on the button tap |
 | Language | per-app language (tr / en), system default | `res/xml/locales_config.xml` |
 | Backup | `allowBackup=false` for tokens (data extraction rules) | a restored phone starts signed out |

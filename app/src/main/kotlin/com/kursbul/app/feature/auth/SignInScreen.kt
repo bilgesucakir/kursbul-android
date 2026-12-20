@@ -52,7 +52,15 @@ fun SignInScreen(onForgot: () -> Unit, onSignUp: () -> Unit, onSocialSignup: () 
         }
     }
 
+    // "Şifreniz değiştirildi…" after a password change; said once, forgotten when this screen closes
+    val sessions = com.kursbul.app.feature.auth.LocalAppContainer.current.sessionManager
+    val notice by sessions.notice.collectAsStateWithLifecycle()
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { sessions.clearNotice() } }
+
     AuthFrame(title = stringResource(R.string.action_sign_in)) {
+        if (notice == com.kursbul.app.session.SignOutNotice.PASSWORD_CHANGED) {
+            MessageBox(MessageKind.SUCCESS, stringResource(R.string.password_changed))
+        }
         state.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4), modifier = Modifier.fillMaxWidth()) {
             KursbulTextField(

@@ -8,7 +8,16 @@ import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -22,6 +31,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
+import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.platform.mailtoUri
 import com.kursbul.app.platform.openContact
@@ -104,7 +114,7 @@ private fun ProviderContent(
     val context = LocalContext.current
 
     PageColumn(band = {
-        BackChip(onBack)
+        BackRow(onBack, onReport = if (userId != null) onReport else null)
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.CenterVertically) {
             ProviderLogo(url = provider.logo?.urls?.medium, name = provider.name, size = LogoSizeLarge, typeColor = colors.typeEducation)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
@@ -189,17 +199,24 @@ private fun ProviderContent(
             }
         }
 
-        // The kurum's published courses: the same rows as the search.
+        // The kurum's published courses: the same rows as the search, 10 a page with the Kurs ara pager (web ProviderView; the API sends up to 50).
+        var coursePage by rememberSaveable(provider.id) { mutableIntStateOf(1) }
+        val coursePages = pageCount(provider.courses.size)
+        val courseTitle = remember { BringIntoViewRequester() }
+        var turned by remember { mutableStateOf(false) }
+        // Room above the heading for the status-bar strip that covers the top of the page
+        val above = with(LocalDensity.current) { (WindowInsets.statusBars.getTop(this) + KursbulSpacing.s4.roundToPx()).toFloat() }
+        LaunchedEffect(coursePage) { if (turned) courseTitle.bringIntoView(Rect(0f, -above, 1f, 1f)) }
         Text(
             text = stringResource(R.string.provider_courses),
             style = MaterialTheme.typography.titleLarge,
             color = colors.ink,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.bringIntoViewRequester(courseTitle).semantics { heading() },
         )
         if (provider.courses.isEmpty()) {
             MutedText(stringResource(R.string.provider_no_courses))
         } else {
-            for (card in provider.courses) {
+            for (card in pageOf(provider.courses, coursePage)) {
                 CourseRow(
                     card = card,
                     onOpen = { onOpenCourse(card.id) },
@@ -211,11 +228,11 @@ private fun ProviderContent(
                     saved = saves.isSaved(card.id),
                 )
             }
+            if (coursePages > 1) PagerNav(current = coursePage, total = coursePages, onPage = { turned = true; coursePage = it })
             if (provider.publishedCourseCount > provider.courses.size) {
                 MutedText(pluralStringResource(R.plurals.provider_first_only, provider.courses.size, provider.courses.size))
             }
         }
-        if (userId != null) InlineLink(text = stringResource(R.string.report_action), onClick = onReport)
     }
 }
 
@@ -230,4 +247,16 @@ private fun disabilityTypes(provider: PublicProvider, resources: Resources): Str
         labels += provider.disabilityOtherText?.takeIf { it.isNotBlank() } ?: resources.getString(R.string.disability_other)
     }
     return labels.joinToString(", ")
+}
+
+/** Courses a page on the kurum page (web `COURSES_PER_PAGE`). */
+internal const val PROVIDER_COURSES_PER_PAGE = 10
+
+/** How many pages [count] courses fill (at least 1). */
+internal fun pageCount(count: Int, size: Int = PROVIDER_COURSES_PER_PAGE): Int = maxOf(1, (count + size - 1) / size)
+
+/** The courses of page [page] (from 1); a page past the end gives the last one, so a shorter list never shows an empty page. */
+internal fun <T> pageOf(list: List<T>, page: Int, size: Int = PROVIDER_COURSES_PER_PAGE): List<T> {
+    val p = page.coerceIn(1, pageCount(list.size, size))
+    return list.drop((p - 1) * size).take(size)
 }

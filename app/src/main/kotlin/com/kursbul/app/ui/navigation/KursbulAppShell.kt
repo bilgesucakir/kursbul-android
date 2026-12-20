@@ -41,6 +41,10 @@ import com.kursbul.app.feature.mycourses.MyCoursesScreen
 import com.kursbul.app.feature.panel.PanelScreen
 import com.kursbul.app.feature.profile.ProfileScreen
 import com.kursbul.app.feature.profile.SavedScreen
+import com.kursbul.app.feature.profile.DataExportScreen
+import com.kursbul.app.feature.profile.InterestsScreen
+import com.kursbul.app.feature.profile.NotificationPrefsScreen
+import com.kursbul.app.feature.profile.SecurityScreen
 import com.kursbul.app.feature.profile.SessionsScreen
 import com.kursbul.app.feature.search.CourseScreen
 import com.kursbul.app.feature.search.ProviderScreen
@@ -101,6 +105,7 @@ fun KursbulAppShell(
                                 onOpenSaved = { navController.navigate("${tab.route}-$SAVED") { launchSingleTop = true } },
                                 onOpenSessions = { navController.navigate("${tab.route}-$SESSIONS") { launchSingleTop = true } },
                                 onOpenBlocked = { navController.navigate("${tab.route}-$BLOCKED") { launchSingleTop = true } },
+                                onOpenPage = { page -> navController.navigate("${tab.route}-$page") { launchSingleTop = true } },
                                 onOpenConversation = { navController.navigate("${tab.route}-$CONVERSATION/$it") { launchSingleTop = true } },
                                 onOpenApplication = { navController.navigate("${tab.route}-$APPLICATION/$it?sent=false") { launchSingleTop = true } },
                                 onFindCourses = { navController.switchTo(Tab.EXPLORE) },
@@ -117,6 +122,12 @@ fun KursbulAppShell(
                             }
                             composable("${tab.route}-$SESSIONS") { SessionsScreen(accountId = account?.id.orEmpty(), onBack = { navController.popBackStack() }) }
                             if (userId != null) composable("${tab.route}-$BLOCKED") { BlockedProvidersScreen(accountId = userId, onBack = { navController.popBackStack() }) }
+                            if (account != null) {
+                                composable("${tab.route}-$SECURITY") { SecurityScreen(account, onBack = { navController.popBackStack() }) }
+                                composable("${tab.route}-$PREFS") { NotificationPrefsScreen(account, onBack = { navController.popBackStack() }) }
+                                composable("${tab.route}-$DATA") { DataExportScreen(account.id, onBack = { navController.popBackStack() }) }
+                            }
+                            if (userId != null) composable("${tab.route}-$INTERESTS") { InterestsScreen(userId, onBack = { navController.popBackStack() }) }
                         }
                         if (tab == Tab.EXPLORE || tab == Tab.MY_COURSES) {
                             composable("${tab.route}-$NOTIFICATIONS") { NotificationsPage(onBack = { navController.popBackStack() }) }
@@ -287,6 +298,7 @@ private fun TabRoot(
     onOpenApplication: (String) -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenConversation: (String) -> Unit,
+    onOpenPage: (String) -> Unit,
     onFindCourses: () -> Unit,
 ) {
     when (tab) {
@@ -296,7 +308,13 @@ private fun TabRoot(
         Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(onOpenNotifications)
         Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else if (userId != null) ApplicationsScreen(userId, onOpenApplication, onFindCourses)
         Tab.MESSAGES -> if (account == null) Prompt(R.string.tab_messages, R.string.prompt_messages, onSignIn, onSignUp) else if (userId != null) MessagesScreen(userId, onOpenConversation, onFindCourses)
-        Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(account, onSignOut, onOpenSaved, onOpenSessions, onOpenBlocked)
+        Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(
+            account, onSignOut, onOpenSaved, onOpenSessions, onOpenBlocked,
+            onOpenSecurity = { onOpenPage(SECURITY) },
+            onOpenNotifications = { onOpenPage(PREFS) },
+            onOpenInterests = { onOpenPage(INTERESTS) },
+            onOpenData = { onOpenPage(DATA) },
+        )
         Tab.PANEL -> PanelScreen()
     }
 }
@@ -316,3 +334,7 @@ private const val APPLICATION = "application"
 private const val CONVERSATION = "conversation"
 private const val NEW = "new"
 private const val BLOCKED = "blocked"
+private const val SECURITY = "security"
+private const val PREFS = "notification-settings"
+private const val INTERESTS = "interests"
+private const val DATA = "data"

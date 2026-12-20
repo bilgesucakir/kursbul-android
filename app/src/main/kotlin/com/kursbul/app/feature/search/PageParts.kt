@@ -96,6 +96,28 @@ fun BackChip(onBack: () -> Unit) {
     BandChip(text = stringResource(R.string.action_back), onClick = onBack, icon = R.drawable.ic_arrow_back)
 }
 
+/**
+ * The band's top row of a course or kurum page: "Geri" at the left and, when [onReport] is given (a signed-in account), "Şikayet et" at
+ * the right: the red flag with its word (owner 2026-12-20: a flag button, up top; the web `.btn.flag`, soft coral with coral text).
+ */
+@Composable
+fun BackRow(onBack: () -> Unit, onReport: (() -> Unit)? = null) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BackChip(onBack)
+        androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        if (onReport != null) {
+            val colors = KursbulTheme.colors
+            BandChip(
+                text = stringResource(R.string.report_action),
+                onClick = onReport,
+                icon = R.drawable.ic_flag,
+                fill = colors.danger.copy(alpha = 0.22f),
+                ink = colors.danger,
+            )
+        }
+    }
+}
+
 /** Counts a page's sections so each one takes the next of the five type colours (owner 2026-12-20: one colour per section, like the web). */
 class SectionCounter {
     private var n = 0

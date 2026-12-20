@@ -117,3 +117,18 @@ No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#
 - Application steps are quiet centred lines (info icon, muted).
 - Composer: pill field in `field` colour and a round icon-only send button (48 dp) in `typeSports` green with an `onType` icon (owner 2026-12-20).
 - Şikayet et: the flag sits at the bottom left of the kurum's message, the time at the bottom right (owner 2026-12-20).
+
+## Profil settings pages
+
+- Every settings page is a `PageFrame` with the back-arrow band title (`BackTitleRow`) and `SectionCard`s; messages sit above the cards (`MessageBox`).
+- Switches (Bildirim ayarları): `SwitchRow` in `feature/profile`: a `field`-coloured row with 16 dp corners, the label in `ink` semi-bold, a Material switch with the `primary` track when on and a `muted` outline when off; the whole row is the touch target (48 dp at least).
+- İlgi alanları picker: the course type's `TypeDot` and name as the group heading, then `FilterChip`s (chosen = `primary`); "+ Daha fazla" is a chip of the same shape.
+- Verilerimi indir uses the `ic_download` icon (arrow into a tray, 2.2 stroke like the rest); "İlgi alanları ekle" uses `ic_plus`.
+
+## Şikayet et on course and kurum pages
+
+- The band's top row (`BackRow` in `feature/search/PageParts.kt`): "Geri" at the left, "Şikayet et" at the right for a signed-in account: a `BandChip` with the flag icon, coral text and a coral fill at 22% (the web `.btn.flag`, soft red). Owner 2026-12-20: a red flag button, up top, not a link at the foot.
+
+## Pagination
+
+- Every list that has numbered pages on the web has them on Android (`PagerNav`): Kurs ara, Kaydettiklerim, Başvurularım, and the kurum page's courses (10 a page, only when there is more than one page, as on the web). Mesajlar keeps "Daha fazla göster" like the web. Bildirimler (not built yet) will use `PagerNav` too.

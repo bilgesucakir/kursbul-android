@@ -571,9 +571,7 @@
     <string name="profile_row_notifications">Notification settings</string>
     <string name="profile_row_blocked">Blocked providers</string>
     <string name="profile_row_data">Download my data</string>
-    <string name="profile_soon">Soon</string>
     <string name="profile_open_cd">Open %1$s</string>
-    <string name="profile_soon_cd">%1$s, coming soon</string>
     <string name="delete_title">Delete account</string>
     <string name="delete_text">Your account and everything tied to it (applications, messages, saved courses) is deleted for good.</string>
     <string name="delete_sole_owner_note">If you are the only owner of a provider, hand over the ownership first.</string>
@@ -959,4 +957,77 @@
     <string name="error_chat_start_limit">You started too many new conversations today. Try again tomorrow.</string>
     <string name="error_chat_exists">The conversation could not be opened right now. Please try again.</string>
     <string name="error_chat_not_found">This conversation was not found.</string>
+
+    <!-- Profil settings pages (Android 4, account settings) -->
+    <string name="profile_row_security_text">Change your password and email address</string>
+    <string name="profile_row_notifications_text">Choose which emails you get</string>
+    <string name="profile_row_interests">Interests</string>
+    <string name="profile_row_interests_text">The branches you follow</string>
+    <string name="profile_row_data_text">Your account’s data in one file</string>
+    <string name="security_password_title">Password</string>
+    <string name="security_current_password">Current password</string>
+    <string name="security_current_required">Enter your current password.</string>
+    <string name="security_new_password">New password</string>
+    <string name="security_password_rule">10–128 characters; at least one letter and one digit.</string>
+    <string name="security_password_submit">Change password</string>
+    <string name="security_sessions_note">Changing the password signs you out on every device.</string>
+    <string name="security_password_none">You opened your account with Google or Apple, so it has no password and one cannot be added.</string>
+    <string name="password_changed">Your password was changed. All sessions were closed; please sign in again with your new password.</string>
+    <string name="security_email_title">Change email address</string>
+    <string name="security_email_current">Your current address: %1$s</string>
+    <string name="security_new_email">New email address</string>
+    <string name="security_send_code">Send code</string>
+    <string name="security_password_dialog_title">Enter your password</string>
+    <string name="security_password_dialog_text">To change your email address, enter your current password. We will send a 6-digit code to the new address.</string>
+    <string name="security_code_dialog_title">Enter the code</string>
+    <string name="security_code_dialog_text">For your security, we sent a 6-digit code to your current address. Enter it; we will then send a code to the new address too.</string>
+    <string name="security_old_code_sent">The code was sent to your current email address.</string>
+    <string name="security_new_code_sent">If the address can be used, we sent a code to it. If nothing arrives, check the address and try again.</string>
+    <string name="security_confirm_intro">Enter the 6-digit code sent to %1$s.</string>
+    <string name="security_new_code">Code sent to your new address</string>
+    <string name="security_code_required">Enter the 6-digit code.</string>
+    <string name="security_confirm_email">Change email</string>
+    <string name="security_resend">Send the code again</string>
+    <plurals name="security_resend_in">
+        <item quantity="one">Wait %1$d s to send again</item>
+        <item quantity="other">Wait %1$d s to send again</item>
+    </plurals>
+    <string name="security_restart">Start over</string>
+    <string name="security_email_done">Your email address was changed and verified. We sent a notice to your old address; sessions on other devices were closed.</string>
+    <string name="prefs_email_title">Notify me by email</string>
+    <string name="prefs_user_application_status">Application status changes</string>
+    <string name="prefs_user_tryout_invite">Tryouts</string>
+    <string name="prefs_manager_new_application">New application</string>
+    <string name="prefs_manager_application_status">Application status updates</string>
+    <string name="prefs_new_message">New message</string>
+    <string name="prefs_user_dues_reminder">Fee reminders</string>
+    <string name="prefs_saved">Your notification settings are saved.</string>
+    <string name="prefs_load_error">Your notification settings could not be loaded.</string>
+    <string name="prefs_note_in_app">In-app notifications always arrive.</string>
+    <string name="prefs_note_security">Security emails (verification codes, password reset) are always sent.</string>
+    <string name="interests_filter_label">Search branches</string>
+    <plurals name="interests_count">
+        <item quantity="one">%1$d / %2$d selected</item>
+        <item quantity="other">%1$d / %2$d selected</item>
+    </plurals>
+    <plurals name="interests_limit">
+        <item quantity="one">You can choose at most %1$d branches. Remove one before choosing another.</item>
+        <item quantity="other">You can choose at most %1$d branches. Remove one before choosing another.</item>
+    </plurals>
+    <string name="interests_no_match">No branch matches your search.</string>
+    <string name="interests_empty">There are no branches to choose from right now.</string>
+    <string name="interests_none">You have not chosen any interests yet.</string>
+    <string name="interests_add">Add interests</string>
+    <string name="interests_more">+ Show more</string>
+    <string name="interests_done">Done</string>
+    <string name="interests_saved">Your interests were saved.</string>
+    <string name="interests_load_error">Your interests could not be loaded.</string>
+    <string name="data_download_title">My data</string>
+    <string name="data_download_text">Download what Kursbul holds about your account as one JSON file. It contains no password, session key or verification code. You can download it up to 5 times a day.</string>
+    <string name="data_download">Download my data</string>
+    <string name="data_downloading">Preparing…</string>
+    <string name="data_downloaded">Your data was downloaded.</string>
+    <string name="data_write_failed">The file could not be saved. Choose another place and try again.</string>
+    <string name="error_unknown_branch">The branch you chose was not found. Reload the page and choose again.</string>
+    <string name="error_interests_users_only">Interests are for user accounts only.</string>
 </resources>

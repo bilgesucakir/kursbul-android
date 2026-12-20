@@ -53,7 +53,8 @@ fun BlockedProvidersScreen(accountId: String, onBack: () -> Unit) {
     PageFrame(header = { BackTitleRow(stringResource(R.string.profile_row_blocked), onBack) }) {
         state.unblockedName?.let { MessageBox(MessageKind.SUCCESS, stringResource(R.string.blocked_unblocked, it)) }
         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
-        SectionCard(title = stringResource(R.string.profile_row_blocked)) {
+        // Coral bar (owner 2026-12-20): blocking is a warning, like Hesabı sil
+        SectionCard(title = stringResource(R.string.profile_row_blocked), accent = KursbulTheme.colors.danger) {
             val list = state.items
             when {
                 state.loadError != null -> ErrorState(

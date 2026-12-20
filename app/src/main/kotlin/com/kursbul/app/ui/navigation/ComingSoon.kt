@@ -11,9 +11,8 @@ import com.kursbul.app.R
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulTheme
 
-/** What a signed-in person tapped that is not built yet (Başvur and Mesaj gönder: the Başvurularım and Mesajlar step). */
+/** What a signed-in person tapped that is not built yet (Mesaj gönder: the Mesajlar step). */
 enum class ComingSoon(@StringRes val text: Int) {
-    APPLY(R.string.coming_apply),
     MESSAGE(R.string.coming_message),
 }
 

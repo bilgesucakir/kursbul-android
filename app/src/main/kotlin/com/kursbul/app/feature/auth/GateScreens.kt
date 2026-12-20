@@ -44,7 +44,7 @@ fun AdminAccountScreen(session: SessionManager) {
     BackHandler(enabled = true) {}
     AuthFrame(title = stringResource(R.string.admin_title)) {
         Text(text = stringResource(R.string.admin_text), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.ink)
-        PrimaryButton(text = stringResource(R.string.action_sign_out), onClick = { scope.launch { session.signOut() } })
+        PrimaryButton(text = stringResource(R.string.action_sign_out), onClick = { scope.launch { session.signOut() } }, icon = R.drawable.ic_leave)
     }
 }
 
@@ -56,6 +56,6 @@ fun StartFailedScreen(error: ErrorText, onRetry: () -> Unit, session: SessionMan
     AuthFrame(title = stringResource(R.string.start_failed_title)) {
         MessageBox(MessageKind.ERROR, error.text())
         PrimaryButton(text = stringResource(R.string.action_retry), onClick = onRetry)
-        QuietButton(text = stringResource(R.string.action_sign_out), onClick = { scope.launch { session.signOut() } })
+        QuietButton(text = stringResource(R.string.action_sign_out), onClick = { scope.launch { session.signOut() } }, icon = R.drawable.ic_leave)
     }
 }

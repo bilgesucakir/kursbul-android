@@ -62,7 +62,7 @@ fun VerifyEmailScreen(accountId: String) {
                 onClick = vm::resend,
                 enabled = s.countdown == 0 && !s.busy,
             )
-            QuietButton(text = stringResource(R.string.action_sign_out), onClick = vm::signOut)
+            QuietButton(text = stringResource(R.string.action_sign_out), onClick = vm::signOut, icon = R.drawable.ic_leave)
         }
     }
 }

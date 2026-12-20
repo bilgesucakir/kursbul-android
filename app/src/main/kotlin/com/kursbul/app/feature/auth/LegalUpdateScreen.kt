@@ -67,7 +67,7 @@ fun LegalUpdateScreen(accountId: String) {
                 enabled = s.terms && s.privacy && versions != null,
                 busy = s.busy,
             )
-            QuietButton(text = stringResource(R.string.action_sign_out), onClick = vm::signOut)
+            QuietButton(text = stringResource(R.string.action_sign_out), onClick = vm::signOut, icon = R.drawable.ic_leave)
         }
     }
 }

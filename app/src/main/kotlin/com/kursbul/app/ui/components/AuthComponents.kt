@@ -155,14 +155,17 @@ fun BirthDateFields(
     onMonth: (Int?) -> Unit,
     onYear: (Int?) -> Unit,
     error: String?,
-    note: String,
+    note: String?,
+    /** The youngest and oldest age the year list offers (the account form asks 18 and over; an applicant can be any age). */
+    minAge: Int = 18,
+    maxAge: Int = 100,
 ) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     val days = (1..31).map { it to it.toString() }
     val months = (1..12).map { it to Month.of(it).getDisplayName(TextStyle.FULL_STANDALONE, locale) }
     val thisYear = LocalDate.now().year
-    val years = (thisYear - 18 downTo thisYear - 100).map { it to it.toString() }
+    val years = (thisYear - minAge downTo thisYear - maxAge).map { it to it.toString() }
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         Text(text = stringResource(R.string.field_birth_date), style = MaterialTheme.typography.labelLarge, color = colors.ink)
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
@@ -173,7 +176,7 @@ fun BirthDateFields(
         if (error != null) {
             Text(text = error, style = MaterialTheme.typography.labelMedium, color = colors.error)
         }
-        Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        if (note != null) Text(text = note, style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
 }
 

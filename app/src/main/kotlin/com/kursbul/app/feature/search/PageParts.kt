@@ -1,5 +1,6 @@
 package com.kursbul.app.feature.search
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,9 +106,13 @@ val LocalSectionCounter = compositionLocalOf<SectionCounter?> { null }
 
 /** The scrolling column of a loaded page: its [band] first, then the page's cards rising over the band's foot. */
 @Composable
-fun PageColumn(band: @Composable ColumnScope.() -> Unit, content: @Composable () -> Unit) {
+fun PageColumn(
+    band: @Composable ColumnScope.() -> Unit,
+    scrollState: ScrollState = rememberScrollState(),
+    content: @Composable () -> Unit,
+) {
     val counter = remember { SectionCounter() }
-    Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
+    Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
         Band(content = band)
         Column(
             modifier = Modifier

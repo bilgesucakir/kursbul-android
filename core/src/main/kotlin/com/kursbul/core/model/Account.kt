@@ -54,3 +54,40 @@ public data class Account(
 ) {
     override fun toString(): String = "Account(id=$id, accountType=$accountType)"
 }
+
+/** One course in `GET /accounts/{accountId}/saved-courses` (API doc 17): when it was saved and the same card Ara shows. */
+@Serializable
+public data class SavedCourse(
+    @Serializable(with = InstantSerializer::class) val savedAt: Instant? = null,
+    val card: CourseCard,
+)
+
+/** One signed-in device in `GET /accounts/{accountId}/sessions`; [current] marks this phone. */
+@Serializable
+public data class SessionInfo(
+    val id: String,
+    @Serializable(with = InstantSerializer::class) val createdAt: Instant? = null,
+    @Serializable(with = InstantSerializer::class) val lastUsedAt: Instant? = null,
+    val deviceLabel: String? = null,
+    val current: Boolean = false,
+)
+
+/**
+ * `PUT /accounts/{accountId}/profile` replaces everything: what is left out is cleared. So the home location is sent back as it is,
+ * and the language is left out on purpose (the API then keeps it), like the web.
+ */
+@Serializable
+public data class UpdateProfileRequest(
+    val firstName: String,
+    val lastName: String,
+    val phone: String? = null,
+    val homeCityId: Int? = null,
+    val homeDistrictId: Int? = null,
+    val homeNeighborhoodId: Int? = null,
+)
+
+/** `DELETE /accounts/{accountId}`: the password for an account with one, else the emailed [code]. */
+@Serializable
+public data class DeleteAccountRequest(val password: String? = null, val code: String? = null) {
+    override fun toString(): String = "DeleteAccountRequest()"
+}

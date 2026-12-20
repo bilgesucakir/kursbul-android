@@ -1,5 +1,7 @@
 package com.kursbul.core.api
 
+import com.kursbul.core.model.Page
+import com.kursbul.core.model.SavedCourse
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -15,6 +17,9 @@ public enum class ReportTarget { COURSE, PROVIDER }
 public interface UserActions {
     /** `GET /accounts/{accountId}/saved-courses/ids`: the saved courses that are public now. */
     public suspend fun savedIds(accountId: String): List<String>
+
+    /** `GET /accounts/{accountId}/saved-courses?page&size`: newest saved first; [page] counts from 0. A course that is not public now is left out. */
+    public suspend fun savedCourses(accountId: String, page: Int, size: Int = SearchApi.PAGE_SIZE): Page<SavedCourse>
 
     /** `PUT .../saved-courses/{courseId}` (204, idempotent). */
     public suspend fun save(accountId: String, courseId: String)
@@ -35,6 +40,9 @@ public interface UserActions {
 public class UserActionsApi(private val api: ApiClient) : UserActions {
     override suspend fun savedIds(accountId: String): List<String> =
         api.get<SavedIds>(listOf("accounts", accountId, "saved-courses", "ids")).courseIds
+
+    override suspend fun savedCourses(accountId: String, page: Int, size: Int): Page<SavedCourse> =
+        api.get(listOf("accounts", accountId, "saved-courses"), listOf("page" to page.toString(), "size" to size.toString()))
 
     override suspend fun save(accountId: String, courseId: String) {
         api.send(ApiRequest("PUT", listOf("accounts", accountId, "saved-courses", courseId)))

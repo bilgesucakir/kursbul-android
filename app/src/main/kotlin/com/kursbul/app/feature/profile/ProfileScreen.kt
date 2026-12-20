@@ -3,35 +3,68 @@ package com.kursbul.app.feature.profile
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.Alignment
+import com.kursbul.app.feature.search.FactRow
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
+import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.search.currentLocale
+import com.kursbul.app.ui.components.DangerButton
+import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.MessageBox
+import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
+import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.ProviderLogo
-import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SectionCard
+import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.textRes
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.AccountType
 import kotlinx.coroutines.launch
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /**
- * Profil for a signed-in person (the rest of the page comes in step Android 4): the account's name and email, and
- * "Çıkış yap" (`POST /auth/logout`, then the stored token is cleared). The side follows the account, so there is no switch.
+ * Profil for a signed-in person, in the order of the web account area (Design 3.0): who is signed in with "Çıkış yap" (coral),
+ * Hesap bilgileri (name and phone can be changed; email and birth date are shown), Görünüm, the rows that lead to Kaydettiklerim (USER
+ * accounts only) and Oturumlar, the parts that are not built yet marked "Yakında", and Hesabı sil in a section with a coral bar.
  */
 @Composable
-fun ProfileScreen(account: Account, onSignOut: suspend () -> Unit) {
+fun ProfileScreen(
+    account: Account,
+    onSignOut: suspend () -> Unit,
+    onOpenSaved: () -> Unit,
+    onOpenSessions: () -> Unit,
+) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     val fullName = "${account.firstName} ${account.lastName}".trim()
+    val isUser = account.accountType == AccountType.USER
     PageFrame(title = stringResource(R.string.tab_profile)) {
         SectionCard(title = stringResource(R.string.profile_signed_in_as)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
@@ -41,8 +74,9 @@ fun ProfileScreen(account: Account, onSignOut: suspend () -> Unit) {
                     Text(text = account.email, style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
                 }
             }
-            SecondaryButton(
+            DangerButton(
                 text = stringResource(R.string.action_sign_out),
+                icon = R.drawable.ic_leave,
                 enabled = !busy,
                 onClick = {
                     busy = true
@@ -50,6 +84,170 @@ fun ProfileScreen(account: Account, onSignOut: suspend () -> Unit) {
                 },
             )
         }
+        DetailsCard(account)
         SectionCard(title = stringResource(R.string.appearance_title)) { AppearanceSection() }
+        SectionCard(title = stringResource(R.string.profile_more_title)) {
+            if (isUser) {
+                LinkRow(stringResource(R.string.profile_row_saved), stringResource(R.string.profile_row_saved_text), onOpenSaved)
+            }
+            LinkRow(stringResource(R.string.profile_row_sessions), stringResource(R.string.profile_row_sessions_text), onOpenSessions)
+            SoonRow(stringResource(R.string.profile_row_security))
+            SoonRow(stringResource(R.string.profile_row_notifications))
+            if (isUser) SoonRow(stringResource(R.string.profile_row_blocked))
+            SoonRow(stringResource(R.string.profile_row_data))
+        }
+        DeleteAccountSection(account)
     }
+}
+
+/**
+ * Hesap bilgileri: read-only rows (name, phone, email with its verified state, birth date) with "Düzenle" at the right of the title. After
+ * Düzenle the name and phone are text fields, the email and birth date stay rows, and "Vazgeç" / "Kaydet" sit at the bottom, right-aligned.
+ */
+@Composable
+private fun DetailsCard(account: Account) {
+    val vm = appViewModel(key = "profile-${account.id}") { c, _ -> ProfileViewModel(account, c.profileBackend) { c.sessionManager.refreshAccount() } }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val colors = KursbulTheme.colors
+    val locale = currentLocale()
+    val editLabel = stringResource(R.string.profile_edit_cd)
+    SectionCard(
+        title = stringResource(R.string.profile_details_title),
+        action = if (state.editing) {
+            null
+        } else {
+            {
+                QuietButton(
+                    text = stringResource(R.string.profile_edit),
+                    onClick = vm::edit,
+                    icon = R.drawable.ic_pencil,
+                    modifier = Modifier.semantics { contentDescription = editLabel },
+                )
+            }
+        },
+    ) {
+        state.message?.let { message ->
+            when (message) {
+                ProfileMessage.Saved -> MessageBox(MessageKind.SUCCESS, stringResource(R.string.profile_saved_done))
+                ProfileMessage.FixFields -> MessageBox(MessageKind.ERROR, stringResource(R.string.validation_fix_fields))
+                is ProfileMessage.Failed -> MessageBox(MessageKind.ERROR, message.error.text())
+            }
+        }
+        if (state.editing) {
+            KursbulTextField(
+                label = stringResource(R.string.field_first_name),
+                value = state.firstName,
+                onValueChange = vm::onFirstName,
+                error = state.firstNameError?.let { stringResource(it.textRes()) },
+                enabled = !state.busy,
+            )
+            KursbulTextField(
+                label = stringResource(R.string.field_last_name),
+                value = state.lastName,
+                onValueChange = vm::onLastName,
+                error = state.lastNameError?.let { stringResource(it.textRes()) },
+                enabled = !state.busy,
+            )
+            KursbulTextField(
+                label = stringResource(R.string.field_phone),
+                value = state.phone,
+                onValueChange = vm::onPhone,
+                hint = stringResource(R.string.field_optional) + " · " + stringResource(R.string.phone_hint),
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Done,
+                onImeAction = vm::save,
+                enabled = !state.busy,
+            )
+        } else {
+            FactRow(stringResource(R.string.appdetail_name), "${state.firstName} ${state.lastName}".trim())
+            FactRow(stringResource(R.string.field_phone), state.phone.ifBlank { stringResource(R.string.profile_phone_none) })
+        }
+        FactRow(stringResource(R.string.field_email), account.email)
+        Text(
+            text = stringResource(if (account.emailVerified) R.string.profile_email_verified else R.string.profile_email_not_verified),
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (account.emailVerified) colors.success else colors.muted,
+        )
+        account.birthDate?.let { date ->
+            FactRow(stringResource(R.string.field_birth_date), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date))
+        }
+        if (state.editing) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                QuietButton(text = stringResource(R.string.action_cancel), onClick = vm::cancel, enabled = !state.busy, icon = R.drawable.ic_close)
+                PrimaryButton(
+                    text = stringResource(R.string.action_save),
+                    onClick = vm::save,
+                    busy = state.busy,
+                    icon = R.drawable.ic_check,
+                    modifier = Modifier.width(IntrinsicSize.Max),
+                    padding = PaddingValues(horizontal = KursbulSpacing.s5),
+                )
+            }
+        }
+    }
+}
+
+/** Hesabı sil: a section with a coral bar, the warning and one coral button; the dialog asks for the proof. */
+@Composable
+private fun DeleteAccountSection(account: Account) {
+    val vm = appViewModel(key = "delete-${account.id}") { c, _ ->
+        DeleteAccountViewModel(account.id, account.hasPassword, c.profileBackend) { c.sessionManager.signOut() }
+    }
+    val state by vm.state.collectAsStateWithLifecycle()
+    SectionCard(title = stringResource(R.string.delete_title), accent = KursbulTheme.colors.danger) {
+        Text(text = stringResource(R.string.delete_text), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
+        if (account.accountType == AccountType.PROVIDER_MANAGER) {
+            Text(text = stringResource(R.string.delete_sole_owner_note), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
+        }
+        if (!state.dialogOpen) state.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
+        DangerButton(text = stringResource(R.string.delete_open), onClick = vm::open, enabled = !state.busy, icon = R.drawable.ic_trash)
+    }
+    if (state.dialogOpen) DeleteDialog(vm, state)
+}
+
+@Composable
+private fun DeleteDialog(vm: DeleteAccountViewModel, state: DeleteAccountState) {
+    val colors = KursbulTheme.colors
+    var proof by remember { mutableStateOf("") }
+    AlertDialog(
+        onDismissRequest = { if (!state.busy) vm.dismiss() },
+        containerColor = colors.raised,
+        titleContentColor = colors.ink,
+        textContentColor = colors.muted,
+        shape = KursbulShapes.card,
+        title = { Text(text = stringResource(R.string.delete_dialog_title), style = MaterialTheme.typography.titleLarge) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                Text(
+                    text = stringResource(if (vm.hasPassword) R.string.delete_dialog_text else R.string.delete_dialog_text_code),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                if (state.codeSent && !vm.hasPassword) MessageBox(MessageKind.INFO, stringResource(R.string.delete_code_sent))
+                state.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
+                KursbulTextField(
+                    label = stringResource(if (vm.hasPassword) R.string.field_password else R.string.field_code),
+                    value = proof,
+                    onValueChange = { proof = if (vm.hasPassword) it else it.filter(Char::isDigit).take(6) },
+                    secret = vm.hasPassword,
+                    keyboardType = if (vm.hasPassword) KeyboardType.Password else KeyboardType.NumberPassword,
+                    imeAction = ImeAction.Done,
+                    onImeAction = { vm.confirm(proof) },
+                    enabled = !state.busy,
+                )
+                if (!vm.hasPassword) QuietButton(text = stringResource(R.string.delete_resend), onClick = vm::resend, enabled = !state.busy)
+            }
+        },
+        confirmButton = {
+            DangerButton(text = stringResource(R.string.delete_confirm), onClick = { vm.confirm(proof) }, enabled = !state.busy && proof.isNotBlank(), icon = R.drawable.ic_trash)
+        },
+        dismissButton = {
+            TextButton(onClick = vm::dismiss, enabled = !state.busy) {
+                Text(text = stringResource(R.string.action_cancel), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+            }
+        },
+    )
 }

@@ -43,10 +43,39 @@ internal val ERROR_CODE_TEXTS: Map<String, Int> = mapOf(
     "NOT_FOUND" to R.string.error_not_found,
     "INVALID_TWO_FACTOR_CODE" to R.string.error_invalid_two_factor_code,
     "LEGAL_VERSION_OUTDATED" to R.string.error_legal_version_outdated,
+    "SOLE_PROVIDER_OWNER" to R.string.error_sole_provider_owner,
+    "PASSWORD_REAUTH_REQUIRED" to R.string.error_password_reauth_required,
+    "SESSION_NOT_FOUND" to R.string.error_session_not_found,
+    "SAVED_COURSES_LIMIT" to R.string.error_saved_courses_limit,
+    // Applications (API doc 19); they speak of the applicant, as the web `apply.codes` do
+    "SELF_APPLICANT_MISMATCH" to R.string.error_app_self_mismatch,
+    "INVALID_BIRTH_DATE" to R.string.error_app_invalid_birth_date,
+    "AGE_OUT_OF_RANGE" to R.string.error_app_age_out_of_range,
+    "GENDER_MISMATCH" to R.string.error_app_gender_mismatch,
+    "GENDER_REQUIRED" to R.string.error_app_gender_required,
+    "GRADE_REQUIRED" to R.string.error_app_grade_required,
+    "GRADE_OUT_OF_RANGE" to R.string.error_app_grade_out_of_range,
+    "GRADE_EDUCATION_ONLY" to R.string.error_app_grade_education_only,
+    "GUARDIAN_REQUIRED" to R.string.error_app_guardian_required,
+    "GUARDIAN_CONSENT_REQUIRED" to R.string.error_app_guardian_consent,
+    "BODY_MEASURES_SPORTS_ONLY" to R.string.error_app_body_sports_only,
+    "BODY_MEASURES_BOTH_OR_NONE" to R.string.error_app_body_both,
+    "HEALTH_CONSENT_REQUIRED" to R.string.error_app_health_consent,
+    "SUPPORT_NEEDS_TEXT_WITHOUT_NEEDS" to R.string.error_app_support_text,
+    "HEALTH_WARNINGS_NOT_ACKNOWLEDGED" to R.string.error_app_warnings_ack,
+    "INVALID_PHONE" to R.string.error_app_invalid_phone,
+    "APPLICATION_NOT_FOUND" to R.string.error_app_not_found,
+    "HEALTH_CONSENT_NOT_FOUND" to R.string.error_app_health_not_found,
+    "COURSE_NOT_ACCEPTING_APPLICATIONS" to R.string.error_app_course_closed,
+    "DUPLICATE_APPLICATION" to R.string.error_app_duplicate,
+    "INVALID_STATUS_TRANSITION" to R.string.error_app_status_changed,
+    "APPLICATION_LIMIT_REACHED" to R.string.error_app_limit,
 )
 
 /** The text for any failure of a call. Unknown codes fall back to the generic text. */
 fun Throwable.toErrorText(): ErrorText = when {
+    // The daily limit of 20 applications says its own words (not the generic wait)
+    this is ApiError && code == "APPLICATION_LIMIT_REACHED" -> ErrorText.Plain(R.string.error_app_limit)
     this is ApiNetworkException -> ErrorText.Plain(R.string.error_network)
     this is ApiError && (status == 429 || code == "TOO_MANY_REQUESTS") ->
         retryAfterSeconds?.let { ErrorText.RateLimitWait(it) } ?: ErrorText.Plain(R.string.error_rate_limit)

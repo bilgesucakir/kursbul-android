@@ -12,7 +12,7 @@ import kotlinx.serialization.json.JsonDecoder
 import java.time.LocalDate
 
 // The public read side of the API (docs 18, 16, 15): course cards, the public course page and the public kurum page.
-// Every enum decodes an unknown value to UNKNOWN. Fields the app does not show yet (photos, transit stops, published dates) are ignored.
+// Every enum decodes an unknown value to UNKNOWN. Fields the app does not show yet (published dates) are ignored.
 
 @Serializable(with = CourseTypeSerializer::class)
 public enum class CourseType { SPORTS, ART, MUSIC, CRAFTS_HOBBIES, EDUCATION, UNKNOWN }
@@ -139,9 +139,42 @@ public data class CourseProviderRef(val id: String, val name: String, val type: 
 @Serializable
 public data class ScheduleSlot(val dayOfWeek: Int, val startTime: String = "", val endTime: String = "")
 
-/** The venue's own label and address, only when the kurum chose to show it (otherwise null). Coordinates are not used (no map yet). */
+/** The venue's own label, address and point, only when the kurum chose to show it (otherwise null). The point is what the maps draw. */
 @Serializable
-public data class ExactVenue(val label: String? = null, val addressLine: String? = null)
+public data class ExactVenue(
+    val label: String? = null,
+    val addressLine: String? = null,
+    val latitude: Double? = null,
+    val longitude: Double? = null,
+) {
+    /** The point of the venue, or null when the API sent none. */
+    val point: GeoPoint? get() = if (latitude != null && longitude != null) GeoPoint(latitude, longitude) else null
+}
+
+/** A place on the earth. */
+public data class GeoPoint(val lat: Double, val lng: Double)
+
+@Serializable(with = TransitModeSerializer::class)
+public enum class TransitMode { METRO, BUS, TRAM, FERRY, TRAIN, OTHER, UNKNOWN }
+
+internal object TransitModeSerializer :
+    UnknownFallbackEnumSerializer<TransitMode>("TransitMode", TransitMode.entries.toTypedArray(), TransitMode.UNKNOWN)
+
+@Serializable(with = WheelchairSerializer::class)
+public enum class Wheelchair { YES, NO, UNKNOWN }
+
+internal object WheelchairSerializer :
+    UnknownFallbackEnumSerializer<Wheelchair>("Wheelchair", Wheelchair.entries.toTypedArray(), Wheelchair.UNKNOWN)
+
+/** A public transport stop near the venue (API doc 18 `PublicTransitStop`); `distanceM` is metres, null when unknown. */
+@Serializable
+public data class PublicTransitStop(
+    val stopName: String = "",
+    val mode: TransitMode = TransitMode.OTHER,
+    val lineRefs: List<String> = emptyList(),
+    val distanceM: Int? = null,
+    val wheelchair: Wheelchair = Wheelchair.UNKNOWN,
+)
 
 @Serializable
 public data class CourseBadges(
@@ -241,6 +274,7 @@ public data class PublicCourseDetails(
     val venueAccessibility: Map<AccessibilityFeature, Boolean> = emptyMap(),
     val otherAccessibilityText: String? = null,
     val photos: List<ImageRef> = emptyList(),
+    val transitStops: List<PublicTransitStop> = emptyList(),
 )
 
 /**
@@ -317,4 +351,57 @@ public data class PublicProvider(
     val serviceAreas: List<PublicPlace> = emptyList(),
     val publishedCourseCount: Long = 0,
     val courses: List<CourseCard> = emptyList(),
+)
+
+// ---- The map (API doc 18 "Courses on a map") ----
+
+/** One course in a pin of the map. */
+@Serializable
+public data class MapCourse(
+    val id: String,
+    val name: String = "",
+    val providerName: String = "",
+    val type: CourseType = CourseType.UNKNOWN,
+    val free: Boolean = false,
+    val monthlyPrice: Double? = null,
+)
+
+/** A venue with courses: `courseCount` is the true number, `courses` holds the first 10. */
+@Serializable
+public data class MapPin(
+    val lat: Double,
+    val lng: Double,
+    val courseCount: Int = 0,
+    val courses: List<MapCourse> = emptyList(),
+)
+
+/** `GET /courses/map`: pins of a small area. `truncated`: more courses exist than were read. */
+@Serializable
+public data class CourseMapResult(
+    val pins: List<MapPin> = emptyList(),
+    val pinCount: Int = 0,
+    val courseCount: Int = 0,
+    val truncated: Boolean = false,
+)
+
+/** One bubble of `GET /courses/map/clusters`: where it is, how many courses, and the box of the courses it holds. */
+@Serializable
+public data class MapCluster(
+    val lat: Double,
+    val lng: Double,
+    val courseCount: Int = 0,
+    val venueCount: Int = 0,
+    val minLat: Double = lat,
+    val minLng: Double = lng,
+    val maxLat: Double = lat,
+    val maxLng: Double = lng,
+)
+
+@Serializable
+public data class CourseClusterResult(
+    val clusters: List<MapCluster> = emptyList(),
+    val clusterCount: Int = 0,
+    val courseCount: Int = 0,
+    val venueCount: Int = 0,
+    val truncated: Boolean = false,
 )

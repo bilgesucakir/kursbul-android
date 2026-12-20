@@ -857,4 +857,44 @@
     <string name="profile_edit">Düzenle</string>
     <string name="profile_edit_cd">Hesap bilgilerini düzenle</string>
     <string name="profile_phone_none">Eklenmedi</string>
+    <!-- Maps (Ara Harita, course page, kurum page) -->
+    <string name="search_view_cd">Görünüm</string>
+    <string name="search_view_list">Liste</string>
+    <string name="search_view_map">Harita</string>
+    <plurals name="map_cd">
+        <item quantity="one">Harita: %d kurs</item>
+        <item quantity="other">Harita: %d kurs</item>
+    </plurals>
+    <string name="map_cd_empty">Harita</string>
+    <plurals name="map_counts">
+        <item quantity="one">%2$d konumda %1$d kurs</item>
+        <item quantity="other">%2$d konumda %1$d kurs</item>
+    </plurals>
+    <string name="map_loading">Harita yükleniyor…</string>
+    <string name="map_none">Bu bölgede haritada gösterilecek kurs yok.</string>
+    <string name="map_truncated">Çok fazla kurs var, bir kısmı gösterilmiyor. Haritayı yakınlaştırın ya da filtre ekleyin.</string>
+    <string name="map_online_note">Çevrimiçi kurslar haritada gösterilmez.</string>
+    <string name="map_failed">Harita yüklenemedi. Kurslar listede.</string>
+    <string name="map_go_list">Listeye git</string>
+    <string name="map_error">Harita kursları yüklenemedi.</string>
+    <plurals name="map_pin_more">
+        <item quantity="one">Bu konumda %d kurs daha var.</item>
+        <item quantity="other">Bu konumda %d kurs daha var.</item>
+    </plurals>
+    <string name="map_card_close">Kartı kapat</string>
+    <string name="map_venue_cd">Kursun yerini gösteren harita</string>
+    <string name="map_locations_cd">Kurumun konumlarını gösteren harita</string>
+    <string name="map_enlarge">Haritayı aç</string>
+    <string name="map_close">Haritayı kapat</string>
+    <string name="course_transit">Yakındaki toplu taşıma</string>
+    <string name="course_transit_distance">%d m</string>
+    <string name="course_transit_lines">Hatlar: %s</string>
+    <string name="course_transit_wheelchair_yes">Tekerlekli sandalyeye uygun</string>
+    <string name="course_transit_wheelchair_no">Tekerlekli sandalyeye uygun değil</string>
+    <string name="transit_metro">Metro</string>
+    <string name="transit_bus">Otobüs</string>
+    <string name="transit_tram">Tramvay</string>
+    <string name="transit_ferry">Vapur</string>
+    <string name="transit_train">Tren</string>
+    <string name="transit_other">Diğer</string>
 </resources>

@@ -172,10 +172,12 @@ private fun ProviderContent(
 
         if (provider.venues.isNotEmpty() || provider.serviceAreas.isNotEmpty()) {
             Section(stringResource(R.string.provider_locations)) {
+                val points = provider.venues.mapNotNull { it.exact?.point }
+                VenueMap(points = points, description = stringResource(R.string.map_locations_cd))
                 for (venue in provider.venues) {
                     Column {
                         venue.exact?.label?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.titleSmall, color = colors.ink) }
-                        venue.exact?.addressLine?.takeIf { it.isNotBlank() }?.let { BodyText(it) }
+                        venue.exact?.addressOrNull()?.let { BodyText(it) }
                         placeText(venue.place).takeIf { it.isNotEmpty() }?.let { BodyText(it) }
                         if (venue.primary) MutedText(stringResource(R.string.provider_primary))
                     }

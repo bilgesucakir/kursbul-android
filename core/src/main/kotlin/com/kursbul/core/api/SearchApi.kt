@@ -1,10 +1,15 @@
 package com.kursbul.core.api
 
 import com.kursbul.core.model.CourseCard
+import com.kursbul.core.model.CourseClusterResult
+import com.kursbul.core.model.CourseMapResult
 import com.kursbul.core.model.Page
 import com.kursbul.core.model.PublicCourse
 import com.kursbul.core.model.PublicProvider
+import com.kursbul.core.search.MapBounds
 import com.kursbul.core.search.SearchFilters
+import com.kursbul.core.search.clusterQuery
+import com.kursbul.core.search.mapQuery
 
 /** What the search screens need from the API. A fake replaces it in tests. */
 public interface PublicCatalog {
@@ -20,6 +25,12 @@ public interface PublicCatalog {
 
     /** `GET /providers/{providerId}/public` (404 `PROVIDER_NOT_FOUND`). */
     public suspend fun provider(providerId: String): PublicProvider
+
+    /** `GET /courses/map`: the pins inside [bounds] (at most 1.5 x 2.0 degrees) with the same filters as the list. */
+    public suspend fun map(filters: SearchFilters, bounds: MapBounds): CourseMapResult
+
+    /** `GET /courses/map/clusters`: count bubbles for [bounds] (null = everywhere) at map [zoom]. */
+    public suspend fun clusters(filters: SearchFilters, bounds: MapBounds?, zoom: Int): CourseClusterResult
 }
 
 /**
@@ -36,6 +47,12 @@ public class SearchApi(private val api: ApiClient) : PublicCatalog {
 
     override suspend fun provider(providerId: String): PublicProvider =
         api.get(listOf("providers", providerId, "public"), authenticated = false)
+
+    override suspend fun map(filters: SearchFilters, bounds: MapBounds): CourseMapResult =
+        api.get(listOf("courses", "map"), mapQuery(filters, bounds), authenticated = false)
+
+    override suspend fun clusters(filters: SearchFilters, bounds: MapBounds?, zoom: Int): CourseClusterResult =
+        api.get(listOf("courses", "map", "clusters"), clusterQuery(filters, bounds, zoom), authenticated = false)
 
     public companion object {
         /** The page size of the list (the API allows 1 to 50, default 20). */

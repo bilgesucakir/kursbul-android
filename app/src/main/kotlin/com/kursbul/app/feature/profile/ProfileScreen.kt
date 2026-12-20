@@ -53,7 +53,7 @@ import java.time.format.FormatStyle
 /**
  * Profil for a signed-in person, in the order of the web account area (Design 3.0): who is signed in with "Çıkış yap" (coral),
  * Hesap bilgileri (name and phone can be changed; email and birth date are shown), Görünüm, the rows that lead to Kaydettiklerim (USER
- * accounts only) and Oturumlar, the parts that are not built yet marked "Yakında", and Hesabı sil in a section with a coral bar.
+ * accounts only) and Oturumlar, İlgi alanları (USER), Şifre ve e-posta, Bildirim ayarları, Engellenen kurumlar (USER) and Verilerimi indir, and Hesabı sil in a section with a coral bar.
  */
 @Composable
 fun ProfileScreen(
@@ -62,6 +62,10 @@ fun ProfileScreen(
     onOpenSaved: () -> Unit,
     onOpenSessions: () -> Unit,
     onOpenBlocked: () -> Unit,
+    onOpenSecurity: () -> Unit,
+    onOpenNotifications: () -> Unit,
+    onOpenInterests: () -> Unit,
+    onOpenData: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -91,12 +95,13 @@ fun ProfileScreen(
         SectionCard(title = stringResource(R.string.profile_more_title)) {
             if (isUser) {
                 LinkRow(stringResource(R.string.profile_row_saved), stringResource(R.string.profile_row_saved_text), onOpenSaved)
+                LinkRow(stringResource(R.string.profile_row_interests), stringResource(R.string.profile_row_interests_text), onOpenInterests)
             }
             LinkRow(stringResource(R.string.profile_row_sessions), stringResource(R.string.profile_row_sessions_text), onOpenSessions)
-            SoonRow(stringResource(R.string.profile_row_security))
-            SoonRow(stringResource(R.string.profile_row_notifications))
+            LinkRow(stringResource(R.string.profile_row_security), stringResource(R.string.profile_row_security_text), onOpenSecurity)
+            LinkRow(stringResource(R.string.profile_row_notifications), stringResource(R.string.profile_row_notifications_text), onOpenNotifications)
             if (isUser) LinkRow(stringResource(R.string.profile_row_blocked), stringResource(R.string.profile_row_blocked_text), onOpenBlocked)
-            SoonRow(stringResource(R.string.profile_row_data))
+            LinkRow(stringResource(R.string.profile_row_data), stringResource(R.string.profile_row_data_text), onOpenData)
         }
         DeleteAccountSection(account)
     }

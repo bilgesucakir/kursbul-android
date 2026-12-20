@@ -77,6 +77,9 @@ internal val ERROR_CODE_TEXTS: Map<String, Int> = mapOf(
     "CHAT_START_LIMIT_REACHED" to R.string.error_chat_start_limit,
     "CONVERSATION_EXISTS" to R.string.error_chat_exists,
     "CONVERSATION_NOT_FOUND" to R.string.error_chat_not_found,
+    // Account settings (API doc 17)
+    "UNKNOWN_BRANCH" to R.string.error_unknown_branch,
+    "INTERESTS_FOR_USERS_ONLY" to R.string.error_interests_users_only,
 )
 
 /** The text for any failure of a call. Unknown codes fall back to the generic text. */

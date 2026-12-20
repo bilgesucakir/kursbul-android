@@ -132,9 +132,19 @@ class SessionManager(private val backend: AuthBackend, private val scope: Corout
         detached { _state.value = stateFor(backend.account(id)) }
     }
 
-    suspend fun signOut() {
+    private val _notice = MutableStateFlow<SignOutNotice?>(null)
+
+    /** A sentence for the sign-in screen after a sign-out the person caused (a changed password), shown once. */
+    val notice: StateFlow<SignOutNotice?> = _notice.asStateFlow()
+
+    fun clearNotice() {
+        _notice.value = null
+    }
+
+    suspend fun signOut(notice: SignOutNotice? = null) {
         detached {
             backend.signOut()
+            _notice.value = notice
             _state.value = AppState.SignedOut
         }
     }
@@ -173,4 +183,10 @@ class PendingSocialSignup {
     fun clear() {
         current = null
     }
+}
+
+/** Why the app went back to the sign-in screen, when the sign-in screen should say so. */
+enum class SignOutNotice {
+    /** The password was changed: the API ended every session (web "passwordChanged" flash). */
+    PASSWORD_CHANGED,
 }

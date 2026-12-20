@@ -2,7 +2,14 @@ package com.kursbul.core.api
 
 import com.kursbul.core.model.AcceptLegalRequest
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.BranchInterest
+import com.kursbul.core.model.BranchInterestsRequest
+import com.kursbul.core.model.ChangePasswordRequest
+import com.kursbul.core.model.CodeRequest
 import com.kursbul.core.model.DeleteAccountRequest
+import com.kursbul.core.model.EmailChangeRequest
+import com.kursbul.core.model.NotificationPreference
+import com.kursbul.core.model.NotificationPreferences
 import com.kursbul.core.model.LegalVersions
 import com.kursbul.core.model.SessionInfo
 import com.kursbul.core.model.UpdateProfileRequest
@@ -32,6 +39,43 @@ public class AccountApi(private val api: ApiClient) {
 
     /** `POST /accounts/{accountId}/deletion-code` (204): mails the code an account without a password needs to delete itself. */
     public suspend fun sendDeletionCode(accountId: String): Unit = api.postEmpty(listOf("accounts", accountId, "deletion-code"))
+
+    /** `PUT /accounts/{accountId}/password` (204). The API then ends every session, this one too: the caller signs out. */
+    public suspend fun changePassword(accountId: String, request: ChangePasswordRequest) {
+        api.send(ApiRequest("PUT", listOf("accounts", accountId, "password"), body = api.encode(ChangePasswordRequest.serializer(), request)))
+    }
+
+    /** Email change step 0, accounts WITHOUT a password only: a code goes to the CURRENT address (202). */
+    public suspend fun sendEmailChangeCode(accountId: String): Unit = api.postEmpty(listOf("accounts", accountId, "email-change", "code"))
+
+    /** Step 1: the proof, then a code goes to the NEW address (202, the same answer for a taken address). */
+    public suspend fun requestEmailChange(accountId: String, request: EmailChangeRequest): Unit =
+        api.postNoContent(listOf("accounts", accountId, "email-change"), request)
+
+    /** Step 2: the code from the new address (204). Every other session ends; this one refreshes by itself on the next call. */
+    public suspend fun confirmEmailChange(accountId: String, code: String): Unit =
+        api.postNoContent(listOf("accounts", accountId, "email-change", "confirm"), CodeRequest(code))
+
+    /** `GET /accounts/{accountId}/notification-preferences` (API doc 20): every type on PUSH and EMAIL. */
+    public suspend fun notificationPreferences(accountId: String): NotificationPreferences =
+        api.get(listOf("accounts", accountId, "notification-preferences"))
+
+    /** `PUT .../notification-preferences`: only the listed switches change; answers the full list. */
+    public suspend fun saveNotificationPreferences(accountId: String, preferences: List<NotificationPreference>): NotificationPreferences =
+        api.put(listOf("accounts", accountId, "notification-preferences"), NotificationPreferences(preferences))
+
+    /** `GET /accounts/{accountId}/branch-interests` (doc 17), USER accounts only (403 `INTERESTS_FOR_USERS_ONLY`). */
+    public suspend fun branchInterests(accountId: String): List<BranchInterest> = api.get(listOf("accounts", accountId, "branch-interests"))
+
+    /** `PUT .../branch-interests`: replaces the whole set (empty clears it); answers the new list. */
+    public suspend fun setBranchInterests(accountId: String, branchIds: List<Int>): List<BranchInterest> =
+        api.put(listOf("accounts", accountId, "branch-interests"), BranchInterestsRequest(branchIds))
+
+    /**
+     * `GET /accounts/{accountId}/data-export` (doc 17, "download my data"): the JSON file as text. At most 5 a day (429 with
+     * `Retry-After`). The caller writes it where the person chose; it is never kept by the app.
+     */
+    public suspend fun exportData(accountId: String): String = api.send(ApiRequest("GET", listOf("accounts", accountId, "data-export")))
 
     /** `DELETE /accounts/{accountId}` with the proof in the body (204). 409 `SOLE_PROVIDER_OWNER`, 409 `PASSWORD_REAUTH_REQUIRED`. */
     public suspend fun deleteAccount(accountId: String, request: DeleteAccountRequest) {

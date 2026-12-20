@@ -1,0 +1,120 @@
+package com.kursbul.app.feature.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.kursbul.app.R
+import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadingBlock
+import com.kursbul.app.ui.components.MessageBox
+import com.kursbul.app.ui.components.MessageKind
+import com.kursbul.app.ui.components.PageFrame
+import com.kursbul.app.ui.components.PrimaryButton
+import com.kursbul.app.ui.components.SectionCard
+import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.theme.KursbulShapes
+import com.kursbul.app.ui.theme.KursbulSpacing
+import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.model.Account
+
+/**
+ * Bildirim ayarları (opened from Profil): the email switches, one rounded row each (the whole row toggles), then Kaydet, then the two notes.
+ * Android shows switches where the web has tick boxes (a platform habit for settings); the words are the web's.
+ */
+@Composable
+fun NotificationPrefsScreen(account: Account, onBack: () -> Unit) {
+    val vm = appViewModel(key = "prefs-${account.id}") { c, _ -> NotificationPrefsViewModel(account.id, account.accountType, c.profileBackend) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val colors = KursbulTheme.colors
+    PageFrame(header = { BackTitleRow(stringResource(R.string.profile_row_notifications), onBack) }) {
+        if (state.savedNotice) MessageBox(MessageKind.SUCCESS, stringResource(R.string.prefs_saved))
+        state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
+        SectionCard(title = stringResource(R.string.prefs_email_title)) {
+            val on = state.on
+            when {
+                state.loadError != null -> ErrorState(
+                    title = stringResource(R.string.prefs_load_error),
+                    detail = state.loadError?.text().orEmpty(),
+                    onRetry = vm::load,
+                )
+                on == null -> LoadingBlock()
+                else -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                        for (sw in vm.switches) {
+                            SwitchRow(
+                                label = stringResource(sw.label),
+                                checked = on[sw.type] ?: true,
+                                enabled = !state.busy,
+                                onChange = { vm.toggle(sw.type, it) },
+                            )
+                        }
+                    }
+                    PrimaryButton(
+                        text = stringResource(R.string.action_save),
+                        onClick = vm::save,
+                        busy = state.busy,
+                        enabled = state.changed,
+                        icon = R.drawable.ic_check,
+                    )
+                }
+            }
+            Text(text = stringResource(R.string.prefs_note_in_app), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            Text(text = stringResource(R.string.prefs_note_security), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+    }
+}
+
+/** One switch as a rounded row in the field colour (the web `.check` row); the whole row is the touch target. */
+@Composable
+internal fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+    val colors = KursbulTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = KursbulSpacing.target)
+            .clip(KursbulShapes.card)
+            .background(colors.field)
+            .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange)
+            .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.ink,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            enabled = enabled,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onPrimary,
+                checkedTrackColor = colors.primary,
+                uncheckedThumbColor = colors.muted,
+                uncheckedTrackColor = colors.surface,
+                uncheckedBorderColor = colors.muted,
+            ),
+        )
+    }
+}

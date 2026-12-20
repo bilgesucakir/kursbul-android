@@ -65,25 +65,6 @@ fun LinkRow(title: String, text: String, onClick: () -> Unit, modifier: Modifier
     }
 }
 
-/** A row for a part that is not built yet: the title with a quiet "Yakında" pill, no tap. */
-@Composable
-fun SoonRow(title: String, modifier: Modifier = Modifier) {
-    val colors = KursbulTheme.colors
-    val description = stringResource(R.string.profile_soon_cd, title)
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .defaultMinSize(minHeight = KursbulSpacing.target)
-            .padding(vertical = KursbulSpacing.s2)
-            .clearAndSetSemantics { contentDescription = description },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
-    ) {
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = colors.muted, modifier = Modifier.weight(1f))
-        StatusPill(text = stringResource(R.string.profile_soon), kind = PillKind.NEUTRAL)
-    }
-}
-
 /** A moment in the person's language, for example "20 Aralık 2026 14:30". */
 fun formatMoment(instant: Instant?, locale: Locale, zone: ZoneId = ZoneId.systemDefault()): String? =
     instant?.let { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(locale).format(it.atZone(zone)) }

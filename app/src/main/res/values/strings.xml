@@ -576,9 +576,7 @@
     <string name="profile_row_notifications">Bildirim ayarları</string>
     <string name="profile_row_blocked">Engellenen kurumlar</string>
     <string name="profile_row_data">Verilerimi indir</string>
-    <string name="profile_soon">Yakında</string>
     <string name="profile_open_cd">%1$s sayfasını aç</string>
-    <string name="profile_soon_cd">%1$s, yakında</string>
     <string name="delete_title">Hesabı sil</string>
     <string name="delete_text">Hesabınız ve ona bağlı bilgiler (başvurular, mesajlar, kaydettikleriniz) kalıcı olarak silinir.</string>
     <string name="delete_sole_owner_note">Bir kurumun tek sahibiyseniz, silmeden önce sahipliği devretmeniz gerekir.</string>
@@ -964,4 +962,77 @@
     <string name="error_chat_start_limit">Bugün çok fazla yeni konuşma başlattınız. Yarın tekrar deneyin.</string>
     <string name="error_chat_exists">Konuşma şu an açılamadı. Lütfen tekrar deneyin.</string>
     <string name="error_chat_not_found">Bu konuşma bulunamadı.</string>
+
+    <!-- Profil settings pages (Android 4, account settings): the web account.password / email / data, notifications.prefs, account.interests -->
+    <string name="profile_row_security_text">Şifrenizi ve e-posta adresinizi değiştirin</string>
+    <string name="profile_row_notifications_text">Hangi e-postaları alacağınızı seçin</string>
+    <string name="profile_row_interests">İlgi alanları</string>
+    <string name="profile_row_interests_text">Takip ettiğiniz branşlar</string>
+    <string name="profile_row_data_text">Hesabınızın bilgileri tek bir dosyada</string>
+    <string name="security_password_title">Şifre</string>
+    <string name="security_current_password">Mevcut şifre</string>
+    <string name="security_current_required">Mevcut şifrenizi yazın.</string>
+    <string name="security_new_password">Yeni şifre</string>
+    <string name="security_password_rule">10–128 karakter; en az bir harf ve bir rakam içermeli.</string>
+    <string name="security_password_submit">Şifreyi değiştir</string>
+    <string name="security_sessions_note">Şifre değişince tüm cihazlardaki oturumlar kapanır.</string>
+    <string name="security_password_none">Hesabınızı Google veya Apple ile açtığınız için bir şifreniz yok ve bu hesaba şifre eklenemiyor.</string>
+    <string name="password_changed">Şifreniz değiştirildi. Tüm oturumlar kapatıldı; lütfen yeni şifrenizle tekrar giriş yapın.</string>
+    <string name="security_email_title">E-posta adresini değiştir</string>
+    <string name="security_email_current">Şu anki adresiniz: %1$s</string>
+    <string name="security_new_email">Yeni e-posta adresi</string>
+    <string name="security_send_code">Kod gönder</string>
+    <string name="security_password_dialog_title">Şifrenizi yazın</string>
+    <string name="security_password_dialog_text">E-posta adresini değiştirmek için mevcut şifrenizi yazın. Yeni adresinize 6 haneli bir kod göndereceğiz.</string>
+    <string name="security_code_dialog_title">Kodu yazın</string>
+    <string name="security_code_dialog_text">Güvenliğiniz için şu anki adresinize 6 haneli bir kod gönderdik. Kodu yazın; ardından yeni adresinize de bir kod göndereceğiz.</string>
+    <string name="security_old_code_sent">Kod şu anki e-posta adresinize gönderildi.</string>
+    <string name="security_new_code_sent">Adres kullanılabiliyorsa yeni adresinize bir kod gönderdik. Kod gelmezse adresi kontrol edip tekrar deneyin.</string>
+    <string name="security_confirm_intro">%1$s adresine gelen 6 haneli kodu yazın.</string>
+    <string name="security_new_code">Yeni adresinize gelen kod</string>
+    <string name="security_code_required">6 haneli kodu yazın.</string>
+    <string name="security_confirm_email">E-postayı değiştir</string>
+    <string name="security_resend">Kodu tekrar gönder</string>
+    <plurals name="security_resend_in">
+        <item quantity="one">Tekrar göndermek için %1$d sn bekleyin</item>
+        <item quantity="other">Tekrar göndermek için %1$d sn bekleyin</item>
+    </plurals>
+    <string name="security_restart">Baştan başla</string>
+    <string name="security_email_done">E-posta adresiniz değiştirildi ve doğrulandı. Eski adresinize bir bilgilendirme gönderdik; diğer cihazlardaki oturumlar kapatıldı.</string>
+    <string name="prefs_email_title">E-posta ile haber ver</string>
+    <string name="prefs_user_application_status">Başvuru durum değişiklikleri</string>
+    <string name="prefs_user_tryout_invite">Seçmeler</string>
+    <string name="prefs_manager_new_application">Yeni başvuru</string>
+    <string name="prefs_manager_application_status">Başvuru durum güncellemeleri</string>
+    <string name="prefs_new_message">Yeni mesaj</string>
+    <string name="prefs_user_dues_reminder">Aidat hatırlatmaları</string>
+    <string name="prefs_saved">Bildirim ayarlarınız kaydedildi.</string>
+    <string name="prefs_load_error">Bildirim ayarlarınız yüklenemedi.</string>
+    <string name="prefs_note_in_app">Uygulama içi bildirimler her zaman gelir.</string>
+    <string name="prefs_note_security">Güvenlik e-postaları (doğrulama kodu, şifre sıfırlama) her zaman gönderilir.</string>
+    <string name="interests_filter_label">Branş ara</string>
+    <plurals name="interests_count">
+        <item quantity="one">%1$d / %2$d seçildi</item>
+        <item quantity="other">%1$d / %2$d seçildi</item>
+    </plurals>
+    <plurals name="interests_limit">
+        <item quantity="one">En fazla %1$d branş seçebilirsiniz. Yenisini seçmek için önce birini kaldırın.</item>
+        <item quantity="other">En fazla %1$d branş seçebilirsiniz. Yenisini seçmek için önce birini kaldırın.</item>
+    </plurals>
+    <string name="interests_no_match">Aramanıza uyan branş yok.</string>
+    <string name="interests_empty">Şu an seçilebilecek branş yok.</string>
+    <string name="interests_none">Henüz ilgi alanı seçmediniz.</string>
+    <string name="interests_add">İlgi alanları ekle</string>
+    <string name="interests_more">+ Daha fazla</string>
+    <string name="interests_done">Bitti</string>
+    <string name="interests_saved">İlgi alanlarınız kaydedildi.</string>
+    <string name="interests_load_error">İlgi alanlarınız yüklenemedi.</string>
+    <string name="data_download_title">Verilerim</string>
+    <string name="data_download_text">Kursbul’un hesabınız hakkında tuttuğu bilgileri tek bir JSON dosyası olarak indirebilirsiniz. Dosyada şifre, oturum anahtarı ve doğrulama kodu bulunmaz. Günde en fazla 5 kez indirebilirsiniz.</string>
+    <string name="data_download">Verilerimi indir</string>
+    <string name="data_downloading">Hazırlanıyor…</string>
+    <string name="data_downloaded">Verileriniz indirildi.</string>
+    <string name="data_write_failed">Dosya kaydedilemedi. Başka bir yer seçip tekrar deneyin.</string>
+    <string name="error_unknown_branch">Seçtiğiniz branş bulunamadı. Sayfayı yenileyip tekrar seçin.</string>
+    <string name="error_interests_users_only">İlgi alanları yalnızca kullanıcı hesapları içindir.</string>
 </resources>

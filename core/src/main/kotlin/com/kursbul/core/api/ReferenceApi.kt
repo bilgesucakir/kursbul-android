@@ -25,11 +25,11 @@ public data class Branch(
     val id: Int,
     val categoryId: Int = 0,
     val type: CourseType = CourseType.UNKNOWN,
-    val nameTr: String = "",
-    val nameEn: String = "",
+    override val nameTr: String = "",
+    override val nameEn: String = "",
     val featured: Boolean = false,
     val subBranches: List<SubBranch> = emptyList(),
-)
+) : com.kursbul.core.account.Named
 
 /** The public reference lists (API doc 14): cities, districts and branches. A fake replaces it in tests. */
 public interface ReferenceCatalog {

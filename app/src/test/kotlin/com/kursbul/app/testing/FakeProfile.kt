@@ -4,6 +4,10 @@ import com.kursbul.app.feature.profile.ProfileBackend
 import com.kursbul.core.api.ReportTarget
 import com.kursbul.core.api.UserActions
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.BranchInterest
+import com.kursbul.core.model.ChangePasswordRequest
+import com.kursbul.core.model.EmailChangeRequest
+import com.kursbul.core.model.NotificationPreference
 import com.kursbul.core.model.DeleteAccountRequest
 import com.kursbul.core.model.Page
 import com.kursbul.core.model.SavedCourse
@@ -52,6 +56,65 @@ class FakeProfileBackend : ProfileBackend {
         calls += "delete"
         lastDelete = request
         onDelete(request)
+    }
+
+    var lastPassword: ChangePasswordRequest? = null
+    var lastEmailChange: EmailChangeRequest? = null
+    var onChangePassword: suspend (ChangePasswordRequest) -> Unit = {}
+    var onSendEmailCode: suspend () -> Unit = {}
+    var onRequestEmail: suspend (EmailChangeRequest) -> Unit = {}
+    var onConfirmEmail: suspend (String) -> Unit = {}
+    var onPrefs: suspend () -> List<NotificationPreference> = { emptyList() }
+    var onSavePrefs: suspend (List<NotificationPreference>) -> List<NotificationPreference> = { it }
+    var onInterests: suspend () -> List<BranchInterest> = { emptyList() }
+    var onSetInterests: suspend (List<Int>) -> List<BranchInterest> = { ids -> ids.map { BranchInterest(id = it, nameTr = "B$it", nameEn = "B$it") } }
+    var onExport: suspend () -> String = { "{}" }
+
+    override suspend fun changePassword(accountId: String, request: ChangePasswordRequest) {
+        calls += "changePassword"
+        lastPassword = request
+        onChangePassword(request)
+    }
+
+    override suspend fun sendEmailChangeCode(accountId: String) {
+        calls += "sendEmailCode"
+        onSendEmailCode()
+    }
+
+    override suspend fun requestEmailChange(accountId: String, request: EmailChangeRequest) {
+        calls += "requestEmail"
+        lastEmailChange = request
+        onRequestEmail(request)
+    }
+
+    override suspend fun confirmEmailChange(accountId: String, code: String) {
+        calls += "confirmEmail"
+        onConfirmEmail(code)
+    }
+
+    override suspend fun notificationPreferences(accountId: String): List<NotificationPreference> {
+        calls += "prefs"
+        return onPrefs()
+    }
+
+    override suspend fun saveNotificationPreferences(accountId: String, preferences: List<NotificationPreference>): List<NotificationPreference> {
+        calls += "savePrefs"
+        return onSavePrefs(preferences)
+    }
+
+    override suspend fun branchInterests(accountId: String): List<BranchInterest> {
+        calls += "interests"
+        return onInterests()
+    }
+
+    override suspend fun setBranchInterests(accountId: String, branchIds: List<Int>): List<BranchInterest> {
+        calls += "setInterests ${branchIds.sorted()}"
+        return onSetInterests(branchIds)
+    }
+
+    override suspend fun exportData(accountId: String): String {
+        calls += "export"
+        return onExport()
     }
 }
 

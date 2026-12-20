@@ -92,6 +92,7 @@ Font: Figtree variable font (`res/font/figtree.ttf`, already bundled), weights 4
 | `TypePills`, `TypeDot` | five type pills on the band, sideways scroll; chosen = type colour with dark text | `TypePills.vue` |
 | `CourseRow` (feature/search) | type-colour logo square with initials, branch pill, name, kurum, facts, price, heart | `CourseRowD3.vue` |
 | `PrimaryButton`, `SecondaryButton`, `DangerButton`, `QuietButton` | blue pill, soft blue pill, coral pill with dark text, plain link | `.btn` |
+| `DialogButtons` | a confirmation dialog's buttons: the action full width, Vazgeç as a full-width `SecondaryButton` under it | `ConfirmDialog` actions |
 | `KursbulTextField`, `DropdownField` | rounded (24 dp) field in `field` colour, no border; blue ring only when focused | `.field` |
 | `SectionCard`, `D3Card`, `SurfaceBox` | 16 dp white card; the section heading has a coloured bar (type colour on a course page via `LocalSectionAccent`) | card heading |
 | `SegmentedSwitch` (`ChoiceTiles` uses it) | one rounded track in `field`, chosen segment blue | Görünüm switch |
@@ -108,3 +109,11 @@ No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#
 - Search pin (as the web `PinMap.vue`): a teardrop (viewBox 28 x 38, drawn 48 x 65 dp, tip on the point), `primary` fill, `bg` ring 1.5, the count in `onPrimary` bold (13 / 11 from 10 / 9 from 100) or a white dot for one course. All pins are blue, no type colour. Wide-view bubble: `primary` disc, `bg` ring 2 dp, white bold count, 48 / 60 / 72 dp (under 10 / 10-99 / 100+). Drawn by `MapMarkers` as style images in one SymbolLayer.
 - Venue marker (course Yer, kurum Konumlar): MapLibre's own default marker as on the web, a light-blue teardrop (`MapDefaultMarkerColor`, `#3FB1CE`, in the theme file) with a white dot; no halo, no type colour.
 - Status chip and pin card: `surface`, pill / card shapes; card text `ink` / `muted`; map background while loading `sunk`.
+
+## Chat (Mesajlar)
+
+- Conversation head: a short band (`Band(bottom = s4, stripe = false)`, no five-colour stripe so the thread reads calmer; owner 2026-12-20) with back, kurum logo, name and course, each with a chevron when it opens a page; actions are icon-only at the right; Engelle is the circled X in `danger` (coral) so it reads as a warning (owner 2026-12-20).
+- Message bubbles: own = `primary` with `onPrimary`, 16 dp corners and a 4 dp corner at the bottom right; the kurum's = `surface` with a 4 dp bar in the kurum's accent (one of the five type colours chosen by a stable hash of the kurum id) and a 4 dp corner at the bottom left. Thread background = `field`. Date pills = music yellow at 22 % over the surface.
+- Application steps are quiet centred lines (info icon, muted).
+- Composer: pill field in `field` colour and a round icon-only send button (48 dp) in `typeSports` green with an `onType` icon (owner 2026-12-20).
+- Şikayet et: the flag sits at the bottom left of the kurum's message, the time at the bottom right (owner 2026-12-20).

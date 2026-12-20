@@ -120,11 +120,13 @@ fun Modifier.courtLines(color: Color, alpha: Float = 0.08f): Modifier = drawBehi
 /**
  * The navy head band of a page (web `.d3-band`): the court lines at 8 %, the content, the five-colour stripe at the bottom. It reaches under the
  * status bar and pads itself for it. [bottom] is the room under the content; the card below usually rises over it with [pullUp].
+ * [stripe] = false leaves the stripe out (the conversation head, where it only adds noise above the messages).
  */
 @Composable
 fun Band(
     modifier: Modifier = Modifier,
     bottom: Dp = KursbulSpacing.overlap + KursbulSpacing.s2,
+    stripe: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KursbulTheme.colors
@@ -137,7 +139,7 @@ fun Band(
             verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
             content = content,
         )
-        TypeStripe(Modifier.align(Alignment.BottomCenter))
+        if (stripe) TypeStripe(Modifier.align(Alignment.BottomCenter))
     }
 }
 
@@ -361,4 +363,21 @@ fun DangerButton(
 @Composable
 fun StatusBarScrim(modifier: Modifier = Modifier) {
     Box(modifier = modifier.fillMaxWidth().windowInsetsTopHeight(WindowInsets.statusBars).background(KursbulTheme.colors.band))
+}
+
+/**
+ * The buttons of a confirmation dialog (owner 2026-12-20): the action full width, and "Vazgeç" as a full-width soft button right under
+ * it, so the two line up. Pass it as `confirmButton` and leave `dismissButton` out. [confirm] gets the full-width modifier.
+ */
+@Composable
+fun DialogButtons(
+    cancelText: String,
+    onCancel: () -> Unit,
+    cancelEnabled: Boolean = true,
+    confirm: @Composable (Modifier) -> Unit,
+) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        confirm(Modifier.fillMaxWidth())
+        SecondaryButton(text = cancelText, onClick = onCancel, enabled = cancelEnabled, modifier = Modifier.fillMaxWidth())
+    }
 }

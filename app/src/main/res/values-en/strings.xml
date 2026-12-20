@@ -529,8 +529,6 @@
     <string name="theme_light">Light</string>
     <string name="language_tr">Türkçe</string>
     <string name="language_en">English</string>
-    <string name="coming_title">Coming soon</string>
-    <string name="coming_message">Messaging comes in the next step, together with the Messages page.</string>
     <string name="location_use">Use my location</string>
     <string name="location_using">Your approximate location is used.</string>
     <string name="location_remove">Remove location</string>
@@ -786,6 +784,7 @@
     <string name="appdetail_not_found_text">This application was not found or does not belong to this account.</string>
     <string name="appdetail_load_error">The application could not be loaded.</string>
     <string name="appdetail_view_course">View the course</string>
+    <string name="appdetail_view_provider">View the provider</string>
     <string name="appdetail_details">Application details</string>
     <string name="appdetail_name">Name</string>
     <string name="appdetail_birth_date">Birth date</string>
@@ -892,4 +891,72 @@
     <string name="transit_ferry">Ferry</string>
     <string name="transit_train">Train</string>
     <string name="transit_other">Other</string>
+
+    <!-- Messages (API doc 21) -->
+    <plurals name="msg_unread_lead">
+        <item quantity="one">You have %d unread message</item>
+        <item quantity="other">You have %d unread messages</item>
+    </plurals>
+    <plurals name="msg_unread_cd">
+        <item quantity="one">%d unread message</item>
+        <item quantity="other">%d unread messages</item>
+    </plurals>
+    <string name="msg_load_error">Your conversations could not be loaded.</string>
+    <string name="msg_empty_title">You have no messages yet.</string>
+    <string name="msg_empty_text">You can write from the page of a course or a provider.</string>
+    <string name="msg_empty_action">Find courses</string>
+    <string name="msg_more">Show more</string>
+    <string name="msg_loading">Loading…</string>
+    <string name="msg_you">You: %s</string>
+    <string name="msg_today">Today</string>
+    <string name="msg_yesterday">Yesterday</string>
+    <string name="msg_thread_not_found">This conversation was not found.</string>
+    <string name="msg_thread_error">The conversation could not be loaded.</string>
+    <string name="msg_no_messages">There are no messages in this conversation yet.</string>
+    <string name="msg_older">Older messages</string>
+    <string name="msg_blocked_by_me">You blocked this conversation.</string>
+    <string name="msg_cannot_send">Messages cannot be sent in this conversation right now.</string>
+    <string name="msg_block">Block</string>
+    <string name="msg_unblock">Unblock</string>
+    <string name="msg_block_title">Block this conversation</string>
+    <string name="msg_block_text">If you block it, the other side cannot write to you. You can unblock at any time.</string>
+    <string name="msg_report_cd">Report this message</string>
+    <string name="msg_open_course_cd">Open course: %s</string>
+    <string name="msg_open_provider_cd">Open provider: %s</string>
+    <string name="msg_composer_label">Your message</string>
+    <string name="msg_composer_hint">Write your message</string>
+    <string name="msg_send">Send</string>
+    <string name="msg_required">Write a message.</string>
+    <plurals name="msg_too_long">
+        <item quantity="one">You can write at most %d character.</item>
+        <item quantity="other">You can write at most %d characters.</item>
+    </plurals>
+    <string name="msg_step_SUBMITTED">Your application was sent</string>
+    <string name="msg_step_IN_REVIEW">Your application is being reviewed</string>
+    <string name="msg_step_TRYOUT_PENDING">You were invited to a tryout</string>
+    <string name="msg_step_ACCEPTED">Your application was accepted</string>
+    <string name="msg_step_REJECTED">Your application was not accepted</string>
+    <string name="msg_step_WITHDRAWN">You withdrew your application</string>
+    <string name="msg_step_LEFT">You left the course</string>
+    <string name="msg_step_REMOVED">You were removed from the course</string>
+    <string name="msg_step_COURSE_DELETED">The course was removed</string>
+    <string name="msg_new_title">New message</string>
+    <string name="msg_new_to">To</string>
+    <string name="msg_new_course">Course</string>
+    <string name="msg_new_missing">To write a message, start from the page of a course or a provider.</string>
+    <string name="blocked_empty">You have not blocked any provider.</string>
+    <string name="blocked_load_error">Blocked providers could not be loaded.</string>
+    <string name="blocked_since">Blocked on: %s</string>
+    <string name="blocked_unblock_cd">Unblock: %s</string>
+    <string name="blocked_unblocked">%s was unblocked.</string>
+    <string name="blocked_confirm_text">You can write to %s again. If the other side blocked too, the block stays.</string>
+    <string name="profile_row_blocked_text">Providers you blocked</string>
+    <string name="report_title_message">Report message</string>
+    <string name="error_chat_provider_not_found">You cannot send a message to this provider.</string>
+    <string name="error_chat_course_not_found">You cannot send a message about this course.</string>
+    <string name="error_chat_own_provider">You cannot send a message to a provider you manage.</string>
+    <string name="error_chat_blocked">Messages cannot be sent in this conversation right now.</string>
+    <string name="error_chat_start_limit">You started too many new conversations today. Try again tomorrow.</string>
+    <string name="error_chat_exists">The conversation could not be opened right now. Please try again.</string>
+    <string name="error_chat_not_found">This conversation was not found.</string>
 </resources>

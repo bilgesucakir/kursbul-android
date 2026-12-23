@@ -220,6 +220,15 @@ Every list the web pages is paged on Android too, with the same control, and eve
 - **Kurum Bildirimler tab:** the user Bildirimler page reused (`NotificationsPage(userSide = false)`, no back chip); Profil on the kurum side has no bell (owner).
 - **Tests:** PanelLogicTest (core: gating, overview lines), TabsTest (menu order, Başlangıç vs Profesyonel pages).
 
+## Android 5b: Kurum paneli Kurslar (2026-12-23)
+
+- **List** (`PanelCoursesScreen`, as web CoursesView, docs/tabs/panel-courses.md section 1): "Kurs ekle", the Başlangıç "3/10 kurs" (published courses against `PlanAccess.limit(m, "MAX_COURSES")`, as web `planLimit`), the status chips Tümü / Yayında / Taslak / Arşivde with counts (`GET /providers/{id}/courses/counts`), newest update first (the web has no sort control), 10 a page with numbered pages, pull to refresh and a quiet reload on resume. A failed counts call keeps the list.
+- **Row:** name, status pill (Yayında green, Taslak and Arşivde grey, as web StatusText), "Kursbul tarafından durduruldu" (red) with the Kursbul note, taking applications open or closed (published only), "N yeni başvuru", "N katılım isteği", "Güncellendi: 2 gün önce".
+- **Course page** (`PanelCourseScreen`, as web CourseShellView): status pill, type › branch · format, the one main action (Yayınla for a draft; Başvuruya kapat in red or Başvuruya aç for a published course), the ⋯ menu (Kopyala opens the copy; Taslağa al; Arşivle and Sil ask first), the API error codes in words (PROVIDER_INCOMPLETE, COURSE_ON_ADMIN_HOLD, STALE_VERSION, PLAN_LIMIT_REACHED with the Başlangıç number, …), the hold banner, and a note on archived courses.
+- **Tabs:** Bilgiler, Program ve ücret, Başvurular, Üyeler, Yoklama, Aidat, Kurs alanı; Başlangıç leaves out Üyeler, Yoklama and Aidat (`CourseTab.shownFor`). Bilgiler and Program ve ücret show the saved values in the web form's sections; the other tabs say they are coming.
+- **Not yet:** the create/edit form (about 50 fields, `version` conflicts) is the next slice; "Kurs ekle" and "Düzenle" say so for now. Başvurular and Mesajlar are 5c; Üyeler, Yoklama, Aidat, Malzeme are 6.
+- **Tests:** PanelLogicTest (plan limits, counts), TabsTest (Başlangıç course tabs).
+
 ## Push in front, logos square (2026-12-23)
 
 - **A push while the app is open** shows no system notification; the bell number is read again at once (`AppContainer.pushInFront`). In the background Android still shows it (owner).

@@ -49,6 +49,14 @@ public data class PanelCourse(
     val acceptingApplications: Boolean = false,
     val newApplicationCount: Int = 0,
     val pendingJoinCount: Int = 0,
+    val version: Int = 0,
+    val lessonFormat: String = "",
+    val branch: NamedRef? = null,
+    val customBranchName: String? = null,
+    /** Kursbul stopped this course; [adminHoldNote] is the admin short reason. */
+    val onAdminHold: Boolean = false,
+    val adminHoldNote: String? = null,
+    @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
 )
 
 /** The fields of a kurum location the panel uses (web `ProviderLocation`). */

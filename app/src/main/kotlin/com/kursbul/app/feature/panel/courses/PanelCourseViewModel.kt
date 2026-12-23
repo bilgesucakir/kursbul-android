@@ -1,0 +1,130 @@
+package com.kursbul.app.feature.panel.courses
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kursbul.app.R
+import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.Providers
+import com.kursbul.core.model.ProviderCourse
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+/** The actions of the course header and its menu (web CourseShellView). */
+enum class CourseAction { PUBLISH, OPEN_APPS, CLOSE_APPS, UNPUBLISH, ARCHIVE, DUPLICATE, DELETE }
+
+/** A line under the header after an action: done (green) or refused (red), in words. */
+data class CourseNotice(@StringRes val text: Int, val ok: Boolean, val arg: Int? = null)
+
+data class CourseState(
+    val course: ProviderCourse? = null,
+    val loading: Boolean = true,
+    val notFound: Boolean = false,
+    val failed: Boolean = false,
+    val busy: Boolean = false,
+    val notice: CourseNotice? = null,
+    /** Set after Kopyala (open the copy) or Sil (leave the page). */
+    val openCopy: String? = null,
+    val deleted: Boolean = false,
+)
+
+class PanelCourseViewModel(
+    private val providerId: String,
+    private val courseId: String,
+    private val providers: Providers,
+    /** Başlangıç course limit for the PLAN_LIMIT_REACHED text, null when the plan has none. */
+    private val courseLimit: Int?,
+) : ViewModel() {
+    private val _state = MutableStateFlow(CourseState())
+    val state: StateFlow<CourseState> = _state.asStateFlow()
+
+    init {
+        load()
+    }
+
+    fun retry() = load()
+
+    private fun load() {
+        _state.update { it.copy(loading = it.course == null, failed = false) }
+        viewModelScope.launch {
+            try {
+                val c = providers.course(providerId, courseId)
+                _state.update { it.copy(course = c, loading = false, notFound = false) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _state.update { it.copy(loading = false, notFound = e.status == 404 || e.code == "COURSE_NOT_FOUND", failed = e.status != 404) }
+            } catch (_: Exception) {
+                _state.update { it.copy(loading = false, failed = true) }
+            }
+        }
+    }
+
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    fun run(action: CourseAction) {
+        val course = _state.value.course ?: return
+        if (_state.value.busy) return
+        _state.update { it.copy(busy = true, notice = null) }
+        viewModelScope.launch {
+            try {
+                when (action) {
+                    CourseAction.PUBLISH -> providers.publish(providerId, courseId)
+                    CourseAction.UNPUBLISH -> providers.unpublish(providerId, courseId)
+                    CourseAction.ARCHIVE -> providers.archive(providerId, courseId)
+                    CourseAction.OPEN_APPS -> providers.setAccepting(providerId, courseId, true, course.version)
+                    CourseAction.CLOSE_APPS -> providers.setAccepting(providerId, courseId, false, course.version)
+                    CourseAction.DUPLICATE -> {
+                        val copy = providers.duplicate(providerId, courseId)
+                        _state.update { it.copy(busy = false, openCopy = copy.id) }
+                        return@launch
+                    }
+                    CourseAction.DELETE -> {
+                        providers.deleteCourse(providerId, courseId)
+                        _state.update { it.copy(busy = false, deleted = true) }
+                        return@launch
+                    }
+                }
+                val fresh = providers.course(providerId, courseId)
+                _state.update { it.copy(course = fresh, busy = false, notice = CourseNotice(done(action), ok = true)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = false, notice = refused(e)) }
+            }
+        }
+    }
+
+    private fun done(action: CourseAction): Int = when (action) {
+        CourseAction.PUBLISH -> R.string.pc_published
+        CourseAction.UNPUBLISH -> R.string.pc_unpublished
+        CourseAction.ARCHIVE -> R.string.pc_archived
+        CourseAction.OPEN_APPS -> R.string.pc_apps_opened
+        CourseAction.CLOSE_APPS -> R.string.pc_apps_closed_done
+        CourseAction.DUPLICATE -> R.string.pc_duplicated
+        CourseAction.DELETE -> R.string.pc_deleted
+    }
+
+    private fun refused(e: Exception): CourseNotice {
+        val code = (e as? ApiError)?.code
+        return when (code) {
+            "PROVIDER_INCOMPLETE" -> CourseNotice(R.string.pc_err_provider_incomplete, ok = false)
+            "COURSE_ON_ADMIN_HOLD" -> CourseNotice(R.string.pc_err_hold, ok = false)
+            "INVALID_COURSE_STATE" -> CourseNotice(R.string.pc_err_state, ok = false)
+            "COURSE_ARCHIVED" -> CourseNotice(R.string.pc_archived_note, ok = false)
+            "COURSE_HAS_APPLICATIONS" -> CourseNotice(R.string.pc_err_has_apps, ok = false)
+            "MEMBERSHIP_REQUIRED" -> CourseNotice(R.string.pc_err_membership, ok = false)
+            "STALE_VERSION" -> CourseNotice(R.string.pc_err_stale, ok = false)
+            "PLAN_LIMIT_REACHED" ->
+                if (courseLimit != null) CourseNotice(R.string.pc_err_plan_starter, ok = false, arg = courseLimit) else CourseNotice(R.string.pc_err_plan, ok = false)
+            else -> CourseNotice(R.string.pc_err_generic, ok = false)
+        }
+    }
+
+    /** The screen opened the copy or left after a delete. */
+    fun handled() = _state.update { it.copy(openCopy = null, deleted = false) }
+}

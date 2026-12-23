@@ -16,6 +16,26 @@ class PanelLogicTest {
     private val now = Instant.parse("2026-12-23T12:00:00Z")
 
     @Test
+    fun planLimitsFollowTheWeb() {
+        // Başlangıç and no membership: the Başlangıç numbers, also while the rules are off
+        assertEquals(10, PlanAccess.limit(Membership(state = "ACTIVE", planCode = "STARTER", enforce = false), "MAX_COURSES"))
+        assertEquals(2, PlanAccess.limit(Membership(state = "NONE", planCode = null, enforce = false), "MAX_LOCATIONS"))
+        // Profesyonel: nothing to show until the rules are enforced, then the API number
+        assertEquals(null, PlanAccess.limit(Membership(state = "ACTIVE", planCode = "PRO", enforce = false), "MAX_COURSES"))
+        val pro = Membership(state = "ACTIVE", planCode = "PRO", enforce = true, entitlements = listOf(Entitlement("MAX_COURSES", true, 100, 3)))
+        assertEquals(100, PlanAccess.limit(pro, "MAX_COURSES"))
+        assertEquals(null, PlanAccess.limit(null, "MAX_COURSES"))
+    }
+
+    @Test
+    fun courseCountsReadEachStatus() {
+        val counts = com.kursbul.core.model.CourseCounts(total = 5, byStatus = mapOf("PUBLISHED" to 3, "DRAFT" to 1, "ARCHIVED" to 1))
+        assertEquals(5, counts.of(null))
+        assertEquals(3, counts.of(com.kursbul.core.model.CourseStatus.PUBLISHED))
+        assertEquals(0, com.kursbul.core.model.CourseCounts().of(com.kursbul.core.model.CourseStatus.DRAFT))
+    }
+
+    @Test
     fun starterHidesTheProPagesAndTeamEvenBeforeLaunch() {
         val starter = Membership(state = "ACTIVE", planCode = "STARTER", enforce = false)
         assertTrue(PlanAccess.hides(starter, PanelFeature.STUDENT_MANAGEMENT))

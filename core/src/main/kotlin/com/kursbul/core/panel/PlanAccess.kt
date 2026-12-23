@@ -40,6 +40,23 @@ public object PlanAccess {
         return m.entitlements.none { it.key == feature.key && it.enabled }
     }
 
+    /**
+     * The number a limit allows ("MAX_COURSES", "MAX_LOCATIONS"), or null when there is none to show (web `planLimit`): Başlangıç and no
+     * membership use the Başlangıç numbers, also before launch; other plans use the API number once the rules are enforced.
+     */
+    public fun limit(m: Membership?, key: String): Int? {
+        if (m == null) return null
+        if (isStarter(m) || m.state == "NONE") {
+            return when (key) {
+                "MAX_COURSES" -> STARTER_MAX_COURSES
+                "MAX_LOCATIONS" -> STARTER_MAX_LOCATIONS
+                else -> null
+            }
+        }
+        if (!m.enforce) return null
+        return m.entitlements.firstOrNull { it.key == key }?.limit
+    }
+
     /** Ekip: Başlangıç has one manager only, so the page is left out (web `teamHidden`). */
     public fun hidesTeam(m: Membership?): Boolean = isStarter(m)
 }

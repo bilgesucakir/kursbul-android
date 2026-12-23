@@ -206,6 +206,11 @@ public suspend fun ApiClient.postEmpty(path: List<String>) {
     send(ApiRequest("POST", path))
 }
 
+/** A PUT answered with 204 (no body). */
+public suspend inline fun <reified B> ApiClient.putNoContent(path: List<String>, body: B) {
+    send(ApiRequest("PUT", path, body = encode(serializer<B>(), body)))
+}
+
 public suspend inline fun <reified B, reified T> ApiClient.put(path: List<String>, body: B): T =
     request(ApiRequest("PUT", path, body = encode(serializer<B>(), body)), serializer<T>())
 

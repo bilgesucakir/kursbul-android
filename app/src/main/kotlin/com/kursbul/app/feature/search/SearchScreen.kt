@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import com.kursbul.app.ui.components.Refreshable
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.CourseTypesInOrder
 import com.kursbul.app.ui.components.BandChip
@@ -115,14 +116,12 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
 
     // The band of Ara; in the map view it is shorter (no finder button, no count) so the map has room.
     val band: @Composable (Boolean) -> Unit = { inMap ->
-        Band(bottom = if (inMap) KursbulSpacing.s4 else KursbulSpacing.overlap + KursbulSpacing.s2) {
+        Band(bottom = if (inMap) KursbulSpacing.s4 else KursbulSpacing.overlap + KursbulSpacing.s2, stripe = !inMap) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 BandTitle(text = stringResource(R.string.search_title), modifier = Modifier.weight(1f))
                 if (guest != null) BandChip(text = stringResource(R.string.action_close), onClick = guest.onClose)
                 if (guest == null && onOpenNotifications != null) {
-                    IconButton(onClick = onOpenNotifications) {
-                        Icon(painterResource(R.drawable.ic_tab_bell), contentDescription = stringResource(R.string.notifications_open), tint = colors.onBand)
-                    }
+                    com.kursbul.app.ui.components.NotificationBell(onOpenNotifications)
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
@@ -190,6 +189,8 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
             )
         }
     } else {
+    // Pull to refresh (owner 2026-12-23): back to the default search, every filter and the text gone
+    Refreshable(refreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize()) {
     LazyColumn(
         state = listState,
         modifier = Modifier
@@ -247,6 +248,7 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
                 }
             }
         }
+    }
     }
     }
 

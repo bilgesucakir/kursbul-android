@@ -115,7 +115,7 @@ class AccountApiTest {
         val request = server.takeRequest()
         assertEquals("/api/v1/accounts/a1/saved-courses", request.url.encodedPath)
         assertEquals("1", request.url.queryParameter("page"))
-        assertEquals("20", request.url.queryParameter("size"))
+        assertEquals("10", request.url.queryParameter("size"))
         assertEquals("c1", page.items.single().card.id)
         assertEquals("2026-12-05T09:00:00Z", page.items.single().savedAt.toString())
         assertEquals(21L, page.totalElements)

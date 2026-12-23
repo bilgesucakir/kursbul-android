@@ -50,7 +50,7 @@ fun BlockedProvidersScreen(accountId: String, onBack: () -> Unit) {
     val vm = appViewModel(key = "blocked-$accountId") { c, _ -> BlockedProvidersViewModel(accountId, c.chat) }
     val state by vm.state.collectAsStateWithLifecycle()
     val locale = currentLocale()
-    PageFrame(header = { BackTitleRow(stringResource(R.string.profile_row_blocked), onBack) }) {
+    PageFrame(header = { BackTitleRow(stringResource(R.string.profile_row_blocked), onBack) }, refreshing = state.refreshing, onRefresh = vm::refresh) {
         state.unblockedName?.let { MessageBox(MessageKind.SUCCESS, stringResource(R.string.blocked_unblocked, it)) }
         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
         SectionCard(title = stringResource(R.string.profile_row_blocked)) {

@@ -20,6 +20,13 @@ class InitialsTest {
     }
 
     @Test
+    fun aSeparatorIsNotAWord() {
+        // the demo kurum names: "Demo · ..." showed "D·"
+        assertEquals("DÇ", initialsOf("Demo · Çankaya Sanat ve Müzik Atölyesi", tr))
+        assertEquals("KV", initialsOf("- Kadıköy & Voleybol", tr))
+    }
+
+    @Test
     fun anEmptyNameGivesNothing() {
         assertEquals("", initialsOf("   ", tr))
     }

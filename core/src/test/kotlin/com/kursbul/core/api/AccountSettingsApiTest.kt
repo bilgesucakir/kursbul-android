@@ -1,5 +1,6 @@
 package com.kursbul.core.api
 
+import com.kursbul.core.model.AppPermissionStatus
 import com.kursbul.core.model.ChangePasswordRequest
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.EmailChangeRequest
@@ -34,6 +35,16 @@ class AccountSettingsApiTest {
     private fun ok(body: String) = MockResponse.Builder().code(200).body(body).addHeader("Content-Type", "application/json").build()
 
     private fun empty(code: Int) = MockResponse.Builder().code(code).build()
+
+    @Test
+    fun theLocationAnswerIsPutOnTheAndroidLocationPathWithOnlyTheStatus() = runBlocking<Unit> {
+        server.enqueue(empty(204))
+        account.reportLocationPermission("a1", AppPermissionStatus.DENIED)
+        val sent = server.takeRequest()
+        assertEquals("PUT", sent.method)
+        assertEquals("/api/v1/accounts/a1/app-permissions/android/location", sent.url.encodedPath)
+        assertEquals("""{"status":"DENIED"}""", sent.body!!.utf8())
+    }
 
     @Test
     fun changePasswordPutsBothPasswords() = runBlocking<Unit> {

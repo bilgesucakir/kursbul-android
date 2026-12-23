@@ -22,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.kursbul.app.ui.components.Refreshable
 import com.kursbul.app.ui.components.CourseTypesInOrder
 import com.kursbul.app.ui.components.typeColor
 import androidx.compose.runtime.remember
@@ -45,6 +46,11 @@ import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
+/** Pull to refresh of a loaded page, handed from [LoadedPage] to the page's [PageColumn]. */
+data class PageRefresh(val refreshing: Boolean, val onRefresh: () -> Unit)
+
+val LocalPageRefresh = androidx.compose.runtime.compositionLocalOf<PageRefresh?> { null }
+
 /**
  * The frame of the public course and kurum pages: what the page loaded (a spinner, an error with a retry, a calm "not found", or the content).
  * The content draws its own band with the back chip; for the other states the frame draws a band with just the back chip. A guest page fills
@@ -59,6 +65,8 @@ fun <T> LoadedPage(
     notFoundTitle: Int,
     notFoundText: Int,
     failedTitle: Int,
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     content: @Composable (T) -> Unit,
 ) {
     Column(
@@ -68,7 +76,8 @@ fun <T> LoadedPage(
             .then(if (fullScreen) Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)) else Modifier),
     ) {
         if (state is LoadState.Ready) {
-            content(state.value)
+            // The page's PageColumn picks the pull-to-refresh up from here
+            CompositionLocalProvider(LocalPageRefresh provides onRefresh?.let { PageRefresh(refreshing, it) }) { content(state.value) }
         } else {
             Column(modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                 Band { BackChip(onBack) }
@@ -131,9 +140,12 @@ val LocalSectionCounter = compositionLocalOf<SectionCounter?> { null }
 fun PageColumn(
     band: @Composable ColumnScope.() -> Unit,
     scrollState: ScrollState = rememberScrollState(),
+    refreshing: Boolean = LocalPageRefresh.current?.refreshing ?: false,
+    onRefresh: (() -> Unit)? = LocalPageRefresh.current?.onRefresh,
     content: @Composable () -> Unit,
 ) {
     val counter = remember { SectionCounter() }
+    Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
         Band(content = band)
         Column(
@@ -145,6 +157,7 @@ fun PageColumn(
         ) {
             CompositionLocalProvider(LocalSectionCounter provides counter) { content() }
         }
+    }
     }
 }
 
@@ -209,8 +222,9 @@ fun formatPhone(phone: String): String {
 fun PairRow(start: String, end: String) {
     val colors = KursbulTheme.colors
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        Text(text = start, style = MaterialTheme.typography.titleSmall, color = colors.ink)
-        Text(text = end, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+        // The label wraps when long; the value keeps its place at the right on the same row (owner 2026-12-23)
+        Text(text = start, style = MaterialTheme.typography.titleSmall, color = colors.ink, modifier = Modifier.weight(1f).padding(end = KursbulSpacing.s3))
+        Text(text = end, style = MaterialTheme.typography.bodyLarge, color = colors.ink, softWrap = false)
     }
 }
 

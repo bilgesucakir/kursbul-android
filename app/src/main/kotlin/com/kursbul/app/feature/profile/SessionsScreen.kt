@@ -47,7 +47,7 @@ fun SessionsScreen(accountId: String, onBack: () -> Unit) {
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val locale = currentLocale()
-    PageFrame(header = { BackTitleRow(stringResource(R.string.sessions_title), onBack) }) {
+    PageFrame(header = { BackTitleRow(stringResource(R.string.sessions_title), onBack) }, refreshing = state.refreshing, onRefresh = vm::refresh) {
         if (state.ended) MessageBox(MessageKind.SUCCESS, stringResource(R.string.sessions_ended))
         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
         SectionCard(title = stringResource(R.string.sessions_title)) {

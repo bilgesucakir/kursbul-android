@@ -31,6 +31,8 @@ data class SearchUiState(
     val totalPages: Int = 1,
     /** A page is on its way. */
     val loading: Boolean = true,
+    /** A pulled reload is running (the list stays until the answer comes). */
+    val refreshing: Boolean = false,
     /** The page failed: the screen shows the error state with a retry. */
     val error: ErrorText? = null,
 ) {
@@ -90,6 +92,12 @@ class SearchViewModel(
         load(1)
     }
 
+    /** Pull to refresh on Ara (owner 2026-12-23): back to the default search, the text and every filter gone, page 1. */
+    fun refresh() {
+        _state.update { it.copy(text = "", filters = SearchFilters()) }
+        load(1, pulled = true)
+    }
+
     /** Starts from the answers of the course finder (the text is dropped, as the web does). */
     fun applyFinder(filters: SearchFilters) {
         _state.update { it.copy(text = "", filters = filters.copy(q = null).normalized()) }
@@ -108,9 +116,9 @@ class SearchViewModel(
         if (_state.value.error != null) load(_state.value.page)
     }
 
-    private fun load(page: Int) {
+    private fun load(page: Int, pulled: Boolean = false) {
         job?.cancel()
-        _state.update { it.copy(page = page, loading = true, error = null) }
+        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null) }
         val filters = _state.value.filters
         job = viewModelScope.launch {
             try {
@@ -121,12 +129,13 @@ class SearchViewModel(
                         totalElements = answer.totalElements,
                         totalPages = answer.totalPages.coerceAtLeast(1),
                         loading = false,
+                        refreshing = false,
                     )
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                _state.update { it.copy(items = emptyList(), loading = false, error = e.toErrorText()) }
+                _state.update { it.copy(items = emptyList(), loading = false, refreshing = false, error = e.toErrorText()) }
             }
         }
     }

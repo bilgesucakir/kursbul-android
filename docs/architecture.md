@@ -83,7 +83,7 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 
 | Side | Tabs |
 |---|---|
-| User | **Ara** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profil** (Kaydettiklerim, Kampanyalar, Ayarlar inside Profil; Bildirimler from a bell on Ara and Kurslarım) |
+| User | **Ara** (search), **Kurslarım**, **Başvurularım**, **Mesajlar**, **Profil** (Kaydettiklerim, Kampanyalar, Ayarlar inside Profil; Bildirimler from a bell on every tab) |
 | Kurum | **Kurs ara**, **Kurum paneli**, **Bildirimler**, **Profil** |
 
 **Kurum paneli** opens on Genel bakış with a list of the panel pages in the web panel menu order (Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler, Kurum). Each opens inside the Kurum paneli tab's back stack. Bildirimler is its own tab. iOS uses the same tabs (owner decision 2026-12-13, replaces the 3 Kurum tabs of 2026-12-12). **The code still has the old tabs** (Keşfet; Kurum: Keşfet, Kurum paneli, Profil).

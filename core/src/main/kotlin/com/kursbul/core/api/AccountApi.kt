@@ -2,6 +2,8 @@ package com.kursbul.core.api
 
 import com.kursbul.core.model.AcceptLegalRequest
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.AppPermissionRequest
+import com.kursbul.core.model.AppPermissionStatus
 import com.kursbul.core.model.BranchInterest
 import com.kursbul.core.model.BranchInterestsRequest
 import com.kursbul.core.model.ChangePasswordRequest
@@ -63,6 +65,13 @@ public class AccountApi(private val api: ApiClient) {
     /** `PUT .../notification-preferences`: only the listed switches change; answers the full list. */
     public suspend fun saveNotificationPreferences(accountId: String, preferences: List<NotificationPreference>): NotificationPreferences =
         api.put(listOf("accounts", accountId, "notification-preferences"), NotificationPreferences(preferences))
+
+    /**
+     * `PUT .../app-permissions/android/location` (API doc 17, "App permissions"): what the person answered to the location permission on
+     * this phone. Only the answer, never a position; the newest answer wins.
+     */
+    public suspend fun reportLocationPermission(accountId: String, status: AppPermissionStatus): Unit =
+        api.putNoContent(listOf("accounts", accountId, "app-permissions", "android", "location"), AppPermissionRequest(status))
 
     /** `GET /accounts/{accountId}/branch-interests` (doc 17), USER accounts only (403 `INTERESTS_FOR_USERS_ONLY`). */
     public suspend fun branchInterests(accountId: String): List<BranchInterest> = api.get(listOf("accounts", accountId, "branch-interests"))

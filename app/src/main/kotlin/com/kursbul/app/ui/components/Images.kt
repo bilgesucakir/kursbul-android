@@ -22,9 +22,12 @@ import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import java.util.Locale
 
-/** Up to two capital letters of a name ("Moda Spor Kulübü" -> "MS"), for the square shown where a kurum has no logo. */
-fun initialsOf(name: String, locale: Locale = Locale.getDefault()): String =
-    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }.take(2).joinToString("") { it.first().toString() }.uppercase(locale)
+/**
+ * Up to two capital letters of a name ("Moda Spor Kulübü" -> "MS"), for the square shown where a kurum has no logo. As the web ProviderLogo:
+ * only words that start with a letter count ("Demo · Çankaya ..." -> "DÇ", not "D·"), in Turkish capitals ("i" -> "İ").
+ */
+fun initialsOf(name: String, locale: Locale = Locale.forLanguageTag("tr-TR")): String =
+    name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() && it.first().isLetter() }.take(2).joinToString("") { it.first().toString() }.uppercase(locale)
 
 /**
  * The kurum logo (the web `logo`): the picture when there is one, otherwise the initials in a 14 dp square tinted with the primary colour, or filled with the course type's [typeColor].

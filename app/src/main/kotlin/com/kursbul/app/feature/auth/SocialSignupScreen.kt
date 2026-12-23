@@ -84,6 +84,8 @@ fun SocialSignupScreen(onBack: () -> Unit) {
                 ),
                 selected = s.accountType,
                 onSelect = vm::onAccountType,
+                // Who each type is for (owner 2026-12-23)
+                hint = stringResource(if (s.accountType == SignUpAccountType.PROVIDER_MANAGER) R.string.account_type_provider_hint else R.string.account_type_user_hint),
             )
             ConsentRow(
                 checked = s.terms,

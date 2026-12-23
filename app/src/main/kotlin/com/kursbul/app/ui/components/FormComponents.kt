@@ -311,11 +311,13 @@ fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: Strin
 
 /** A labelled choice of a few options as one segmented switch (Kullanıcı / Kurum hesabı, Dil, Tema): the chosen segment is blue. */
 @Composable
-fun <T> ChoiceTiles(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit) {
+fun <T> ChoiceTiles(label: String, options: List<Pair<T, String>>, selected: T, onSelect: (T) -> Unit, hint: String? = null) {
     val colors = KursbulTheme.colors
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         Text(text = label, style = MaterialTheme.typography.labelLarge, color = colors.ink)
         SegmentedSwitch(options = options, selected = selected, onSelect = onSelect)
+        // A short line about the chosen option, under the tiles (for example who an account type is for)
+        if (hint != null) Text(text = hint, style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
 }
 

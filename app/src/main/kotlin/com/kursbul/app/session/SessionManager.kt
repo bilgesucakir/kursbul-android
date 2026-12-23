@@ -57,7 +57,12 @@ internal fun stateFor(account: Account): AppState = when {
  * [AppState.StartFailed] with a retry.
  * Work that must not be cut off (the answer holds a new refresh token) runs on [scope], not on a screen's scope.
  */
-class SessionManager(private val backend: AuthBackend, private val scope: CoroutineScope) {
+class SessionManager(
+    private val backend: AuthBackend,
+    private val scope: CoroutineScope,
+    /** Runs while the session still works, before a sign-out the person asked for (push: remove this phone, API doc 35). */
+    private val beforeSignOut: suspend (accountId: String) -> Unit = {},
+) {
     private val _state = MutableStateFlow<AppState>(AppState.Starting)
     val state: StateFlow<AppState> = _state.asStateFlow()
 
@@ -143,6 +148,7 @@ class SessionManager(private val backend: AuthBackend, private val scope: Corout
 
     suspend fun signOut(notice: SignOutNotice? = null) {
         detached {
+            signedInAccountId()?.let { id -> runCatching { beforeSignOut(id) }.onFailure { if (it is CancellationException) throw it } }
             backend.signOut()
             _notice.value = notice
             _state.value = AppState.SignedOut
@@ -151,6 +157,14 @@ class SessionManager(private val backend: AuthBackend, private val scope: Corout
 
     /** Runs [block] on the app scope so a screen that is closed meanwhile cannot cut it off; its failure is only rethrown to the caller. */
     private suspend fun <T> detached(block: suspend () -> T): T = scope.async { runCatching { block() } }.await().getOrThrow()
+
+    private fun signedInAccountId(): String? = when (val s = _state.value) {
+        is AppState.Ready -> s.account.id
+        is AppState.NeedsLegal -> s.account.id
+        is AppState.NeedsVerification -> s.account.id
+        is AppState.Admin -> s.account.id
+        else -> null
+    }
 
     private fun AppState.isSignedInState(): Boolean =
         this is AppState.Ready || this is AppState.NeedsLegal || this is AppState.NeedsVerification || this is AppState.Admin

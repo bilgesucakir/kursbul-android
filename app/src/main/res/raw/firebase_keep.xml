@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Firebase values Gradle writes from google-services.json (app/build.gradle.kts) are read by Firebase at start, not by our code:
+     keep them from resource shrinking and from the unused-resource check. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@string/google_app_id,@string/gcm_defaultSenderId,@string/google_api_key,@string/project_id" />

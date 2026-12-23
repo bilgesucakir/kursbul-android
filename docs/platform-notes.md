@@ -22,4 +22,4 @@ The screens and words come from the web spec (`kursbul-vue-ui/docs/sides/` and `
 | Course card price | "₺600,00 · Ders başına" | whole amounts without kuruş, the period after a slash: "₺600/ders", "₺1.800/ay", "₺3.600/dönem", "₺15.000/yıl" (EN /lesson, /month, /term, /year); one-time stays "₺500 · tek sefer" | owner 2026-12-13, same on iOS |
 | Lesson times | "17:30 – 19:00" | the API sends `HH:mm:ss`; show `HH:mm` | |
 | Photo picking | file input | system Photo Picker, no storage permission; for the logo, course photos and venue photos only (no kurum cover photo, removed 2026-12-13) | |
-| Push notifications | none | later, with Firebase Cloud Messaging | API sending not built yet |
+| Push notifications | none (web push not offered, owner 2026-12-23) | Firebase Cloud Messaging with installation IDs (architecture.md "Push") | |

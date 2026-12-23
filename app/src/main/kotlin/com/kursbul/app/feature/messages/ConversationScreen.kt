@@ -99,7 +99,7 @@ fun ConversationScreen(
     onOpenProvider: (String) -> Unit,
     onOpenApplication: (String) -> Unit,
 ) {
-    val vm = appViewModel(key = "conversation-$conversationId") { c, _ -> ConversationViewModel(accountId, conversationId, c.chat) }
+    val vm = appViewModel(key = "conversation-$conversationId") { c, _ -> ConversationViewModel(accountId, conversationId, c.chat, onSent = { c.push.offerPermission(accountId) }) }
     val state by vm.state.collectAsStateWithLifecycle()
     var blocking by rememberSaveable { mutableStateOf(false) }
     var reportId by rememberSaveable { mutableStateOf<String?>(null) }

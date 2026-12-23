@@ -96,7 +96,7 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 | Images | Coil **(needs approval)** | photos and logos from our R2 URLs |
 | Photo upload | system Photo Picker (`PickVisualMedia`) | no storage permission; upload flow of API doc 25 |
 | Membership | Google Play Billing **(needs approval)** | API Google Play check is still TODO (doc 27); subscriptions can only be created after the first upload to internal testing |
-| Push | Firebase Cloud Messaging, later | needs a Firebase project and the API's push sending (not built); the in-app notification list works without push |
+| Push | Firebase Cloud Messaging (`firebase-messaging` 26.0.3, no google-services plugin) | see "Push" below; the in-app notification list works without push |
 | Exports (xlsx) | download to cache, share sheet (`FileProvider`) | delete the file after; "Verilerimi indir" (JSON) uses the system save dialog instead, no cache copy |
 | Clipboard (promotion codes) | `ClipboardManager` | only on the button tap |
 | Language | per-app language (tr / en), system default | `res/xml/locales_config.xml` |
@@ -108,3 +108,13 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 - App: ViewModels with a fake `ApiClient`; Compose UI tests for the main flows later. No test touches the network or real accounts.
 - Runs: the emulator on this PC, and the owner's Android phone (USB debugging).
 - CI: `.github/workflows/android.yml` runs `./gradlew test lint assembleDebug` on each pull request and on pushes to main.
+
+## Push (2026-12-23, API doc 35)
+
+- **Firebase values:** `app/build.gradle.kts` reads the git-ignored `app/google-services.json` and writes the four string resources Firebase reads at start (`google_app_id`, `gcm_defaultSenderId`, `google_api_key`, `project_id`; kept by `res/raw/firebase_keep.xml`). No google-services plugin. Without the file (CI, a fresh clone) the build works, `BuildConfig.PUSH_CONFIGURED` is false and nothing registers.
+- **Installation IDs (FID):** firebase-messaging 25.1+ deprecates `getToken` / `onNewToken`; the app calls `register()` / `unregister()` and gets the FID in `onRegistered` (manifest `firebase_messaging_installation_id_enabled`). **Auto-init is off**, so the phone is registered only while someone is signed in.
+- **`PushRegistration`** (`push/`): on every signed-in state (start or sign-in, user or kurum) it sends the FID it has and calls `register()`; every `onRegistered` sends the FID again to `POST /accounts/{id}/devices` (idempotent) and keeps the device id. A sign-out the person asks for runs `DELETE .../devices/{id}` first (`SessionManager` `beforeSignOut`, at most 4 s), then `unregister()`; a session that ended by itself only unregisters.
+- **Permission (Android 13+):** asked once per account, after the first application (`onSent` of Başvur) or the first message sent, never at first start (`PushPermissionGate`). Bildirim ayarları shows "Bildirimler bu telefonda kapalı" with a button to the phone's settings when they are off.
+- **Channels** (`PushChannels`, made at start; the API names one per push): `applications` Başvurular, `messages` Mesajlar, `course_space` Kurs alanı, `dues` Aidat, `courses` Yeni kurslar.
+- **Showing and tapping:** in the background Android shows the push itself; in front `KursbulMessagingService` shows it the same way. A tap opens `MainActivity` with the data as extras; `PushTaps` turns them into the notification (`PushData` in core) and the shell opens the same page as the Bildirimler row and marks it read. A kurum-side push opens Bildirimler.
+- **Tests:** core `PushDataTest`, `DeviceApiTest`. The end-to-end check (a real push on the emulator) is manual: manual test in STATUS.

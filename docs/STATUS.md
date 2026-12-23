@@ -15,7 +15,7 @@ Last updated: 2026-12-20.
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
 | Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | ⏳ Open |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
-| Later | Push (FCM) | Firebase project, API push sending | ⏳ Open |
+| 2026-12-23 | Push (FCM) | Firebase Installation IDs: the phone registers after sign-in (`POST /accounts/{id}/devices`), is removed at sign-out; 5 channels; tap opens the page; permission asked after the first application or message | ✅ Built (`push/`); end-to-end checked 2026-12-23 on the Pixel_9 emulator: the phone registered (FID) and a kurum action on the web arrived as a push |
 
 ### Android 4: Başvur and Başvurularım (2026-12-20)
 

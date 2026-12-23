@@ -84,6 +84,9 @@ fun KursbulAppShell(
         val userId = account?.takeIf { it.accountType == AccountType.USER }?.id
         // A USER is asked for the approximate location once after sign-in; the answer is recorded at the API (owner 2026-12-23)
         if (userId != null) LocationPermissionGate(userId, com.kursbul.app.feature.auth.LocalAppContainer.current.locationPermission)
+        val container = com.kursbul.app.feature.auth.LocalAppContainer.current
+        // Push (API doc 35): the permission is asked after a first application or message, not here at sign-in
+        com.kursbul.app.push.PushPermissionGate(container.push)
         val entry by navController.currentBackStackEntryAsState()
         // The number on the bell (web useUnreadNotifications): read at sign-in, on every page change and every 60 s while the app is in front;
         // only for a verified account (the API answers others with 403); cleared at sign-out
@@ -91,6 +94,26 @@ fun KursbulAppShell(
         val countFor = account?.takeIf { it.emailVerified }?.id
         androidx.compose.runtime.LaunchedEffect(countFor, entry?.destination?.route) { if (countFor != null) unread.refresh(countFor) else unread.reset() }
         if (countFor != null) com.kursbul.app.feature.messages.PollWhileResumed(com.kursbul.app.feature.notifications.UnreadNotifications.POLL_MS) { unread.refresh(countFor) }
+        // A tapped push opens its page like a Bildirimler row, and counts as read (the kurum side lands on Bildirimler).
+        // Collected as a stream: taking the tap must not restart this effect (it did, and the page never opened).
+        androidx.compose.runtime.LaunchedEffect(account?.id) {
+            val signedIn = account ?: return@LaunchedEffect
+            container.pushTaps.tap.collect { pending ->
+            val tap = pending ?: return@collect
+            container.pushTaps.take()
+            androidx.compose.runtime.withFrameNanos { } // the NavHost has its graph by the next frame
+            runCatching { container.notifications.markRead(signedIn.id, tap.notification.id) }.onFailure { if (it is kotlin.coroutines.cancellation.CancellationException) throw it }
+            val target = com.kursbul.core.notifications.Inbox.target(tap.notification)
+            when {
+                !tap.manager && userId != null && target != null -> {
+                    // A message opens inside Mesajlar, so the bar shows where the person is (applications and course spaces pick their tab themselves).
+                    val home = if (target is NotificationTarget.Conversation && Tab.MESSAGES in tabs) Tab.MESSAGES.also { navController.switchTo(it) } else tabs.first()
+                    navController.openNotification(home, target, true)
+                }
+                Tab.NOTIFICATIONS in tabs -> navController.switchTo(Tab.NOTIFICATIONS)
+            }
+            }
+        }
         Scaffold(
             containerColor = KursbulTheme.colors.bg,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -213,6 +236,8 @@ fun KursbulAppShell(
                                             navController.popBackStack()
                                             navController.switchTo(Tab.APPLICATIONS)
                                             navController.navigate("${Tab.APPLICATIONS.route}-$APPLICATION/$id?sent=true") { launchSingleTop = true }
+                                            // The kurum's answer comes later: now is when a notification permission makes sense (API doc 35)
+                                            container.push.offerPermission(userId)
                                         },
                                         onOpenApplications = {
                                             navController.popBackStack()

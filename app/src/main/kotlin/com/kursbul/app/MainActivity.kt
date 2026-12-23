@@ -43,6 +43,8 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // After a rotation the same intent is delivered again: only a fresh start reads it.
         if (savedInstanceState == null) offerAppleReturn(intent)
+        // A tapped push; its extras are taken once, so a rotation does not open the page again.
+        container.pushTaps.offer(intent)
         setContent {
             val appearance by container.appearance.state.collectAsStateWithLifecycle()
             val dark = appearance.theme.isDark(isSystemInDarkTheme())
@@ -80,6 +82,8 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         offerAppleReturn(intent)
+        // A tapped push while the app is open (singleTop): its page opens like a Bildirimler row.
+        container.pushTaps.offer(intent)
     }
 
     /** Hands the end of Apple sign-in to the sign-in screen. The address holds a one-time code: never logged. */

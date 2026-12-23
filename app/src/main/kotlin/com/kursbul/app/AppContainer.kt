@@ -32,6 +32,7 @@ import com.kursbul.core.search.SavedCourses
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import okhttp3.HttpUrl
 
 /**
@@ -98,8 +99,27 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
 
-    /** Who is signed in and which screen comes first (see [SessionManager]). */
-    val sessionManager = SessionManager(backend, appScope)
+    /** This phone as a push target of the signed-in account (API doc 35). */
+    val push = com.kursbul.app.push.PushRegistration(context, com.kursbul.core.api.DeviceApi(api), appScope)
+
+    /** The push the person tapped, until the signed-in shell opens its page. */
+    val pushTaps = com.kursbul.app.push.PushTaps()
+
+    /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */
+    val sessionManager = SessionManager(backend, appScope, beforeSignOut = { push.signingOut(it) })
+
+    init {
+        // Every signed-in state registers this phone for push; leaving it (also a session that ended by itself) forgets the token.
+        appScope.launch {
+            sessionManager.state.collect { s ->
+                when (s) {
+                    is com.kursbul.app.session.AppState.Ready -> push.signedIn(s.account.id)
+                    is com.kursbul.app.session.AppState.SignedOut -> push.signedOut()
+                    else -> Unit
+                }
+            }
+        }
+    }
 
     /** The location permission: asked once after sign-in, its answer recorded at the API (doc 17 "App permissions"). */
     val locationPermission = LocationPermissionSync(context, accountApi, appScope)

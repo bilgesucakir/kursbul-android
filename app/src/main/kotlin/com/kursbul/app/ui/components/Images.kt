@@ -52,7 +52,7 @@ fun ProviderLogo(url: String?, name: String, size: Dp, modifier: Modifier = Modi
                 model = url,
                 contentDescription = null,
                 modifier = Modifier.size(size),
-                contentScale = ContentScale.Fit,
+                contentScale = ContentScale.Crop, // fills the square; a wide or tall logo loses its edges, never shows empty sides (owner 2026-12-23)
                 loading = { Box(Modifier.size(size).background(colors.sunk)) },
                 error = { fallback() },
             )

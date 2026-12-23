@@ -219,3 +219,8 @@ Every list the web pages is paged on Android too, with the same control, and eve
 - **Pages:** the menu (Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler, Üyelik; Kurum: Bilgiler, Konumlar, Ekip, Ayarlar) opens a "soon" page until 5b–5d.
 - **Kurum Bildirimler tab:** the user Bildirimler page reused (`NotificationsPage(userSide = false)`, no back chip); Profil on the kurum side has no bell (owner).
 - **Tests:** PanelLogicTest (core: gating, overview lines), TabsTest (menu order, Başlangıç vs Profesyonel pages).
+
+## Push in front, logos square (2026-12-23)
+
+- **A push while the app is open** shows no system notification; the bell number is read again at once (`AppContainer.pushInFront`). In the background Android still shows it (owner).
+- **Kurum logos** fill their square (`ProviderLogo`, `ContentScale.Crop`): a wide or tall logo loses its edges, never shows empty sides. The API now cuts new logos to a centre square (API doc 25); the web preview does the same.

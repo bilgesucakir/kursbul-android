@@ -1,0 +1,71 @@
+package com.kursbul.app.feature.panel
+
+import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.Providers
+import com.kursbul.core.model.Membership
+import com.kursbul.core.model.ProviderSummary
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+/** The kurum the panel works on and its plan (web `currentProvider` + `planAccess`). */
+sealed interface PanelState {
+    data object Idle : PanelState
+    data object Loading : PanelState
+
+    /** The account manages no kurum (404 NO_PROVIDER). */
+    data object NoProvider : PanelState
+    data class Failed(val error: Throwable) : PanelState
+
+    /** [membership] null while unknown (not loaded or failed): then nothing is hidden, as on the web. */
+    data class Ready(val provider: ProviderSummary, val membership: Membership?) : PanelState
+}
+
+/** Read once per kurum sign-in (and on pull to refresh); cleared at sign-out, so another account never sees this kurum. */
+class PanelStore(private val providers: Providers, private val scope: CoroutineScope) {
+    private val _state = MutableStateFlow<PanelState>(PanelState.Idle)
+    val state: StateFlow<PanelState> = _state.asStateFlow()
+    private var job: Job? = null
+    private var accountId: String? = null
+
+    fun load(accountId: String) {
+        this.accountId = accountId
+        job?.cancel()
+        if (_state.value !is PanelState.Ready) _state.value = PanelState.Loading
+        job = scope.launch {
+            val provider = try {
+                providers.forAccount(accountId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiError) {
+                _state.value = if (e.status == 404 && e.code == "NO_PROVIDER") PanelState.NoProvider else PanelState.Failed(e)
+                return@launch
+            } catch (e: Exception) {
+                _state.value = PanelState.Failed(e)
+                return@launch
+            }
+            val membership = try {
+                providers.membership(provider.id)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                null
+            }
+            _state.value = PanelState.Ready(provider, membership)
+        }
+    }
+
+    fun reload() {
+        accountId?.let { load(it) }
+    }
+
+    fun reset() {
+        job?.cancel()
+        accountId = null
+        _state.value = PanelState.Idle
+    }
+}

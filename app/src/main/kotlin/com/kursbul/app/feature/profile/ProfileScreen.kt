@@ -80,7 +80,11 @@ fun ProfileScreen(
     val fullName = "${account.firstName} ${account.lastName}".trim()
     val isUser = account.accountType == AccountType.USER
     PageFrame(
-        header = { com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_profile), onOpenInbox) },
+        // The kurum side has Bildirimler as a tab, so its Profil has no bell (owner 2026-12-23).
+        header = {
+            if (isUser) com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_profile), onOpenInbox)
+            else com.kursbul.app.ui.components.BandTitle(stringResource(R.string.tab_profile))
+        },
         refreshing = refreshing,
         onRefresh = {
             if (!refreshing) {

@@ -42,7 +42,9 @@ import com.kursbul.app.feature.mycourses.SpaceView
 import com.kursbul.core.notifications.NotificationTarget
 import com.kursbul.app.feature.mycourses.JoinCourseScreen
 import com.kursbul.app.feature.mycourses.MyCoursesScreen
+import com.kursbul.app.feature.panel.PanelPage
 import com.kursbul.app.feature.panel.PanelScreen
+import com.kursbul.app.feature.panel.PanelSoonPage
 import com.kursbul.app.feature.profile.ProfileScreen
 import com.kursbul.app.feature.profile.SavedScreen
 import com.kursbul.app.feature.profile.DataExportScreen
@@ -59,7 +61,6 @@ import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
 import com.kursbul.app.feature.notifications.NotificationsPage
 import com.kursbul.core.model.AccountType
-import com.kursbul.app.feature.notifications.NotificationsScreen
 import androidx.compose.material3.MaterialTheme
 
 /**
@@ -146,6 +147,12 @@ fun KursbulAppShell(
                                 onOpenApplication = { navController.navigate("${tab.route}-$APPLICATION/$it?sent=false") { launchSingleTop = true } },
                                 onFindCourses = { navController.switchTo(Tab.EXPLORE) },
                             )
+                        }
+                        if (tab == Tab.PANEL) {
+                            composable("${tab.route}-$PANEL_PAGE/{page}", arguments = listOf(navArgument("page") { type = NavType.StringType })) { backStack ->
+                                val page = backStack.arguments?.getString("page")?.let { name -> PanelPage.entries.firstOrNull { it.name == name } } ?: PanelPage.COURSES
+                                PanelSoonPage(page, onBack = { navController.popBackStack() })
+                            }
                         }
                         if (tab == Tab.PROFILE) {
                             composable("${tab.route}-$SAVED") {
@@ -394,7 +401,8 @@ private fun TabRoot(
     when (tab) {
         Tab.EXPLORE -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId, onOpenNotifications = onOpenNotifications)
         Tab.FIND -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId)
-        Tab.NOTIFICATIONS -> NotificationsScreen()
+        // Kurum side (owner 2026-12-23): the same list as the user's bell page, as a tab. Its rows open the panel pages as they are built.
+        Tab.NOTIFICATIONS -> if (account != null) NotificationsPage(accountId = account.id, onBack = null, onOpen = {}, userSide = false)
         Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(
             account = account,
             onOpenNotifications = onOpenNotifications,
@@ -412,7 +420,7 @@ private fun TabRoot(
             onOpenData = { onOpenPage(DATA) },
             onOpenInbox = onOpenNotifications,
         )
-        Tab.PANEL -> PanelScreen()
+        Tab.PANEL -> PanelScreen(onOpen = { page -> onOpenPage("$PANEL_PAGE/${page.name}") })
     }
 }
 
@@ -423,6 +431,7 @@ private fun Prompt(@StringRes title: Int, @StringRes text: Int, onSignIn: () -> 
 
 private const val COURSE = "course"
 private const val PROVIDER = "provider"
+private const val PANEL_PAGE = "page"
 private const val NOTIFICATIONS = "notifications"
 private const val SAVED = "saved"
 private const val SESSIONS = "sessions"

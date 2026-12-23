@@ -60,6 +60,8 @@ class NotificationsViewModel(
     /** The bell's number: one less for a row read here, 0 after Tümünü okundu işaretle. */
     private val unread: UnreadNotifications,
     private val pageSize: Int = SearchApi.PAGE_SIZE,
+    /** The course names come from the user's own lists; a kurum account has none of them (its rows read without names). */
+    private val userSide: Boolean = true,
 ) : ViewModel() {
     private val _state = MutableStateFlow(NotificationsUiState())
     val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
@@ -67,7 +69,7 @@ class NotificationsViewModel(
 
     init {
         load(1)
-        loadNames()
+        if (userSide) loadNames()
     }
 
     fun showUnread(unread: Boolean) {

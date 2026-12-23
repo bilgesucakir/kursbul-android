@@ -25,7 +25,6 @@
     <string name="panel_applications">Başvurular</string>
     <string name="panel_messages">Mesajlar</string>
     <string name="panel_stats">İstatistikler</string>
-    <string name="panel_notifications">Bildirimler</string>
 
     <!-- Form checks (core ValidationError) -->
     <string name="validation_name_required">Bu alan boş bırakılamaz.</string>
@@ -1204,4 +1203,67 @@
     <string name="push_off_title">Bildirimler bu telefonda kapalı</string>
     <string name="push_off_text">Başvuru yanıtlarını ve mesajları anında görmek için bildirimlere izin verin.</string>
     <string name="push_off_action">Bildirimleri aç</string>
+    <!-- Kurum paneli (Android 5a) -->
+    <string name="panel_role_owner">Kurum yöneticisi</string>
+    <string name="panel_role_staff">Kurum çalışanı</string>
+    <string name="panel_plan_starter">Başlangıç</string>
+    <string name="panel_plan_pro">Profesyonel</string>
+    <string name="panel_pages">Sayfalar</string>
+    <string name="panel_provider_info">Bilgiler</string>
+    <string name="panel_locations">Konumlar</string>
+    <string name="panel_team">Ekip</string>
+    <string name="panel_settings">Ayarlar</string>
+    <string name="panel_membership">Üyelik</string>
+    <string name="panel_row_courses">Kurslarınız, taslaklar ve kurs sayfaları</string>
+    <string name="panel_row_students">Öğrenci kayıtları</string>
+    <string name="panel_row_dues">Aylık aidat ve ödemeler</string>
+    <string name="panel_row_equipment">Malzeme ve ödünç verilenler</string>
+    <string name="panel_row_applications">Gelen başvurular</string>
+    <string name="panel_row_messages">Başvuranlarla yazışmalar</string>
+    <string name="panel_row_stats">Görüntülenme ve başvuru sayıları</string>
+    <string name="panel_row_membership">Planınız ve sınırları</string>
+    <string name="panel_row_info">Ad, logo, iletişim ve tanıtım</string>
+    <string name="panel_row_locations">Adresler ve harita konumları</string>
+    <string name="panel_row_team">Kurumu birlikte yönetenler</string>
+    <string name="panel_row_settings">Bildirimler, devir ve silme</string>
+    <string name="panel_soon">Bu sayfa Android\'e sonraki adımlarda gelecek. Şimdilik kursbul.app adresindeki kurum panelinden kullanabilirsiniz.</string>
+    <string name="panel_none_title">Henüz bir kurumunuz yok</string>
+    <string name="panel_none_text">Kurs yayınlamak için önce kurumunuzu kursbul.app adresinden oluşturun.</string>
+    <string name="panel_load_error">Kurum bilgileri yüklenemedi.</string>
+    <string name="panel_home_nothing">Bekleyen bir şey yok.</string>
+    <string name="panel_home_nothing_hint">Yeni başvuru, okunmamış mesaj, taslak kurs, işaretlenmemiş bir konum ya da biten bir üyelik olduğunda burada görünür.</string>
+    <string name="panel_home_failed">Bu bölüm yüklenemedi.</string>
+    <string name="panel_home_waiting">Bekleyenler</string>
+    <string name="panel_home_courses">Kurslar</string>
+    <string name="panel_home_provider">Kurum</string>
+    <string name="panel_home_new">%1$s yeni başvuru</string>
+    <string name="panel_home_to_applications">Başvurulara git</string>
+    <string name="panel_home_tryouts">%1$s başvuru seçme sonucunu bekliyor</string>
+    <string name="panel_home_unread">%1$s yazışmada okunmamış mesaj var</string>
+    <string name="panel_home_to_messages">Mesajlara git</string>
+    <string name="panel_home_draft_one">Taslak kurs: %1$s</string>
+    <plurals name="panel_home_draft_many">
+        <item quantity="one">%1$d taslak kurs</item>
+        <item quantity="other">%1$d taslak kurs</item>
+    </plurals>
+    <string name="panel_home_finish">Tamamla</string>
+    <string name="panel_home_closed_one">%1$s başvuru almıyor</string>
+    <plurals name="panel_home_closed_many">
+        <item quantity="one">%1$d kurs başvuru almıyor</item>
+        <item quantity="other">%1$d kurs başvuru almıyor</item>
+    </plurals>
+    <string name="panel_home_open">Aç</string>
+    <string name="panel_home_to_courses">Kurslara git</string>
+    <string name="panel_home_pin_one">%1$s haritada görünmüyor, konum işaretlenmemiş</string>
+    <plurals name="panel_home_pin_many">
+        <item quantity="one">%1$d konum haritada görünmüyor, konum işaretlenmemiş</item>
+        <item quantity="other">%1$d konum haritada görünmüyor, konum işaretlenmemiş</item>
+    </plurals>
+    <string name="panel_home_fix">Düzelt</string>
+    <string name="panel_home_to_locations">Konumlara git</string>
+    <string name="panel_home_free_ends">Ücretsiz ay %1$s tarihinde bitiyor</string>
+    <string name="panel_home_ends_soon">Üyeliğiniz %1$s tarihinde bitiyor</string>
+    <string name="panel_home_grace">Üyeliğinizin ödemesi bekleniyor</string>
+    <string name="panel_home_no_membership">Üyeliğiniz yok</string>
+    <string name="panel_home_to_membership">Üyeliğe git</string>
 </resources>

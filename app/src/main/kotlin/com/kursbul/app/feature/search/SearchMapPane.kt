@@ -1,5 +1,21 @@
 package com.kursbul.app.feature.search
 
+import com.kursbul.app.ui.components.QuietButton
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.CircularProgressIndicator
+import com.kursbul.app.ui.map.toMapColor
+import com.kursbul.app.platform.rememberLocationRequest
+import com.kursbul.app.platform.PlaceResult
+import com.kursbul.app.platform.DeviceLocation
+import org.maplibre.android.style.layers.CircleLayer
+import kotlinx.coroutines.delay
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
+import androidx.compose.runtime.key
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -72,15 +88,22 @@ private const val PROP_KIND = "kind"
 private const val PROP_INDEX = "i"
 private const val KIND_PIN = "pin"
 private const val KIND_CLUSTER = "cluster"
+private const val ME_SOURCE = "kb-me"
+private const val ME_HALO = "kb-me-halo"
+private const val ME_DOT = "kb-me-dot"
 
-/** How many courses of one pin the card lists (the rest is named in a line). */
-private const val CARD_COURSES = 2
+/** The zoom the map moves to on the person's position: a few districts around them. */
+private const val MY_ZOOM = 12.5
+
+/** Courses listed under the map, as the web (`LIST_UNDER_MAP`). */
+private const val LIST_UNDER_MAP = 60
 
 /**
  * Ara, Harita (the web `SearchMap` + `PinMap`): the map under the band. The filters are the list's. Pins are circles in the course type's colour
  * (the action blue when a place holds several types) with the course count in them; in a wide view round count bubbles are drawn instead and a tap
- * zooms to one. A tap on a pin opens a small card above the map with its courses; a tap on a course opens the course page. No location permission
- * is asked: the map starts on the chosen place, else on all of Turkey ("Konumumu kullan" is in the filters).
+ * zooms to one. A tap on a pin opens a small card above the map with its courses; a tap on a course opens the course page. The map starts on
+ * the chosen place; else, when location is allowed, on the person (a blue dot); else on all of Turkey. "Konumumu bul" (bottom right) asks for
+ * the permission when needed and moves to the person.
  */
 @Composable
 fun SearchMapPane(
@@ -97,12 +120,43 @@ fun SearchMapPane(
     val density = LocalDensity.current.density
     val start = remember(filters.lat, filters.lng, filters.radiusKm, filters.districtId, centre) { MapArea.startView(filters, centre) }
     var selected by remember { mutableStateOf<MapPin?>(null) }
+    val context = LocalContext.current
+    // The person's approximate position (two decimals), drawn as a dot; never stored
+    var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
+    var locateNote by remember { mutableStateOf<Int?>(null) }
+    var startedOnMe by remember { mutableStateOf(false) }
+    // True while the position is being read (up to 15 s): the button shows a spinner instead of looking dead
+    var locating by remember { mutableStateOf(false) }
+    val locate = rememberLocationRequest { result ->
+        locating = false
+        when (result) {
+            is PlaceResult.Found -> {
+                me = result.lat to result.lng
+                locateNote = null
+                controller.flyTo(result.lat, result.lng, MY_ZOOM)
+            }
+            PlaceResult.Denied -> locateNote = R.string.map_locate_denied
+            PlaceResult.Failed -> locateNote = R.string.map_locate_failed
+        }
+    }
+    LaunchedEffect(locateNote) {
+        if (locateNote != null) {
+            delay(5_000)
+            locateNote = null
+        }
+    }
 
     LaunchedEffect(filters) { vm.setFilters(filters) }
     // The answer changed: a card of an old pin must not stay.
     LaunchedEffect(state.pins) { selected = null }
 
-    Box(modifier = modifier.fillMaxSize().background(colors.sunk)) {
+    // The map, and under it the courses on it (the web "Haritadaki kurslar"); a wide view of count bubbles has no list
+    // A pin of several courses narrows the list under the map to that place (owner 2026-12-23); new pins clear it
+    var place by remember { mutableStateOf<MapPin?>(null) }
+    LaunchedEffect(state.pins) { place = null }
+    val listed = remember(state.pins, place) { place?.courses ?: state.pins.flatMap { it.courses } }
+    Column(modifier = modifier.fillMaxSize()) {
+    Box(modifier = Modifier.fillMaxWidth().weight(if (listed.isEmpty()) 1f else 0.6f).background(colors.sunk)) {
         if (controller.failed) {
             MapFailed(onShowList)
         } else {
@@ -121,7 +175,15 @@ fun SearchMapPane(
                 onTap = { point ->
                     when (val hit = hitAt(controller, point, density)) {
                         is Hit.Pin -> {
-                            pins.getOrNull(hit.index)?.let { selected = it }
+                            pins.getOrNull(hit.index)?.let { pin ->
+                                // One course: its card on the map. Several: the list under the map shows that place.
+                                if (pin.courseCount > 1) {
+                                    selected = null
+                                    place = pin
+                                } else {
+                                    selected = pin
+                                }
+                            }
                             true
                         }
                         is Hit.Cluster -> {
@@ -141,6 +203,16 @@ fun SearchMapPane(
                 // A place chosen or its centre found after the map came up: move there (the web does the same).
                 if (controller.map != null && (filters.hasPlace)) controller.jumpTo(start.lat, start.lng, start.zoom)
             }
+            // Location allowed and no place chosen: the map opens on the person (owner 2026-12-23), once
+            LaunchedEffect(controller.styleVersion) {
+                if (startedOnMe || controller.map == null || filters.hasPlace || !DeviceLocation.hasPermission(context)) return@LaunchedEffect
+                startedOnMe = true
+                (DeviceLocation.approximate(context) as? PlaceResult.Found)?.let {
+                    me = it.lat to it.lng
+                    controller.jumpTo(it.lat, it.lng, MY_ZOOM)
+                }
+            }
+            LaunchedEffect(me, controller.styleVersion, colors) { drawMe(controller, me, colors) }
             LaunchedEffect(state.fit?.id, controller.styleVersion) {
                 val fit = state.fit ?: return@LaunchedEffect
                 fit.bounds?.let { controller.fit(it, fit.maxZoom) }
@@ -155,6 +227,43 @@ fun SearchMapPane(
             MapStatus(state = state, onRetry = vm::retry)
         }
 
+        if (!controller.failed && selected == null) {
+            Column(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                    // Above the map's own attribution button.
+                    .padding(end = KursbulSpacing.s3, bottom = KursbulSpacing.s7 + KursbulSpacing.s2),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+            ) {
+                locateNote?.let {
+                    Text(
+                        text = stringResource(it),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = colors.ink,
+                        modifier = Modifier.widthIn(max = 260.dp).clip(KursbulShapes.card).background(colors.surface).padding(KursbulSpacing.s3),
+                    )
+                }
+                // Konumumu bul: asks for the permission if needed, then moves to the person and marks them
+                IconButton(
+                    onClick = {
+                        if (!locating) {
+                            locating = true
+                            locate()
+                        }
+                    },
+                    modifier = Modifier.size(KursbulSpacing.target).clip(CircleShape).background(colors.surface),
+                ) {
+                    if (locating) {
+                        CircularProgressIndicator(modifier = Modifier.size(KursbulSpacing.icon), color = colors.primaryText, strokeWidth = 2.dp)
+                    } else {
+                        Icon(painterResource(R.drawable.ic_locate), contentDescription = stringResource(R.string.map_locate_cd), tint = colors.primaryText)
+                    }
+                }
+            }
+        }
+
         selected?.let { pin ->
             MapPinCard(
                 pin = pin,
@@ -166,6 +275,58 @@ fun SearchMapPane(
                     // Above the map's own attribution button.
                     .padding(start = KursbulSpacing.s3, end = KursbulSpacing.s3, bottom = KursbulSpacing.s7 + KursbulSpacing.s2),
             )
+        }
+    }
+    if (listed.isNotEmpty()) {
+        MapCourseList(
+            courses = listed,
+            total = place?.courseCount ?: state.courseCount,
+            place = place,
+            onClearPlace = { place = null },
+            onOpenCourse = onOpenCourse,
+            modifier = Modifier.fillMaxWidth().weight(0.4f),
+        )
+    }
+    }
+}
+
+/** Under the map: the courses of the pins on it (at most [LIST_UNDER_MAP]), then how many more there are. */
+@Composable
+private fun MapCourseList(
+    courses: List<MapCourse>,
+    total: Int,
+    place: MapPin?,
+    onClearPlace: () -> Unit,
+    onOpenCourse: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = KursbulTheme.colors
+    LazyColumn(modifier = modifier.background(colors.surface), contentPadding = PaddingValues(vertical = KursbulSpacing.s2)) {
+        item(key = "title") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.fillMaxWidth().padding(start = KursbulSpacing.s4, end = KursbulSpacing.s2),
+            ) {
+                Text(
+                    text = if (place == null) stringResource(R.string.map_list_title) else stringResource(R.string.map_place_title, place.courseCount),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = colors.ink,
+                    modifier = Modifier.weight(1f).padding(vertical = KursbulSpacing.s2),
+                )
+                if (place != null) QuietButton(text = stringResource(R.string.map_place_clear), onClick = onClearPlace)
+            }
+        }
+        items(courses.take(LIST_UNDER_MAP), key = { it.id }) { c -> MapCourseRow(c, onClick = { onOpenCourse(c.id) }) }
+        val more = total - minOf(courses.size, LIST_UNDER_MAP)
+        if (more > 0) {
+            item(key = "more") {
+                Text(
+                    text = if (place == null) pluralStringResource(R.plurals.map_list_more, more, more) else pluralStringResource(R.plurals.map_place_more, more, more),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = colors.muted,
+                    modifier = Modifier.padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+                )
+            }
         }
     }
 }
@@ -205,6 +366,28 @@ private fun installLayers(style: org.maplibre.android.maps.Style) {
             PropertyFactory.iconIgnorePlacement(true),
         ),
     )
+    style.addSource(GeoJsonSource(ME_SOURCE, FeatureCollection.fromFeatures(emptyList<Feature>()), GeoJsonOptions()))
+    style.addLayerBelow(CircleLayer(ME_HALO, ME_SOURCE), SYMBOLS)
+    style.addLayerBelow(CircleLayer(ME_DOT, ME_SOURCE), SYMBOLS)
+}
+
+/** The person's dot: a soft halo and a solid action-blue dot with a white ring, under the pins. Nothing drawn without a position. */
+private fun drawMe(controller: MapController, me: Pair<Double, Double>?, colors: KursbulColors) {
+    val style = controller.style ?: return
+    val source = style.getSourceAs<GeoJsonSource>(ME_SOURCE) ?: return
+    val features = me?.let { listOf(Feature.fromGeometry(Point.fromLngLat(it.second, it.first))) } ?: emptyList()
+    style.getLayerAs<CircleLayer>(ME_HALO)?.setProperties(
+        PropertyFactory.circleRadius(22f),
+        PropertyFactory.circleColor(colors.primary.toMapColor()),
+        PropertyFactory.circleOpacity(0.18f),
+    )
+    style.getLayerAs<CircleLayer>(ME_DOT)?.setProperties(
+        PropertyFactory.circleRadius(7f),
+        PropertyFactory.circleColor(colors.primary.toMapColor()),
+        PropertyFactory.circleStrokeColor("#FFFFFF"),
+        PropertyFactory.circleStrokeWidth(3f),
+    )
+    source.setGeoJson(FeatureCollection.fromFeatures(features))
 }
 
 /** Writes the pins (or, in a wide view, the bubbles) into the source, with the pictures they need. */
@@ -294,7 +477,7 @@ private fun MapFailed(onShowList: () -> Unit) {
     }
 }
 
-/** The small card of a tapped pin: its courses in the row look (type dot, name, kurum, price); a tap opens the course. */
+/** The small card of a tapped pin of one course: the course in the row look (type dot, name, kurum, price); a tap opens it. */
 @Composable
 private fun MapPinCard(pin: MapPin, onOpenCourse: (String) -> Unit, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
@@ -303,20 +486,11 @@ private fun MapPinCard(pin: MapPin, onOpenCourse: (String) -> Unit, onClose: () 
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
-                for (course in pin.courses.take(CARD_COURSES)) MapCourseRow(course, onClick = { onOpenCourse(course.id) })
+                for (course in pin.courses.take(1)) MapCourseRow(course, onClick = { onOpenCourse(course.id) })
             }
             IconButton(onClick = onClose, modifier = Modifier.align(Alignment.Top).size(KursbulSpacing.target)) {
                 Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.map_card_close), tint = colors.faint)
             }
-        }
-        val more = pin.courseCount - minOf(pin.courses.size, CARD_COURSES)
-        if (more > 0) {
-            Text(
-                text = pluralStringResource(R.plurals.map_pin_more, more, more),
-                style = MaterialTheme.typography.bodySmall,
-                color = colors.muted,
-                modifier = Modifier.padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s1),
-            )
         }
     }
 }

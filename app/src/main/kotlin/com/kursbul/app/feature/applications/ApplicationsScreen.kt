@@ -63,7 +63,7 @@ import com.kursbul.core.model.ApplicationSummary
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: () -> Unit) {
+fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: () -> Unit, onOpenNotifications: () -> Unit) {
     val vm = appViewModel(key = "applications-$accountId") { c, _ -> ApplicationsViewModel(accountId, c.applications) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
@@ -76,7 +76,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
             item(key = "band") {
                 Band {
-                    BandTitle(stringResource(R.string.tab_applications))
+                    com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_applications), onOpenNotifications)
                     if (state.totalElements > 0) {
                         BandLead(text = pluralStringResource(R.plurals.apps_count, state.totalElements.toInt(), state.totalElements.toInt()))
                     }

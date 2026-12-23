@@ -81,12 +81,15 @@ fun CourseScreen(
     var reporting by rememberSaveable { mutableStateOf(false) }
     val vm = appViewModel(key = "course-$courseId") { c, _ -> LoadViewModel { c.catalog.course(courseId) } }
     val state by vm.state.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
     LoadedPage(
         state = state,
         onBack = onBack,
         onRetry = vm::retry,
         fullScreen = guest != null,
+        refreshing = refreshing,
+        onRefresh = vm::refresh,
         notFoundTitle = R.string.course_not_found_title,
         notFoundText = R.string.course_not_found_text,
         failedTitle = R.string.course_load_error,

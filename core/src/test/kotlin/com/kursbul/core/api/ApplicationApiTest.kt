@@ -7,6 +7,7 @@ import com.kursbul.core.model.ApplicationConsents
 import com.kursbul.core.model.ApplicationRelationship
 import com.kursbul.core.model.ApplicationRequest
 import com.kursbul.core.model.ApplicationStatus
+import com.kursbul.core.model.ApplicationStep
 import com.kursbul.core.model.HealthBlock
 import com.kursbul.core.model.RejectionReason
 import com.kursbul.core.testing.assertEquals
@@ -132,7 +133,7 @@ class ApplicationApiTest {
         assertEquals("/api/v1/accounts/a1/applications", url.encodedPath)
         assertEquals("WITHDRAWN", url.queryParameter("status"))
         assertEquals("1", url.queryParameter("page"))
-        assertEquals("20", url.queryParameter("size"))
+        assertEquals("10", url.queryParameter("size"))
         assertEquals(2, page.items.size)
         assertEquals(ApplicationStatus.WITHDRAWN, page.items[0].status)
         assertNull(page.items[0].courseId)
@@ -232,15 +233,20 @@ class ApplicationApiTest {
             ),
         )
         val a = applications.get("a1", "ap1")
-        val t = ApplicationStatuses.timeline(a)
-        assertEquals(
-            listOf(ApplicationStatuses.TimelineKey.SUBMITTED, ApplicationStatuses.TimelineKey.ACCEPTED, ApplicationStatuses.TimelineKey.ENDED),
-            t.map { it.key },
-        )
-        assertEquals(ApplicationStatus.LEFT, t.last().status)
+        // No history from this (older) answer: the steps come from the dates, newest first
+        val t = ApplicationStatuses.steps(a)
+        assertEquals(listOf(ApplicationStatus.LEFT, ApplicationStatus.ACCEPTED, ApplicationStatus.SUBMITTED), t.map { it.status })
         // an application that is still open has only its sending
         val open = a.copy(status = ApplicationStatus.IN_REVIEW, acceptedAt = null, finalStatusAt = null)
-        assertEquals(listOf(ApplicationStatuses.TimelineKey.SUBMITTED), ApplicationStatuses.timeline(open).map { it.key })
+        assertEquals(listOf(ApplicationStatus.SUBMITTED), ApplicationStatuses.steps(open).map { it.status })
+        // With the API history every step shows, newest first, whatever order it came in
+        val withHistory = open.copy(
+            history = listOf(
+                ApplicationStep(ApplicationStatus.SUBMITTED, java.time.Instant.parse("2026-12-19T10:00:00Z")),
+                ApplicationStep(ApplicationStatus.IN_REVIEW, java.time.Instant.parse("2026-12-21T10:00:00Z")),
+            ),
+        )
+        assertEquals(listOf(ApplicationStatus.IN_REVIEW, ApplicationStatus.SUBMITTED), ApplicationStatuses.steps(withHistory).map { it.status })
         assertNull(a.rejectionReason)
         assertEquals(RejectionReason.OTHER, a.copy(rejectionReason = RejectionReason.OTHER).rejectionReason)
     }

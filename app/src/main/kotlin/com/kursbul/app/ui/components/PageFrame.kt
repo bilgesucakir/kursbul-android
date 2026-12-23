@@ -15,6 +15,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Box
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.ui.res.stringResource
 import com.kursbul.app.R
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -26,8 +29,15 @@ import com.kursbul.app.ui.theme.KursbulTheme
  * never inside a card. [quiet] is the kurum panel's calmer variant: the same colours with a shorter band and smaller corners.
  */
 @Composable
-fun PageFrame(title: String, modifier: Modifier = Modifier, quiet: Boolean = false, content: @Composable ColumnScope.() -> Unit) {
-    PageFrame(header = { PageTitle(title) }, modifier = modifier, quiet = quiet, content = content)
+fun PageFrame(
+    title: String,
+    modifier: Modifier = Modifier,
+    quiet: Boolean = false,
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    PageFrame(header = { PageTitle(title) }, modifier = modifier, quiet = quiet, refreshing = refreshing, onRefresh = onRefresh, content = content)
 }
 
 /** A page with its own band content (the title with a bell or a back button next to it). */
@@ -36,10 +46,13 @@ fun PageFrame(
     header: @Composable ColumnScope.() -> Unit,
     modifier: Modifier = Modifier,
     quiet: Boolean = false,
+    refreshing: Boolean = false,
+    onRefresh: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
     Column(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxSize()
             .background(KursbulTheme.colors.bg)
             .verticalScroll(rememberScrollState()),
@@ -55,6 +68,21 @@ fun PageFrame(
             content()
             Spacer(Modifier.height(KursbulSpacing.s4))
         }
+    }
+    }
+}
+
+/**
+ * Pull down to load the page again (owner 2026-12-23: every page that shows loaded data). Without [onRefresh] the content is drawn as it is.
+ * [refreshing] is only the pulled reload: a first load shows the page's own loading block, not the spinner.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun Refreshable(refreshing: Boolean, onRefresh: (() -> Unit)?, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    if (onRefresh == null) {
+        Box(modifier) { content() }
+    } else {
+        PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = modifier) { content() }
     }
 }
 

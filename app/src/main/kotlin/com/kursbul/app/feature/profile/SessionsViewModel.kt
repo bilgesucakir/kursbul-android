@@ -18,6 +18,8 @@ data class SessionsState(
     val sessions: List<SessionInfo>? = null,
     val loadError: ErrorText? = null,
     val busy: Boolean = false,
+    /** A pulled reload is running (the list stays). */
+    val refreshing: Boolean = false,
     /** One session was ended (its words say the device can still work for a few minutes). */
     val ended: Boolean = false,
     val failed: ErrorText? = null,
@@ -39,8 +41,15 @@ class SessionsViewModel(
         load()
     }
 
-    fun load() {
-        _state.update { it.copy(loadError = null, sessions = if (it.loadError != null) null else it.sessions) }
+    fun load() = load(pulled = false)
+
+    /** Pull to refresh: reads the devices again while the list stays. */
+    fun refresh() {
+        if (!_state.value.busy && !_state.value.refreshing) load(pulled = true)
+    }
+
+    private fun load(pulled: Boolean) {
+        _state.update { it.copy(loadError = null, refreshing = pulled, sessions = if (it.loadError != null) null else it.sessions) }
         viewModelScope.launch {
             try {
                 val list = backend.sessions(accountId)
@@ -49,6 +58,8 @@ class SessionsViewModel(
                 throw e
             } catch (e: ApiException) {
                 _state.update { it.copy(loadError = e.toErrorText()) }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }

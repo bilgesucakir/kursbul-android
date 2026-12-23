@@ -30,6 +30,8 @@ sealed interface ApplicationNotice {
 
 data class ApplicationDetailUiState(
     val application: LoadState<ApplicationDetail> = LoadState.Loading,
+    /** A pulled reload is running (the page stays). */
+    val refreshing: Boolean = false,
     val pending: PendingAction? = null,
     val busy: Boolean = false,
     val notice: ApplicationNotice? = null,
@@ -54,8 +56,14 @@ class ApplicationDetailViewModel(
 
     fun retry() = load()
 
-    private fun load() {
-        _state.update { it.copy(application = LoadState.Loading, notice = null) }
+    /** Pull to refresh: loads again while the page stays (a status the kurum changed meanwhile shows up). */
+    fun refresh() {
+        if (_state.value.busy) return
+        load(pulled = true)
+    }
+
+    private fun load(pulled: Boolean = false) {
+        _state.update { if (pulled) it.copy(refreshing = true, notice = null) else it.copy(application = LoadState.Loading, notice = null) }
         viewModelScope.launch {
             try {
                 val a = applications.get(accountId, applicationId)
@@ -66,6 +74,8 @@ class ApplicationDetailViewModel(
                 _state.update { it.copy(application = if (e.status == 404) LoadState.NotFound else LoadState.Failed(e.toErrorText())) }
             } catch (e: ApiException) {
                 _state.update { it.copy(application = LoadState.Failed(e.toErrorText())) }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }

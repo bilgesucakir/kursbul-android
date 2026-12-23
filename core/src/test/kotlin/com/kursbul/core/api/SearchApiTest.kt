@@ -37,7 +37,7 @@ class SearchApiTest {
         assertEquals("/api/v1/courses/search", request.url.encodedPath)
         assertEquals("yüzme kursu", request.url.queryParameter("q"))
         assertEquals("1", request.url.queryParameter("page"))
-        assertEquals("20", request.url.queryParameter("size"))
+        assertEquals("10", request.url.queryParameter("size"))
         assertNull(request.url.queryParameter("sort"))
         assertNull(request.headers["Authorization"])
     }

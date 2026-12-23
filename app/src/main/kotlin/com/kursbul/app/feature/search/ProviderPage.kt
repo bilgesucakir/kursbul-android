@@ -67,12 +67,15 @@ fun ProviderScreen(
     var reporting by rememberSaveable { mutableStateOf(false) }
     val vm = appViewModel(key = "provider-$providerId") { c, _ -> LoadViewModel { c.catalog.provider(providerId) } }
     val state by vm.state.collectAsStateWithLifecycle()
+    val refreshing by vm.refreshing.collectAsStateWithLifecycle()
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
     LoadedPage(
         state = state,
         onBack = onBack,
         onRetry = vm::retry,
         fullScreen = guest != null,
+        refreshing = refreshing,
+        onRefresh = vm::refresh,
         notFoundTitle = R.string.provider_not_found_title,
         notFoundText = R.string.provider_not_found_text,
         failedTitle = R.string.provider_load_error,

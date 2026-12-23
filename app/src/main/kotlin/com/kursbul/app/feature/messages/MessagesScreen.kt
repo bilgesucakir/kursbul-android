@@ -52,7 +52,7 @@ import com.kursbul.core.model.Conversation
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: () -> Unit) {
+fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: () -> Unit, onOpenNotifications: () -> Unit) {
     val vm = appViewModel(key = "conversations-$accountId") { c, _ -> ConversationsViewModel(accountId, c.chat) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
@@ -62,7 +62,7 @@ fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: (
         LazyColumn(modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
             item(key = "band") {
                 Band {
-                    BandTitle(stringResource(R.string.tab_messages))
+                    com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_messages), onOpenNotifications)
                     if (state.unread > 0) BandLead(pluralStringResource(R.plurals.msg_unread_lead, state.unread, state.unread))
                 }
             }

@@ -73,6 +73,8 @@ fun ApplicationDetailScreen(
         onBack = onBack,
         onRetry = vm::retry,
         fullScreen = false,
+        refreshing = state.refreshing,
+        onRefresh = vm::refresh,
         notFoundTitle = R.string.appdetail_not_found_title,
         notFoundText = R.string.appdetail_not_found_text,
         failedTitle = R.string.appdetail_load_error,
@@ -180,16 +182,21 @@ private fun DetailContent(
             }
         }
 
-        val timeline = ApplicationStatuses.timeline(app)
-        if (timeline.isNotEmpty()) {
+        // Süreç: every step newest first, its status as the pill in the status colours at the left, the time at the right (owner 2026-12-23)
+        val steps = ApplicationStatuses.steps(app)
+        if (steps.isNotEmpty()) {
             SectionCard(title = stringResource(R.string.appdetail_history), accent = colors.typeMusic) {
-                for (entry in timeline) {
-                    val label = when (entry.key) {
-                        ApplicationStatuses.TimelineKey.SUBMITTED -> stringResource(R.string.appdetail_timeline_submitted)
-                        ApplicationStatuses.TimelineKey.ACCEPTED -> stringResource(R.string.appdetail_timeline_accepted)
-                        ApplicationStatuses.TimelineKey.ENDED -> stringResource((entry.status ?: app.status).textRes())
+                for (step in steps) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        StatusPill(stringResource(step.status.textRes()), step.status.pillKind(), modifier = Modifier.weight(1f, fill = false))
+                        Text(
+                            text = formatMoment(step.at, locale).orEmpty(),
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = colors.muted,
+                            softWrap = false,
+                            modifier = Modifier.padding(start = KursbulSpacing.s3),
+                        )
                     }
-                    FactRow(label, formatMoment(entry.at, locale))
                 }
             }
         }

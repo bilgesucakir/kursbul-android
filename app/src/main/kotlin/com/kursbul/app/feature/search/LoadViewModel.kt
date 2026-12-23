@@ -30,6 +30,11 @@ class LoadViewModel<T>(private val fetch: suspend () -> T) : ViewModel() {
     private val _state = MutableStateFlow<LoadState<T>>(LoadState.Loading)
     val state: StateFlow<LoadState<T>> = _state.asStateFlow()
 
+    private val _refreshing = MutableStateFlow(false)
+
+    /** True while a pulled reload runs; the page stays on screen meanwhile. */
+    val refreshing: StateFlow<Boolean> = _refreshing.asStateFlow()
+
     private var job: Job? = null
 
     init {
@@ -38,9 +43,12 @@ class LoadViewModel<T>(private val fetch: suspend () -> T) : ViewModel() {
 
     fun retry() = load()
 
-    private fun load() {
+    /** Pull to refresh: loads again while the page stays; a failure shows the error page as a first load would. */
+    fun refresh() = load(pulled = true)
+
+    private fun load(pulled: Boolean = false) {
         job?.cancel()
-        _state.value = LoadState.Loading
+        if (pulled) _refreshing.value = true else _state.value = LoadState.Loading
         job = viewModelScope.launch {
             try {
                 _state.value = LoadState.Ready(fetch())
@@ -50,6 +58,8 @@ class LoadViewModel<T>(private val fetch: suspend () -> T) : ViewModel() {
                 _state.value = if (e.status == 404) LoadState.NotFound else LoadState.Failed(e.toErrorText())
             } catch (e: ApiException) {
                 _state.value = LoadState.Failed(e.toErrorText())
+            } finally {
+                _refreshing.value = false
             }
         }
     }

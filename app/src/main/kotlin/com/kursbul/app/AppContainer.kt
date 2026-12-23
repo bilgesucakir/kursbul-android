@@ -3,6 +3,7 @@ package com.kursbul.app
 import android.content.Context
 import com.kursbul.app.data.ApiAuthBackend
 import com.kursbul.app.data.AuthBackend
+import com.kursbul.app.platform.LocationPermissionSync
 import com.kursbul.app.platform.AppearanceStore
 import com.kursbul.app.platform.KeystoreTokenStore
 import com.kursbul.app.session.AppleReturnInbox
@@ -78,6 +79,15 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** Mesajlar: conversations, messages, block (API doc 21). */
     val chat: Chat = ChatApi(api)
 
+    /** Kurslarım and the kurs alanı (docs 20 and 21). */
+    val myCourses: com.kursbul.core.api.MyCourses = com.kursbul.core.api.MyCoursesApi(api)
+
+    /** Bildirimler: the inbox of the signed-in account. */
+    val notifications: com.kursbul.core.api.Notifications = com.kursbul.core.api.NotificationsApi(api)
+
+    /** The number on the bell: one for the app (web useUnreadNotifications). */
+    val unreadNotifications = com.kursbul.app.feature.notifications.UnreadNotifications(notifications)
+
     /** The ids of the saved courses, for the hearts. */
     val saved = SavedCourses(userActions)
 
@@ -90,6 +100,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     /** Who is signed in and which screen comes first (see [SessionManager]). */
     val sessionManager = SessionManager(backend, appScope)
+
+    /** The location permission: asked once after sign-in, its answer recorded at the API (doc 17 "App permissions"). */
+    val locationPermission = LocationPermissionSync(context, accountApi, appScope)
 
     /** The Apple sign-in address that came back through the App Link, until the sign-in screen takes it. */
     val appleReturns = AppleReturnInbox()

@@ -37,6 +37,10 @@ import com.kursbul.app.feature.messages.BlockedProvidersScreen
 import com.kursbul.app.feature.messages.ConversationScreen
 import com.kursbul.app.feature.messages.MessagesScreen
 import com.kursbul.app.feature.messages.NewMessageScreen
+import com.kursbul.app.feature.mycourses.CourseSpaceScreen
+import com.kursbul.app.feature.mycourses.SpaceView
+import com.kursbul.core.notifications.NotificationTarget
+import com.kursbul.app.feature.mycourses.JoinCourseScreen
 import com.kursbul.app.feature.mycourses.MyCoursesScreen
 import com.kursbul.app.feature.panel.PanelScreen
 import com.kursbul.app.feature.profile.ProfileScreen
@@ -50,6 +54,7 @@ import com.kursbul.app.feature.search.CourseScreen
 import com.kursbul.app.feature.search.ProviderScreen
 import com.kursbul.app.feature.search.SearchScreen
 import com.kursbul.app.ui.components.SignInPrompt
+import com.kursbul.app.platform.LocationPermissionGate
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
 import com.kursbul.app.feature.notifications.NotificationsPage
@@ -77,7 +82,15 @@ fun KursbulAppShell(
         val tabs = side.tabs()
         // Only a USER account saves, applies and writes; a kurum manager browses.
         val userId = account?.takeIf { it.accountType == AccountType.USER }?.id
+        // A USER is asked for the approximate location once after sign-in; the answer is recorded at the API (owner 2026-12-23)
+        if (userId != null) LocationPermissionGate(userId, com.kursbul.app.feature.auth.LocalAppContainer.current.locationPermission)
         val entry by navController.currentBackStackEntryAsState()
+        // The number on the bell (web useUnreadNotifications): read at sign-in, on every page change and every 60 s while the app is in front;
+        // only for a verified account (the API answers others with 403); cleared at sign-out
+        val unread = com.kursbul.app.feature.auth.LocalAppContainer.current.unreadNotifications
+        val countFor = account?.takeIf { it.emailVerified }?.id
+        androidx.compose.runtime.LaunchedEffect(countFor, entry?.destination?.route) { if (countFor != null) unread.refresh(countFor) else unread.reset() }
+        if (countFor != null) com.kursbul.app.feature.messages.PollWhileResumed(com.kursbul.app.feature.notifications.UnreadNotifications.POLL_MS) { unread.refresh(countFor) }
         Scaffold(
             containerColor = KursbulTheme.colors.bg,
             contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -129,8 +142,40 @@ fun KursbulAppShell(
                             }
                             if (userId != null) composable("${tab.route}-$INTERESTS") { InterestsScreen(userId, onBack = { navController.popBackStack() }) }
                         }
-                        if (tab == Tab.EXPLORE || tab == Tab.MY_COURSES) {
-                            composable("${tab.route}-$NOTIFICATIONS") { NotificationsPage(onBack = { navController.popBackStack() }) }
+                        if (tab == Tab.MY_COURSES && account != null) {
+                            // The kurs alanı of one course, and joining with an invite code
+                            composable(
+                                "${tab.route}-$SPACE/{id}?view={view}",
+                                arguments = listOf(
+                                    navArgument("id") { type = NavType.StringType },
+                                    navArgument("view") { type = NavType.StringType; nullable = true; defaultValue = null },
+                                ),
+                            ) { backStack ->
+                                CourseSpaceScreen(
+                                    account = account,
+                                    courseId = backStack.arguments?.getString("id").orEmpty(),
+                                    onBack = { navController.popBackStack() },
+                                    onOpenCourse = { navController.navigate("${tab.route}-$COURSE/$it") { launchSingleTop = true } },
+                                    onOpenProvider = { navController.navigate("${tab.route}-$PROVIDER/$it") { launchSingleTop = true } },
+                                    onMessage = { navController.navigate("${tab.route}-$NEW?courseId=$it") { launchSingleTop = true } },
+                                    onLeft = { navController.popBackStack() },
+                                    initialView = if (backStack.arguments?.getString("view") == "events") SpaceView.EVENTS else SpaceView.PROGRAM,
+                                )
+                            }
+                            composable("${tab.route}-$JOIN") {
+                                JoinCourseScreen(account = account, onBack = { navController.popBackStack() }, onSent = { navController.popBackStack() })
+                            }
+                        }
+                        if (tab != Tab.NOTIFICATIONS && tab != Tab.PANEL) {
+                            if (account != null) {
+                                composable("${tab.route}-$NOTIFICATIONS") {
+                                    NotificationsPage(
+                                        accountId = account.id,
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { target -> navController.openNotification(tab, target, userId != null) },
+                                    )
+                                }
+                            }
                         }
                         if (tab == Tab.APPLICATIONS) {
                             composable(
@@ -177,7 +222,7 @@ fun KursbulAppShell(
                                 }
                             }
                         }
-                        if (userId != null && (tab == Tab.EXPLORE || tab == Tab.PROFILE || tab == Tab.APPLICATIONS || tab == Tab.MESSAGES)) {
+                        if (userId != null && (tab == Tab.EXPLORE || tab == Tab.PROFILE || tab == Tab.APPLICATIONS || tab == Tab.MESSAGES || tab == Tab.MY_COURSES)) {
                             // Mesaj gönder: a new message about a course or a kurum, and one conversation. Each tab has its own copy, so back returns to the page
                             // the person came from (the course, the kurum, the application) and not to another tab.
                             composable(
@@ -213,7 +258,7 @@ fun KursbulAppShell(
                                 )
                             }
                         }
-                        if (tab == Tab.EXPLORE || tab == Tab.FIND || tab == Tab.PROFILE || tab == Tab.APPLICATIONS || tab == Tab.MESSAGES) {
+                        if (tab == Tab.EXPLORE || tab == Tab.FIND || tab == Tab.PROFILE || tab == Tab.APPLICATIONS || tab == Tab.MESSAGES || tab == Tab.MY_COURSES) {
                             // The public pages open inside the Ara tab, so the bottom bar stays and back returns to the list.
                             composable("${tab.route}-$COURSE/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
                                 CourseScreen(
@@ -240,6 +285,26 @@ fun KursbulAppShell(
                     }
                 }
             }
+        }
+    }
+}
+
+/** Where a notification goes (web notificationLink): pages of this tab when it has them, else the tab that owns the page. */
+private fun NavHostController.openNotification(tab: Tab, target: NotificationTarget, user: Boolean) {
+    when (target) {
+        NotificationTarget.MyCourses -> switchTo(Tab.MY_COURSES)
+        is NotificationTarget.Space -> {
+            switchTo(Tab.MY_COURSES)
+            navigate("${Tab.MY_COURSES.route}-$SPACE/${target.courseId}" + if (target.events) "?view=events" else "") { launchSingleTop = true }
+        }
+        is NotificationTarget.Conversation -> {
+            val id = target.conversationId
+            if (id != null && user) navigate("${tab.route}-$CONVERSATION/$id") { launchSingleTop = true } else switchTo(Tab.MESSAGES)
+        }
+        is NotificationTarget.Course -> navigate("${tab.route}-$COURSE/${target.courseId}") { launchSingleTop = true }
+        is NotificationTarget.Application -> {
+            switchTo(Tab.APPLICATIONS)
+            navigate("${Tab.APPLICATIONS.route}-$APPLICATION/${target.applicationId}?sent=false") { launchSingleTop = true }
         }
     }
 }
@@ -305,15 +370,22 @@ private fun TabRoot(
         Tab.EXPLORE -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId, onOpenNotifications = onOpenNotifications)
         Tab.FIND -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId)
         Tab.NOTIFICATIONS -> NotificationsScreen()
-        Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(onOpenNotifications)
-        Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else if (userId != null) ApplicationsScreen(userId, onOpenApplication, onFindCourses)
-        Tab.MESSAGES -> if (account == null) Prompt(R.string.tab_messages, R.string.prompt_messages, onSignIn, onSignUp) else if (userId != null) MessagesScreen(userId, onOpenConversation, onFindCourses)
+        Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(
+            account = account,
+            onOpenNotifications = onOpenNotifications,
+            onOpenSpace = { onOpenPage("$SPACE/$it") },
+            onJoin = { onOpenPage(JOIN) },
+            onFindCourses = onFindCourses,
+        )
+        Tab.APPLICATIONS -> if (account == null) Prompt(R.string.tab_applications, R.string.prompt_applications, onSignIn, onSignUp) else if (userId != null) ApplicationsScreen(userId, onOpenApplication, onFindCourses, onOpenNotifications)
+        Tab.MESSAGES -> if (account == null) Prompt(R.string.tab_messages, R.string.prompt_messages, onSignIn, onSignUp) else if (userId != null) MessagesScreen(userId, onOpenConversation, onFindCourses, onOpenNotifications)
         Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(
             account, onSignOut, onOpenSaved, onOpenSessions, onOpenBlocked,
             onOpenSecurity = { onOpenPage(SECURITY) },
             onOpenNotifications = { onOpenPage(PREFS) },
             onOpenInterests = { onOpenPage(INTERESTS) },
             onOpenData = { onOpenPage(DATA) },
+            onOpenInbox = onOpenNotifications,
         )
         Tab.PANEL -> PanelScreen()
     }
@@ -331,6 +403,8 @@ private const val SAVED = "saved"
 private const val SESSIONS = "sessions"
 private const val APPLY = "apply"
 private const val APPLICATION = "application"
+private const val SPACE = "space"
+private const val JOIN = "join"
 private const val CONVERSATION = "conversation"
 private const val NEW = "new"
 private const val BLOCKED = "blocked"

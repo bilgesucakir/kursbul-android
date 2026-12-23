@@ -45,15 +45,25 @@ data class ProfileFormState(
  * After the 200 the app loads the account again ([onSaved]) so every screen shows the new name.
  */
 class ProfileViewModel(
-    private val account: Account,
+    account: Account,
     private val backend: ProfileBackend,
     private val onSaved: suspend () -> Unit,
 ) : ViewModel() {
     private val _state = MutableStateFlow(ProfileFormState(account.firstName, account.lastName, account.phone.orEmpty()))
     val state: StateFlow<ProfileFormState> = _state.asStateFlow()
 
+    /** The account as last read: `PUT /profile` sends its home location back as it is. */
+    private var account: Account = account
+
     /** What was last saved (or came with the account): Vazgeç goes back to it. */
     private var committed = Triple(account.firstName, account.lastName, account.phone.orEmpty())
+
+    /** The account was read again: the shown values follow it, unless the person is editing or saving. */
+    fun sync(fresh: Account) {
+        account = fresh
+        committed = Triple(fresh.firstName, fresh.lastName, fresh.phone.orEmpty())
+        _state.update { if (it.editing || it.busy) it else it.copy(firstName = committed.first, lastName = committed.second, phone = committed.third) }
+    }
 
     fun edit() = _state.update { if (it.busy) it else it.copy(editing = true, message = null) }
 

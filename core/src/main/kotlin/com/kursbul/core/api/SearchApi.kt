@@ -55,8 +55,8 @@ public class SearchApi(private val api: ApiClient) : PublicCatalog {
         api.get(listOf("courses", "map", "clusters"), clusterQuery(filters, bounds, zoom), authenticated = false)
 
     public companion object {
-        /** The page size of the list (the API allows 1 to 50, default 20). */
-        public const val PAGE_SIZE: Int = 20
+        /** Lines per page of every paged list: 10, as the web on a phone (web pageSize.ts LIST_SIZE_PHONE, owner 2026-12-18). The API allows 1 to 50. */
+        public const val PAGE_SIZE: Int = 10
 
         /** The API refuses a text over 100 characters. */
         public const val MAX_QUERY_LENGTH: Int = SearchFilters.MAX_QUERY_LENGTH

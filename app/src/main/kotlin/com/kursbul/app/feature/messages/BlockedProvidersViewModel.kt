@@ -24,6 +24,8 @@ data class BlockedUiState(
     /** The name of the kurum whose block was just lifted. */
     val unblockedName: String? = null,
     val failed: ErrorText? = null,
+    /** A pulled reload is running (the list stays). */
+    val refreshing: Boolean = false,
 )
 
 /** Engellenen kurumlar (web AccountBlockedView): the kurums this account blocked, each with "Engeli kaldır" (asks first; it is the thread's unblock). */
@@ -35,8 +37,15 @@ class BlockedProvidersViewModel(private val accountId: String, private val chat:
         load()
     }
 
-    fun load() {
-        _state.update { BlockedUiState() }
+    fun load() = load(pulled = false)
+
+    /** Pull to refresh: reads the list again while it stays on screen. */
+    fun refresh() {
+        if (!_state.value.busy && !_state.value.refreshing) load(pulled = true)
+    }
+
+    private fun load(pulled: Boolean) {
+        _state.update { if (pulled) it.copy(refreshing = true, loadError = null) else BlockedUiState() }
         viewModelScope.launch {
             try {
                 val list = chat.blocks(accountId)
@@ -45,6 +54,8 @@ class BlockedProvidersViewModel(private val accountId: String, private val chat:
                 throw e
             } catch (e: ApiException) {
                 _state.update { it.copy(loadError = e.toErrorText()) }
+            } finally {
+                _state.update { it.copy(refreshing = false) }
             }
         }
     }

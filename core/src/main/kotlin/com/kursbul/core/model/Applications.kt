@@ -192,6 +192,15 @@ public data class ApplicationDetail(
     @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
     @Serializable(with = InstantSerializer::class) val acceptedAt: Instant? = null,
     @Serializable(with = InstantSerializer::class) val finalStatusAt: Instant? = null,
+    /** Every status the application went through with its time, newest first (API doc 19 `history`, 2026-12-23); empty from an older API. */
+    val history: List<ApplicationStep> = emptyList(),
 ) {
     override fun toString(): String = "ApplicationDetail(id=$id, status=$status)"
 }
+
+/** One step of an application: the status it moved to and when. */
+@Serializable
+public data class ApplicationStep(
+    val status: ApplicationStatus,
+    @Serializable(with = InstantSerializer::class) val at: Instant,
+)

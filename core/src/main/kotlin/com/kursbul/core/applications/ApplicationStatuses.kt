@@ -2,6 +2,7 @@ package com.kursbul.core.applications
 
 import com.kursbul.core.model.ApplicationDetail
 import com.kursbul.core.model.ApplicationStatus
+import com.kursbul.core.model.ApplicationStep
 import java.time.Instant
 
 /** What the applicant may do in each status, and the little timeline of one application (web `src/applications/status.ts`, API doc 19 status machine). */
@@ -47,19 +48,21 @@ public object ApplicationStatuses {
         ApplicationStatus.SUBMITTED, ApplicationStatus.IN_REVIEW, ApplicationStatus.UNKNOWN -> Tone.NEUTRAL
     }
 
-    public enum class TimelineKey { SUBMITTED, ACCEPTED, ENDED }
+    private val ENDED = setOf(
+        ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.LEFT, ApplicationStatus.REMOVED, ApplicationStatus.COURSE_DELETED,
+    )
 
-    public data class TimelineEntry(val key: TimelineKey, val at: Instant, val status: ApplicationStatus? = null)
-
-    private val ENDED = setOf(ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.LEFT, ApplicationStatus.REMOVED)
-
-    /** The API gives dates, not a history list: sent, accepted, and the end (rejected, withdrawn, left, removed). Oldest first. */
-    public fun timeline(app: ApplicationDetail): List<TimelineEntry> {
-        val out = mutableListOf<TimelineEntry>()
-        app.submittedAt?.let { out += TimelineEntry(TimelineKey.SUBMITTED, it) }
-        app.acceptedAt?.let { out += TimelineEntry(TimelineKey.ACCEPTED, it) }
+    /**
+     * Süreç: every status the application went through with its time, newest first (owner 2026-12-23): the API `history` (doc 19).
+     * An older API without it gives the dates it has instead: sent, accepted and the end.
+     */
+    public fun steps(app: ApplicationDetail): List<ApplicationStep> {
+        if (app.history.isNotEmpty()) return app.history.sortedByDescending { it.at }
+        val out = mutableListOf<ApplicationStep>()
+        app.submittedAt?.let { out += ApplicationStep(ApplicationStatus.SUBMITTED, it) }
+        app.acceptedAt?.let { out += ApplicationStep(ApplicationStatus.ACCEPTED, it) }
         val ended = app.finalStatusAt
-        if (ended != null && app.status in ENDED) out += TimelineEntry(TimelineKey.ENDED, ended, app.status)
-        return out.sortedBy { it.at }
+        if (ended != null && app.status in ENDED) out += ApplicationStep(app.status, ended)
+        return out.sortedByDescending { it.at }
     }
 }

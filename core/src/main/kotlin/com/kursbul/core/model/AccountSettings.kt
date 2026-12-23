@@ -55,3 +55,11 @@ public object NotificationTypes {
     public const val NEW_APPLICATION: String = "NEW_APPLICATION"
     public const val EMAIL: String = "EMAIL"
 }
+
+/** The answer to a phone permission, as the phone reports it now (`PUT .../app-permissions/{platform}/{permission}`, API doc 17). */
+@Serializable
+public enum class AppPermissionStatus { GRANTED, DENIED }
+
+/** Body of `PUT /accounts/{accountId}/app-permissions/android/location`. */
+@Serializable
+public data class AppPermissionRequest(val status: AppPermissionStatus)

@@ -1,5 +1,8 @@
 package com.kursbul.app.feature.profile
 
+import androidx.compose.runtime.LaunchedEffect
+import com.kursbul.app.ui.components.PillKind
+import com.kursbul.app.ui.components.StatusPill
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -66,12 +69,32 @@ fun ProfileScreen(
     onOpenNotifications: () -> Unit,
     onOpenInterests: () -> Unit,
     onOpenData: () -> Unit,
+    /** The bell: Bildirimler (onOpenNotifications is the notification settings page). */
+    onOpenInbox: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
+    // Pull to refresh (owner 2026-12-23): the account is read again (a name or phone changed on the web shows up)
+    val sessions = com.kursbul.app.feature.auth.LocalAppContainer.current.sessionManager
+    var refreshing by remember { mutableStateOf(false) }
     val fullName = "${account.firstName} ${account.lastName}".trim()
     val isUser = account.accountType == AccountType.USER
-    PageFrame(title = stringResource(R.string.tab_profile)) {
+    PageFrame(
+        header = { com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_profile), onOpenInbox) },
+        refreshing = refreshing,
+        onRefresh = {
+            if (!refreshing) {
+                refreshing = true
+                scope.launch {
+                    try {
+                        sessions.refreshAccount()
+                    } finally {
+                        refreshing = false
+                    }
+                }
+            }
+        },
+    ) {
         SectionCard(title = stringResource(R.string.profile_signed_in_as)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
                 ProviderLogo(url = null, name = fullName, size = KursbulSpacing.logo, typeColor = KursbulTheme.colors.typeEducation)
@@ -115,6 +138,8 @@ fun ProfileScreen(
 private fun DetailsCard(account: Account) {
     val vm = appViewModel(key = "profile-${account.id}") { c, _ -> ProfileViewModel(account, c.profileBackend) { c.sessionManager.refreshAccount() } }
     val state by vm.state.collectAsStateWithLifecycle()
+    // A reloaded account (pull to refresh, or a save) reaches the card; while editing the typed values stay
+    LaunchedEffect(account) { vm.sync(account) }
     val colors = KursbulTheme.colors
     val locale = currentLocale()
     val editLabel = stringResource(R.string.profile_edit_cd)
@@ -169,12 +194,17 @@ private fun DetailsCard(account: Account) {
             FactRow(stringResource(R.string.appdetail_name), "${state.firstName} ${state.lastName}".trim())
             FactRow(stringResource(R.string.field_phone), state.phone.ifBlank { stringResource(R.string.profile_phone_none) })
         }
-        FactRow(stringResource(R.string.field_email), account.email)
-        Text(
-            text = stringResource(if (account.emailVerified) R.string.profile_email_verified else R.string.profile_email_not_verified),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (account.emailVerified) colors.success else colors.muted,
-        )
+        // The address and a short "Doğrulandı" pill on the same line, like the web (owner 2026-12-23: no extra sentence under it)
+        Column {
+            Text(text = stringResource(R.string.field_email), style = MaterialTheme.typography.labelMedium, color = colors.muted)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                Text(text = account.email, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f, fill = false))
+                StatusPill(
+                    text = stringResource(if (account.emailVerified) R.string.profile_email_verified else R.string.profile_email_not_verified),
+                    kind = if (account.emailVerified) PillKind.SUCCESS else PillKind.WARNING,
+                )
+            }
+        }
         account.birthDate?.let { date ->
             FactRow(stringResource(R.string.field_birth_date), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date))
         }

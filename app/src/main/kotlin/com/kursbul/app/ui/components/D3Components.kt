@@ -1,5 +1,11 @@
 package com.kursbul.app.ui.components
 
+import androidx.compose.foundation.layout.offset
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -379,5 +385,48 @@ fun DialogButtons(
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
         confirm(Modifier.fillMaxWidth())
         SecondaryButton(text = cancelText, onClick = onCancel, enabled = cancelEnabled, modifier = Modifier.fillMaxWidth())
+    }
+}
+
+/** A tab's title on the band with the bell (Bildirimler) at its right end: every tab of the bottom bar has it (owner 2026-12-23). */
+@Composable
+fun BandTitleWithBell(title: String, onBell: () -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        BandTitle(title, modifier = Modifier.weight(1f))
+        NotificationBell(onBell)
+    }
+}
+
+/**
+ * The bell on the band (web SiteHeader): opens Bildirimler; a coral badge with the unread number ("99+" past 99) while anything is unread.
+ * The number comes from the app's one counter ([com.kursbul.app.feature.notifications.UnreadNotifications]); it is read out with the name.
+ */
+@Composable
+fun NotificationBell(onClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    val unread by com.kursbul.app.feature.auth.LocalAppContainer.current.unreadNotifications.count.collectAsState()
+    val label = if (unread > 0) {
+        androidx.compose.ui.res.pluralStringResource(com.kursbul.app.R.plurals.notifications_bell_unread, unread, unread)
+    } else {
+        androidx.compose.ui.res.stringResource(com.kursbul.app.R.string.notifications_open)
+    }
+    // The badge sits beside the button, not inside it: the button clips its content to its round shape
+    Box {
+        androidx.compose.material3.IconButton(onClick = onClick, modifier = Modifier.semantics { contentDescription = label }) {
+            Icon(painterResource(com.kursbul.app.R.drawable.ic_tab_bell), contentDescription = null, tint = colors.onBand)
+        }
+        if (unread > 0) {
+            Text(
+                text = if (unread > 99) "99+" else unread.toString(),
+                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
+                color = colors.onType,
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .offset(x = (-2).dp, y = 4.dp)
+                    .background(colors.typeArt, KursbulShapes.pill)
+                    .padding(horizontal = 6.dp, vertical = 1.dp)
+                    .clearAndSetSemantics { },
+            )
+        }
     }
 }

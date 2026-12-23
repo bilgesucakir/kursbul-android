@@ -1,6 +1,11 @@
 package com.kursbul.core.api
 
+import com.kursbul.core.model.AcceptingRequest
+import com.kursbul.core.model.CourseCounts
+import com.kursbul.core.model.CourseSort
+import com.kursbul.core.model.CourseStatus
 import com.kursbul.core.model.Membership
+import com.kursbul.core.model.ProviderCourse
 import com.kursbul.core.model.Page
 import com.kursbul.core.model.PanelApplicationRow
 import com.kursbul.core.model.PanelConversation
@@ -24,6 +29,29 @@ public interface Providers {
     public suspend fun applications(providerId: String, status: String? = null, unseen: Boolean? = null, size: Int = 1): Page<PanelApplicationRow>
 
     public suspend fun conversations(providerId: String, size: Int): Page<PanelConversation>
+
+    // ---- Kurslar (API doc 16, web courseApi)
+
+    public suspend fun courseCounts(providerId: String): CourseCounts
+
+    /** One page of the Kurslar list; [status] null is every status. */
+    public suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int): Page<PanelCourse>
+
+    public suspend fun course(providerId: String, courseId: String): ProviderCourse
+
+    public suspend fun publish(providerId: String, courseId: String)
+
+    /** Back to a draft (Taslağa al). */
+    public suspend fun unpublish(providerId: String, courseId: String)
+
+    public suspend fun archive(providerId: String, courseId: String)
+
+    /** A new draft with the same fields; answers the copy. */
+    public suspend fun duplicate(providerId: String, courseId: String): ProviderCourse
+
+    public suspend fun deleteCourse(providerId: String, courseId: String)
+
+    public suspend fun setAccepting(providerId: String, courseId: String, accepting: Boolean, version: Int): ProviderCourse
 }
 
 public class ProviderApi(private val api: ApiClient) : Providers {
@@ -49,4 +77,35 @@ public class ProviderApi(private val api: ApiClient) : Providers {
 
     override suspend fun conversations(providerId: String, size: Int): Page<PanelConversation> =
         api.get(listOf("providers", providerId, "conversations"), listOf("sort" to "NEWEST", "page" to "0", "size" to size.toString()))
+
+    private fun coursePath(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId) + more
+
+    override suspend fun courseCounts(providerId: String): CourseCounts = api.get(listOf("providers", providerId, "courses", "counts"))
+
+    override suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int): Page<PanelCourse> =
+        api.get(
+            listOf("providers", providerId, "courses"),
+            buildList {
+                status?.let { add("status" to it.name) }
+                add("sort" to sort.name)
+                add("page" to page.toString())
+                add("size" to size.toString())
+            },
+        )
+
+    override suspend fun course(providerId: String, courseId: String): ProviderCourse = api.get(coursePath(providerId, courseId))
+
+    override suspend fun publish(providerId: String, courseId: String): Unit = api.postEmpty(coursePath(providerId, courseId, "publish"))
+
+    override suspend fun unpublish(providerId: String, courseId: String): Unit = api.postEmpty(coursePath(providerId, courseId, "unpublish"))
+
+    override suspend fun archive(providerId: String, courseId: String): Unit = api.postEmpty(coursePath(providerId, courseId, "archive"))
+
+    override suspend fun duplicate(providerId: String, courseId: String): ProviderCourse =
+        api.request(ApiRequest("POST", coursePath(providerId, courseId, "duplicate")), ProviderCourse.serializer())
+
+    override suspend fun deleteCourse(providerId: String, courseId: String): Unit = api.delete(coursePath(providerId, courseId))
+
+    override suspend fun setAccepting(providerId: String, courseId: String, accepting: Boolean, version: Int): ProviderCourse =
+        api.put(coursePath(providerId, courseId, "accepting-applications"), AcceptingRequest(accepting, version))
 }

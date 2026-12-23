@@ -44,11 +44,12 @@ fun ageRangeText(min: Int?, max: Int?, resources: Resources): String = when {
     else -> ""
 }
 
-private fun gradesText(card: CourseCard, resources: Resources): String {
-    if (card.allGradeLevels) return resources.getString(R.string.grade_all)
+private fun gradesText(card: CourseCard, resources: Resources): String = gradesText(card.allGradeLevels, card.gradeMin, card.gradeMax, resources)
+
+/** "3.–5. sınıf", "Tüm sınıflar"; empty when none is given (also for the kurum panel course page). */
+fun gradesText(allGradeLevels: Boolean, min: Int?, max: Int?, resources: Resources): String {
+    if (allGradeLevels) return resources.getString(R.string.grade_all)
     fun grade(n: Int) = if (n == UNIVERSITY_GRADE) resources.getString(R.string.grade_university) else resources.getString(R.string.grade_number, n)
-    val min = card.gradeMin
-    val max = card.gradeMax
     return when {
         min != null && max != null -> if (min == max) grade(min) else resources.getString(R.string.grade_range, grade(min), grade(max))
         min != null -> resources.getString(R.string.grade_from, grade(min))

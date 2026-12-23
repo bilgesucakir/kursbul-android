@@ -2,6 +2,7 @@ package com.kursbul.app.ui
 
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.PanelPage
+import com.kursbul.app.feature.panel.courses.CourseTab
 import com.kursbul.core.model.Membership
 import com.kursbul.app.ui.navigation.Side
 import com.kursbul.app.ui.navigation.Tab
@@ -50,5 +51,17 @@ class TabsTest {
         )
         assertEquals(PanelPage.entries.toList(), PanelPage.entries.filter { it.shownFor(pro) })
         assertEquals(PanelPage.entries.toList(), PanelPage.entries.filter { it.shownFor(null) })
+    }
+
+    @Test
+    fun starterCourseTabsLeaveOutMembersAttendanceAndDues() {
+        val starter = Membership(state = "ACTIVE", planCode = "STARTER")
+
+        assertEquals(
+            listOf(CourseTab.INFO, CourseTab.SCHEDULE, CourseTab.APPLICATIONS, CourseTab.SPACE),
+            CourseTab.shownFor(starter),
+        )
+        assertEquals(CourseTab.entries.toList(), CourseTab.shownFor(Membership(state = "ACTIVE", planCode = "PRO")))
+        assertEquals(CourseTab.entries.toList(), CourseTab.shownFor(null))
     }
 }

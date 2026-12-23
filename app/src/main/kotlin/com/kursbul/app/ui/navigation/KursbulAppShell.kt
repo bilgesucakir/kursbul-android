@@ -10,6 +10,7 @@ import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -151,7 +152,39 @@ fun KursbulAppShell(
                         if (tab == Tab.PANEL) {
                             composable("${tab.route}-$PANEL_PAGE/{page}", arguments = listOf(navArgument("page") { type = NavType.StringType })) { backStack ->
                                 val page = backStack.arguments?.getString("page")?.let { name -> PanelPage.entries.firstOrNull { it.name == name } } ?: PanelPage.COURSES
-                                PanelSoonPage(page, onBack = { navController.popBackStack() })
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (page == PanelPage.COURSES && ready != null) {
+                                    com.kursbul.app.feature.panel.courses.PanelCoursesScreen(
+                                        providerId = ready.provider.id,
+                                        courseLimit = com.kursbul.core.panel.PlanAccess.limit(ready.membership, "MAX_COURSES"),
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
+                                        onAdd = { navController.navigate("${tab.route}-$PANEL_COURSE_NEW") },
+                                    )
+                                } else {
+                                    PanelSoonPage(page, onBack = { navController.popBackStack() })
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_COURSE/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                val id = backStack.arguments?.getString("id").orEmpty()
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.courses.PanelCourseScreen(
+                                        providerId = ready.provider.id,
+                                        courseId = id,
+                                        membership = ready.membership,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenCopy = { copy ->
+                                            navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}") { inclusive = true } }
+                                        },
+                                    )
+                                }
+                            }
+                            // Kurs ekle: the form is the next slice of 5b; until then the page says where to add a course
+                            composable("${tab.route}-$PANEL_COURSE_NEW") {
+                                com.kursbul.app.feature.panel.courses.PanelCourseNewSoon(onBack = { navController.popBackStack() })
                             }
                         }
                         if (tab == Tab.PROFILE) {
@@ -432,6 +465,8 @@ private fun Prompt(@StringRes title: Int, @StringRes text: Int, onSignIn: () -> 
 private const val COURSE = "course"
 private const val PROVIDER = "provider"
 private const val PANEL_PAGE = "page"
+private const val PANEL_COURSE = "pcourse"
+private const val PANEL_COURSE_NEW = "pcourse-new"
 private const val NOTIFICATIONS = "notifications"
 private const val SAVED = "saved"
 private const val SESSIONS = "sessions"

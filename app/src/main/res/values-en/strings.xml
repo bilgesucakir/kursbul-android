@@ -23,7 +23,6 @@
     <string name="panel_applications">Applications</string>
     <string name="panel_messages">Messages</string>
     <string name="panel_stats">Statistics</string>
-    <string name="panel_notifications">Notifications</string>
 
     <!-- Form checks (core ValidationError) -->
     <string name="validation_name_required">This field cannot be empty.</string>
@@ -1198,4 +1197,67 @@
     <string name="push_off_title">Notifications are off on this phone</string>
     <string name="push_off_text">Allow notifications to see answers to your applications and new messages right away.</string>
     <string name="push_off_action">Turn on notifications</string>
+    <!-- Kurum paneli (Android 5a) -->
+    <string name="panel_role_owner">Provider manager</string>
+    <string name="panel_role_staff">Provider staff</string>
+    <string name="panel_plan_starter">Starter</string>
+    <string name="panel_plan_pro">Professional</string>
+    <string name="panel_pages">Pages</string>
+    <string name="panel_provider_info">Details</string>
+    <string name="panel_locations">Locations</string>
+    <string name="panel_team">Team</string>
+    <string name="panel_settings">Settings</string>
+    <string name="panel_membership">Membership</string>
+    <string name="panel_row_courses">Your courses, drafts and course pages</string>
+    <string name="panel_row_students">Student records</string>
+    <string name="panel_row_dues">Monthly dues and payments</string>
+    <string name="panel_row_equipment">Equipment and loans</string>
+    <string name="panel_row_applications">Incoming applications</string>
+    <string name="panel_row_messages">Conversations with applicants</string>
+    <string name="panel_row_stats">Views and application numbers</string>
+    <string name="panel_row_membership">Your plan and its limits</string>
+    <string name="panel_row_info">Name, logo, contact and description</string>
+    <string name="panel_row_locations">Addresses and map pins</string>
+    <string name="panel_row_team">People who manage the provider with you</string>
+    <string name="panel_row_settings">Notifications, handover and deletion</string>
+    <string name="panel_soon">This page comes to Android in a later step. For now you can use it in the provider panel at kursbul.app.</string>
+    <string name="panel_none_title">You have no provider yet</string>
+    <string name="panel_none_text">To publish courses, first create your provider at kursbul.app.</string>
+    <string name="panel_load_error">The provider could not be loaded.</string>
+    <string name="panel_home_nothing">Nothing is waiting.</string>
+    <string name="panel_home_nothing_hint">New applications, unread messages, draft courses, unpinned locations or an ending membership show up here.</string>
+    <string name="panel_home_failed">This part could not be loaded.</string>
+    <string name="panel_home_waiting">Waiting</string>
+    <string name="panel_home_courses">Courses</string>
+    <string name="panel_home_provider">Provider</string>
+    <string name="panel_home_new">%1$s new applications</string>
+    <string name="panel_home_to_applications">Go to applications</string>
+    <string name="panel_home_tryouts">%1$s applications are waiting for a tryout result</string>
+    <string name="panel_home_unread">%1$s conversations have unread messages</string>
+    <string name="panel_home_to_messages">Go to messages</string>
+    <string name="panel_home_draft_one">Draft course: %1$s</string>
+    <plurals name="panel_home_draft_many">
+        <item quantity="one">%1$d draft course</item>
+        <item quantity="other">%1$d draft courses</item>
+    </plurals>
+    <string name="panel_home_finish">Finish</string>
+    <string name="panel_home_closed_one">%1$s does not accept applications</string>
+    <plurals name="panel_home_closed_many">
+        <item quantity="one">%1$d course does not accept applications</item>
+        <item quantity="other">%1$d courses do not accept applications</item>
+    </plurals>
+    <string name="panel_home_open">Open</string>
+    <string name="panel_home_to_courses">Go to courses</string>
+    <string name="panel_home_pin_one">%1$s is not on the map, no pin set</string>
+    <plurals name="panel_home_pin_many">
+        <item quantity="one">%1$d location is not on the map, no pin set</item>
+        <item quantity="other">%1$d locations are not on the map, no pin set</item>
+    </plurals>
+    <string name="panel_home_fix">Fix</string>
+    <string name="panel_home_to_locations">Go to locations</string>
+    <string name="panel_home_free_ends">The free month ends on %1$s</string>
+    <string name="panel_home_ends_soon">Your membership ends on %1$s</string>
+    <string name="panel_home_grace">Your membership payment is pending</string>
+    <string name="panel_home_no_membership">You have no membership</string>
+    <string name="panel_home_to_membership">Go to membership</string>
 </resources>

@@ -206,12 +206,14 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     @androidx.annotation.DrawableRes icon: Int? = null,
+    /** false: as wide as its text (a button at the end of a row), not the whole width. */
+    fill: Boolean = true,
 ) {
     val colors = KursbulTheme.colors
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
+        modifier = (if (fill) modifier.fillMaxWidth() else modifier).defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primarySoft.compositeOver(colors.surface),

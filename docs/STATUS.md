@@ -11,7 +11,7 @@ Last updated: 2026-12-20.
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
 | Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3c (2026-12-20) maps (Ara Liste / Harita, course page place map + nearby stops, kurum locations map); 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; Başvur built in Android 4; Mesaj gönder open |
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Ayarlar), Bildirimler | | 🟡 Partly done: Başvurularım and Başvur built (see "Android 4: Başvur and Başvurularım"), Profil with Kaydettiklerim and Oturumlar; Mesajlar (user side), Mesaj gönder and Engellenen kurumlar built (see "Android 4: Mesajlar"); Profil settings built: Şifre ve e-posta, Bildirim ayarları, İlgi alanları, Verilerimi indir (see "Android 4: Profil settings"); Kurslarım, kurs alanı and Davet kodu ile katıl built (see "Android 4: Kurslarım"); Bildirimler built (see "Android 4: Bildirimler"). Kampanyalar dropped: the web has no user page for it (promotions are admin only) |
-| Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ⏳ Open |
+| Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | 5a done 2026-12-23 (home, Bildirimler tab); next 5b Kurslar, 5c Başvurular + Mesajlar, 5d Kurum pages + İstatistikler | 🔨 In progress |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
 | Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | ⏳ Open |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
@@ -157,6 +157,8 @@ Not added yet (later steps, each needs its own OSV check): Play Billing. No depe
 
 ## 4. Open decisions
 
+- **Later: a visual İstatistikler (owner 2026-12-23), web and Android.** Redo the page as clear, plain charts: bar charts, circle (donut) charts and similar, good-looking and simple, few words, no clutter. Show the views of each course (görüntülenme sayısı; the API already counts views, doc 22 overview / funnel) next to its applications. Same design on the web panel and the Android İstatistikler page. Not started; do it after the Android panel steps. **Design chosen (owner 2026-12-23):** build it like docs/mocks/istatistikler-mock.html (kursbul-vue-ui): top tiles with change against the previous period, Görüntülenme ve başvuru steps, weekly bars, Kurslara göre (views, applications, rate, accepted), status and gender rings, age and demand bars; type colours with every number written next to its colour. (web note: kursbul-vue-ui docs/tabs/panel-stats.md section 3)
+
 - **Tab bars changed (owner, 2026-12-13), done in Android 3b:** user **Ara, Kurslarım, Başvurularım, Mesajlar, Profil** (Bildirimler from a bell on Ara and Kurslarım, no longer inside Profil); Kurum **Kurs ara, Kurum paneli, Bildirimler, Profil** (Mesajlar stays a page in Kurum paneli). Same on iOS. Needs: `Tabs.kt`, tab strings and the tab-list tests.
 
 - **Map dark mode (done 2026-12-20):** the web inverts the positron style with a CSS filter; Android uses OpenFreeMap's own dark style (`https://tiles.openfreemap.org/styles/dark`) when the theme is dark and positron in light (`ui/map/MapLibreView.kt`). Looked fine on the emulator; the light path was not screenshotted (the app was set to dark).
@@ -207,3 +209,13 @@ Every list the web pages is paged on Android too, with the same control, and eve
 | A conversation | older messages, 30 | older messages, 30 |
 | Kurs alanı Duyurular / Etkinlikler | "Daha fazla" | "Daha fazla" |
 | Kurslarım (courses, pending joins, upcoming events) | one read of 100 / 100 / 5, no pager | the same |
+
+## Android 5a: Kurum paneli home (2026-12-23)
+
+- **Store:** `PanelStore` (AppContainer) loads the kurum (`GET /accounts/{id}/provider`, 404 NO_PROVIDER means no kurum) and its membership when a kurum manager signs in; reset on sign-out. A failed membership call leaves it null (then nothing is hidden).
+- **Plan gating** (`core/panel/PlanAccess`, as web planAccess.ts): Başlangıç (STARTER) hides Öğrenciler, Aidat, Malzeme and Ekip; Profesyonel and unknown show everything. Ayarlar is hidden from staff. Membership `planCode` and `purchaseHint` may be null.
+- **Genel bakış** (`core/panel/Overview`, as web panel/overview.ts): Bekleyenler (new applications, tryouts, unread threads), Kurslar (drafts, not accepting), Kurum (unpinned locations, membership notices). Six sources load in parallel, each fails on its own; pull to refresh.
+- **Look = web quiet panel:** `PanelGroupCard` with a round dot and a count in the group colour (Bekleyenler music, Kurslar education, Kurum crafts), text left and a soft button right (`SecondaryButton(fill = false)`); menu rows with the web icons and tones (`PanelTone`). Kurum card: logo, name, role, plan pill.
+- **Pages:** the menu (Kurslar, Öğrenciler, Aidat, Malzeme, Başvurular, Mesajlar, İstatistikler, Üyelik; Kurum: Bilgiler, Konumlar, Ekip, Ayarlar) opens a "soon" page until 5b–5d.
+- **Kurum Bildirimler tab:** the user Bildirimler page reused (`NotificationsPage(userSide = false)`, no back chip); Profil on the kurum side has no bell (owner).
+- **Tests:** PanelLogicTest (core: gating, overview lines), TabsTest (menu order, Başlangıç vs Profesyonel pages).

@@ -106,6 +106,10 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val pushTaps = com.kursbul.app.push.PushTaps()
 
     /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */
+    /** The kurum side: the kurum of the signed-in manager and its plan (read at every kurum sign-in, cleared at sign-out). */
+    val providers: com.kursbul.core.api.Providers = com.kursbul.core.api.ProviderApi(api)
+    val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)
+
     val sessionManager = SessionManager(backend, appScope, beforeSignOut = { push.signingOut(it) })
 
     init {
@@ -113,8 +117,14 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
         appScope.launch {
             sessionManager.state.collect { s ->
                 when (s) {
-                    is com.kursbul.app.session.AppState.Ready -> push.signedIn(s.account.id)
-                    is com.kursbul.app.session.AppState.SignedOut -> push.signedOut()
+                    is com.kursbul.app.session.AppState.Ready -> {
+                        push.signedIn(s.account.id)
+                        if (s.account.accountType == com.kursbul.core.model.AccountType.PROVIDER_MANAGER) panel.load(s.account.id) else panel.reset()
+                    }
+                    is com.kursbul.app.session.AppState.SignedOut -> {
+                        push.signedOut()
+                        panel.reset()
+                    }
                     else -> Unit
                 }
             }

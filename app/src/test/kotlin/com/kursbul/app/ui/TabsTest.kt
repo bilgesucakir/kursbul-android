@@ -2,6 +2,7 @@ package com.kursbul.app.ui
 
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.PanelPage
+import com.kursbul.core.model.Membership
 import com.kursbul.app.ui.navigation.Side
 import com.kursbul.app.ui.navigation.Tab
 import com.kursbul.app.ui.navigation.tabs
@@ -33,12 +34,21 @@ class TabsTest {
     @Test
     fun thePanelPagesFollowTheWebMenuOrder() {
         assertEquals(
-            listOf(
-                R.string.panel_overview, R.string.panel_provider, R.string.panel_courses, R.string.panel_students, R.string.panel_dues,
-                R.string.panel_equipment, R.string.panel_applications, R.string.panel_messages, R.string.panel_stats,
-                R.string.panel_notifications,
-            ),
-            PanelPage.entries.map { it.label },
+            listOf(PanelPage.COURSES, PanelPage.STUDENTS, PanelPage.DUES, PanelPage.EQUIPMENT, PanelPage.APPLICATIONS, PanelPage.MESSAGES, PanelPage.STATS, PanelPage.MEMBERSHIP),
+            PanelPage.MAIN,
         )
+        assertEquals(listOf(PanelPage.INFO, PanelPage.LOCATIONS, PanelPage.TEAM, PanelPage.SETTINGS), PanelPage.PROVIDER)
+    }
+
+    @Test
+    fun starterHidesTheProPagesAndTeamWhileProShowsAll() {
+        val starter = Membership(state = "ACTIVE", planCode = "STARTER")
+        val pro = Membership(state = "ACTIVE", planCode = "PRO")
+        assertEquals(
+            listOf(PanelPage.COURSES, PanelPage.APPLICATIONS, PanelPage.MESSAGES, PanelPage.STATS, PanelPage.MEMBERSHIP, PanelPage.INFO, PanelPage.LOCATIONS, PanelPage.SETTINGS),
+            PanelPage.entries.filter { it.shownFor(starter, "OWNER") },
+        )
+        assertEquals(PanelPage.entries.toList(), PanelPage.entries.filter { it.shownFor(pro) })
+        assertEquals(PanelPage.entries.toList(), PanelPage.entries.filter { it.shownFor(null) })
     }
 }

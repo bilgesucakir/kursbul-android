@@ -53,7 +53,6 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PagerNav
-import com.kursbul.app.ui.components.PlaceholderPage
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -69,21 +68,15 @@ import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Bildirimler as a tab (kurum side). Empty for now: the kurum side comes with the Android kurum steps. */
-@Composable
-fun NotificationsScreen() {
-    PlaceholderPage(title = stringResource(R.string.tab_notifications))
-}
-
 /**
- * Bildirimler, opened from the bell on any user tab (web NotificationsView, Design 3.0): the band with back, title, Tümü / Okunmamış and
+ * Bildirimler, opened from the bell on any user tab and the Bildirimler tab of the kurum side (no back there; web NotificationsView, Design 3.0): the band with back, title, Tümü / Okunmamış and
  * "Tümünü okundu işaretle" while something is unread; rows grouped by day (Bugün, Dün, the date) with a coloured badge per kind, the sentence
  * (bold when unread), the course and the time; a page at a time. Opening a row marks it read and goes to its page ([onOpen]).
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun NotificationsPage(accountId: String, onBack: () -> Unit, onOpen: (NotificationTarget) -> Unit) {
-    val vm = appViewModel(key = "notifications-$accountId") { c, _ -> NotificationsViewModel(accountId, c.notifications, c.myCourses, c.applications, c.chat, c.unreadNotifications) }
+fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (NotificationTarget) -> Unit, userSide: Boolean = true) {
+    val vm = appViewModel(key = "notifications-$accountId") { c, _ -> NotificationsViewModel(accountId, c.notifications, c.myCourses, c.applications, c.chat, c.unreadNotifications, userSide = userSide) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     val listState = rememberLazyListState()
@@ -96,7 +89,8 @@ fun NotificationsPage(accountId: String, onBack: () -> Unit, onOpen: (Notificati
             item(key = "band") {
                 // A short band: the list starts under it (the day headings are not pulled over it)
                 Band(bottom = KursbulSpacing.s5) {
-                    BackChip(onBack)
+                    // The kurum side has it as a tab: no back there
+                    onBack?.let { BackChip(it) }
                     BandTitle(stringResource(R.string.tab_notifications))
                     Row(
                         modifier = Modifier.fillMaxWidth(),

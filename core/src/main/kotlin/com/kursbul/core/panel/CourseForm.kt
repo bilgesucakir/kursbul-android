@@ -14,6 +14,8 @@ import com.kursbul.core.model.ProviderCourse
 import com.kursbul.core.model.ProviderType
 import com.kursbul.core.model.ScheduleSlot
 import com.kursbul.core.panel.FormProblem.Code
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 
 /*
@@ -140,6 +142,7 @@ public enum class CourseFormTab { INFO, SCHEDULE }
 public data class PricePreview(val old: Double, val now: Double)
 
 /** `POST /providers/{id}/courses` and `PUT .../courses/{courseId}` (API doc 16). Only what the type allows is filled in. */
+@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 public data class CourseRequest(
     val type: String,
@@ -148,46 +151,46 @@ public data class CourseRequest(
     val description: String? = null,
     val branchId: Int? = null,
     val customBranchName: String? = null,
-    val subBranchIds: List<Int> = emptyList(),
-    val para: Boolean = false,
+    @EncodeDefault val subBranchIds: List<Int> = emptyList(),
+    @EncodeDefault val para: Boolean = false,
     val locationMode: String,
     val locationId: String? = null,
-    val gender: String = "ALL",
+    @EncodeDefault val gender: String = "ALL",
     val ageMin: Int? = null,
     val ageMax: Int? = null,
     val gradeMin: Int? = null,
     val gradeMax: Int? = null,
-    val allGradeLevels: Boolean = false,
+    @EncodeDefault val allGradeLevels: Boolean = false,
     val level: String? = null,
-    val tryoutRequired: Boolean = false,
-    val freeTrial: Boolean = false,
+    @EncodeDefault val tryoutRequired: Boolean = false,
+    @EncodeDefault val freeTrial: Boolean = false,
     val disabilityApproach: String,
-    val disabilityTypes: List<String> = emptyList(),
+    @EncodeDefault val disabilityTypes: List<String> = emptyList(),
     val disabilityOtherText: String? = null,
     val adaptationsText: String? = null,
-    val companionAllowed: Boolean = false,
+    @EncodeDefault val companionAllowed: Boolean = false,
     val healthWarnings: String? = null,
-    val healthReportRequired: Boolean = false,
+    @EncodeDefault val healthReportRequired: Boolean = false,
     val periodType: String,
     val startDate: String? = null,
     val endDate: String? = null,
-    val scheduleSlots: List<ScheduleSlot> = emptyList(),
+    @EncodeDefault val scheduleSlots: List<ScheduleSlot> = emptyList(),
     val free: Boolean,
     val priceAmount: Double? = null,
-    val currency: String = "TRY",
+    @EncodeDefault val currency: String = "TRY",
     val billingPeriod: String? = null,
     val priceNotes: String? = null,
     val discountType: String? = null,
     val discountValue: Double? = null,
     val discountEndsAt: String? = null,
     val equipmentNeeded: Boolean,
-    val equipmentProvided: Boolean = false,
-    val equipmentBuy: Boolean = false,
-    val equipmentRent: Boolean = false,
+    @EncodeDefault val equipmentProvided: Boolean = false,
+    @EncodeDefault val equipmentBuy: Boolean = false,
+    @EncodeDefault val equipmentRent: Boolean = false,
     val equipmentDescription: String? = null,
     val equipmentCostNote: String? = null,
     val hasOtherFees: Boolean,
-    val otherFees: List<String> = emptyList(),
+    @EncodeDefault val otherFees: List<String> = emptyList(),
     val capacity: Int? = null,
     val instructorCount: Int? = null,
     val instructorNames: String? = null,

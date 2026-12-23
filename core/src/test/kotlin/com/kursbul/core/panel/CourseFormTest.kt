@@ -88,4 +88,13 @@ class CourseFormTest {
         assertEquals("discountValue", CourseFormRules.fieldForCode("INVALID_DISCOUNT"))
         assertEquals(CourseFormTab.SCHEDULE, CourseFormRules.firstTabWithErrors(mapOf("slot.0" to FormProblem(Code.SLOT_TIMES))))
     }
+
+    /** KursbulJson leaves defaults out; the API needs gender, and a PUT must send empty lists to clear them. */
+    @Test
+    fun theRequestBodySendsDefaultedFields() {
+        val json = com.kursbul.core.api.KursbulJson.encodeToString(CourseRequest.serializer(), CourseFormRules.toRequest(ready))
+        for (part in listOf("\"gender\":\"ALL\"", "\"currency\":\"TRY\"", "\"subBranchIds\":[]", "\"otherFees\":[]", "\"para\":false", "\"scheduleSlots\":[")) {
+            assertTrue(part in json, part)
+        }
+    }
 }

@@ -52,6 +52,12 @@ public interface Providers {
     public suspend fun deleteCourse(providerId: String, courseId: String)
 
     public suspend fun setAccepting(providerId: String, courseId: String, accepting: Boolean, version: Int): ProviderCourse
+
+    /** A new course, saved as a draft. */
+    public suspend fun createCourse(providerId: String, body: com.kursbul.core.panel.CourseRequest): ProviderCourse
+
+    /** Saves the whole course; [body] carries the version it was loaded with (409 STALE_VERSION when someone saved first). */
+    public suspend fun updateCourse(providerId: String, courseId: String, body: com.kursbul.core.panel.CourseRequest): ProviderCourse
 }
 
 public class ProviderApi(private val api: ApiClient) : Providers {
@@ -108,4 +114,10 @@ public class ProviderApi(private val api: ApiClient) : Providers {
 
     override suspend fun setAccepting(providerId: String, courseId: String, accepting: Boolean, version: Int): ProviderCourse =
         api.put(coursePath(providerId, courseId, "accepting-applications"), AcceptingRequest(accepting, version))
+
+    override suspend fun createCourse(providerId: String, body: com.kursbul.core.panel.CourseRequest): ProviderCourse =
+        api.post(listOf("providers", providerId, "courses"), body)
+
+    override suspend fun updateCourse(providerId: String, courseId: String, body: com.kursbul.core.panel.CourseRequest): ProviderCourse =
+        api.put(coursePath(providerId, courseId), body)
 }

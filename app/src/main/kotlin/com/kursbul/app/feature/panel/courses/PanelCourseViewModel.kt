@@ -66,6 +66,34 @@ class PanelCourseViewModel(
 
     fun clearNotice() = _state.update { it.copy(notice = null) }
 
+    private var resumedOnce = false
+
+    /** Back from the form (or the app): the course is read again; the first resume is the opening load. */
+    fun onResumed() {
+        if (!resumedOnce) {
+            resumedOnce = true
+            return
+        }
+        load()
+    }
+
+    /** A line handed over by the page that sent the person here ("created", "saved", "duplicated"). */
+    fun showIncoming(kind: String) {
+        val text = when (kind) {
+            INCOMING_CREATED -> R.string.pcf_created
+            INCOMING_SAVED -> R.string.pcf_saved
+            INCOMING_DUPLICATED -> R.string.pc_duplicated
+            else -> return
+        }
+        _state.update { it.copy(notice = CourseNotice(text, ok = true)) }
+    }
+
+    companion object {
+        const val INCOMING_CREATED = "created"
+        const val INCOMING_SAVED = "saved"
+        const val INCOMING_DUPLICATED = "duplicated"
+    }
+
     fun run(action: CourseAction) {
         val course = _state.value.course ?: return
         if (_state.value.busy) return

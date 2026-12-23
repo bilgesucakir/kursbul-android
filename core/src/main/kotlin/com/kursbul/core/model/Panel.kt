@@ -13,6 +13,8 @@ public data class ProviderSummary(
     val name: String = "",
     val myRole: String? = null,
     val logo: ImageRef? = null,
+    /** Which course places it may use (course form, doc 16). */
+    val providerType: ProviderType = ProviderType.UNKNOWN,
 )
 
 /** One line of the plan (API doc 27): a feature switch, or a limit with what is used of it. */

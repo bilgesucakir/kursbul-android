@@ -11,6 +11,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import com.kursbul.app.feature.panel.courses.PanelCourseViewModel
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
@@ -170,6 +171,7 @@ fun KursbulAppShell(
                                 val id = backStack.arguments?.getString("id").orEmpty()
                                 val panel by container.panel.state.collectAsState()
                                 val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                val incoming by backStack.savedStateHandle.getStateFlow<String?>(COURSE_NOTICE, null).collectAsState()
                                 if (ready != null) {
                                     com.kursbul.app.feature.panel.courses.PanelCourseScreen(
                                         providerId = ready.provider.id,
@@ -178,13 +180,49 @@ fun KursbulAppShell(
                                         onBack = { navController.popBackStack() },
                                         onOpenCopy = { copy ->
                                             navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}") { inclusive = true } }
+                                            navController.currentBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_DUPLICATED)
                                         },
+                                        onEdit = { navController.navigate("${tab.route}-$PANEL_COURSE_EDIT/$id") },
+                                        incoming = incoming,
+                                        onIncomingShown = { backStack.savedStateHandle[COURSE_NOTICE] = null },
                                     )
                                 }
                             }
-                            // Kurs ekle: the form is the next slice of 5b; until then the page says where to add a course
+                            // Kurs ekle and Düzenle: one form; a new course opens as a draft, a saved edit goes back to the course
                             composable("${tab.route}-$PANEL_COURSE_NEW") {
-                                com.kursbul.app.feature.panel.courses.PanelCourseNewSoon(onBack = { navController.popBackStack() })
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.courses.CourseFormScreen(
+                                        providerId = ready.provider.id,
+                                        providerType = ready.provider.providerType,
+                                        courseId = null,
+                                        onBack = { navController.popBackStack() },
+                                        onCreated = { created ->
+                                            navController.navigate("${tab.route}-$PANEL_COURSE/$created") { popUpTo("${tab.route}-$PANEL_COURSE_NEW") { inclusive = true } }
+                                            navController.currentBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_CREATED)
+                                        },
+                                        onSaved = {},
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_COURSE_EDIT/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                val id = backStack.arguments?.getString("id").orEmpty()
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.courses.CourseFormScreen(
+                                        providerId = ready.provider.id,
+                                        providerType = ready.provider.providerType,
+                                        courseId = id,
+                                        onBack = { navController.popBackStack() },
+                                        onCreated = {},
+                                        onSaved = {
+                                            navController.previousBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_SAVED)
+                                            navController.popBackStack()
+                                        },
+                                    )
+                                }
                             }
                         }
                         if (tab == Tab.PROFILE) {
@@ -467,6 +505,10 @@ private const val PROVIDER = "provider"
 private const val PANEL_PAGE = "page"
 private const val PANEL_COURSE = "pcourse"
 private const val PANEL_COURSE_NEW = "pcourse-new"
+private const val PANEL_COURSE_EDIT = "pcourse-edit"
+
+/** The saved-state key a page sets on the course page it opens (created, saved, duplicated). */
+private const val COURSE_NOTICE = "course-notice"
 private const val NOTIFICATIONS = "notifications"
 private const val SAVED = "saved"
 private const val SESSIONS = "sessions"

@@ -19,6 +19,8 @@
     <!-- Approximate location only, asked at the moment the person taps "Konumumu kullan"; everything works without it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
+    <!-- Push (API doc 35): on Android 13+ asked once, after the first application or message, never at first start. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:name=".KursbulApp"
@@ -33,6 +35,28 @@
         android:theme="@style/Theme.Kursbul"
         android:usesCleartextTraffic="false"
         tools:targetApi="33">
+        <!-- Pushes shown by Android while the app is in the background: our bell, and the Başvurular channel when a push names none. -->
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_icon"
+            android:resource="@drawable/ic_tab_bell" />
+        <!-- Firebase Installation IDs (firebase-messaging 25.1+): register() / onRegistered replace getToken / onNewToken. Auto-init is
+             off, so the phone registers only while someone is signed in (PushRegistration). -->
+        <meta-data
+            android:name="firebase_messaging_installation_id_enabled"
+            android:value="true" />
+        <meta-data
+            android:name="firebase_messaging_auto_init_enabled"
+            android:value="false" />
+        <meta-data
+            android:name="com.google.firebase.messaging.default_notification_channel_id"
+            android:value="applications" />
+        <service
+            android:name=".push.KursbulMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
         <!-- singleTop: the Apple sign-in App Link arrives in onNewIntent of the running activity. -->
         <activity
             android:name=".MainActivity"
@@ -42,6 +66,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- A tapped push (API doc 35 sends click_action com.kursbul.app.OPEN_NOTIFICATION): reaches this activity also when the
+                 app is already running, with the push data as extras. -->
+            <intent-filter>
+                <action android:name="com.kursbul.app.OPEN_NOTIFICATION" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
             <!-- Android App Link for the end of Apple sign-in: https://kursbul.app/auth/apple/android?handoff=...&state=...
                  It opens the app straight away once https://kursbul.app/.well-known/assetlinks.json lists com.kursbul.app and

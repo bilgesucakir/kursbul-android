@@ -1185,4 +1185,17 @@
         <item quantity="one">Notifications, %d unread</item>
         <item quantity="other">Notifications, %d unread</item>
     </plurals>
+    <string name="push_channel_applications">Applications</string>
+    <string name="push_channel_applications_text">Your applications and join requests</string>
+    <string name="push_channel_messages">Messages</string>
+    <string name="push_channel_messages_text">Messages from course providers</string>
+    <string name="push_channel_course_space">Course space</string>
+    <string name="push_channel_course_space_text">Announcements and events</string>
+    <string name="push_channel_dues">Dues</string>
+    <string name="push_channel_dues_text">Dues payment reminders</string>
+    <string name="push_channel_courses">New courses</string>
+    <string name="push_channel_courses_text">Courses opened in fields you follow</string>
+    <string name="push_off_title">Notifications are off on this phone</string>
+    <string name="push_off_text">Allow notifications to see answers to your applications and new messages right away.</string>
+    <string name="push_off_action">Turn on notifications</string>
 </resources>

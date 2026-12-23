@@ -73,7 +73,7 @@ then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows 
 
 ## 6. Later
 
-- **Firebase** (push): create a Firebase project linked to the Google Cloud project Kursbul, add the Android app `com.kursbul.app`, download `google-services.json` and keep it **out of git** (the build reads it from a local path). The API's push sending is not built yet.
+- **Firebase** (push), set up 2026-12-23: project `kursbul-25686` (Analytics off), Android app `com.kursbul.app` registered, Cloud Messaging API (V1) enabled. `app/google-services.json` is on the owner's machine and **git-ignored**; on a new clone download it again (Firebase console › Project settings › Your apps › Kursbul Android › google-services.json). The API sends with `FIREBASE_SERVICE_ACCOUNT_JSON` on Render (API repo `docs/setup/firebase.md`, doc 35).
 - **Google Play purchase checks** on the API (doc 27): uses the `kursbul-play` service account already on Render.
 
 ## 7. Apple sign-in on Android: only against production

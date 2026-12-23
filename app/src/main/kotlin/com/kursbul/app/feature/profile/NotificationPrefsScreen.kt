@@ -14,6 +14,7 @@ import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -35,6 +36,7 @@ import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
+import com.kursbul.app.feature.auth.LocalAppContainer
 
 /**
  * Bildirim ayarları (opened from Profil): the email switches, one rounded row each (the whole row toggles), then Kaydet, then the two notes.
@@ -48,6 +50,7 @@ fun NotificationPrefsScreen(account: Account, onBack: () -> Unit) {
     PageFrame(header = { BackTitleRow(stringResource(R.string.profile_row_notifications), onBack) }) {
         if (state.savedNotice) MessageBox(MessageKind.SUCCESS, stringResource(R.string.prefs_saved))
         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
+        PushOffCard()
         SectionCard(title = stringResource(R.string.prefs_email_title)) {
             val on = state.on
             when {
@@ -115,6 +118,34 @@ internal fun SwitchRow(label: String, checked: Boolean, enabled: Boolean, onChan
                 uncheckedTrackColor = colors.surface,
                 uncheckedBorderColor = colors.muted,
             ),
+        )
+    }
+}
+
+/**
+ * Push (API doc 35): when notifications are off for the app on this phone, say so and open the phone's notification settings of the
+ * app. Checked again each time the page comes back to the front.
+ */
+@Composable
+private fun PushOffCard() {
+    val push = LocalAppContainer.current.push
+    if (!push.available) return
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var allowed by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        allowed = push.permitted() && androidx.core.app.NotificationManagerCompat.from(context).areNotificationsEnabled()
+        onPauseOrDispose { }
+    }
+    if (allowed) return
+    SectionCard(title = stringResource(R.string.push_off_title)) {
+        Text(text = stringResource(R.string.push_off_text), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
+        PrimaryButton(
+            text = stringResource(R.string.push_off_action),
+            onClick = {
+                val intent = android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                    .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                context.startActivity(intent)
+            },
         )
     }
 }

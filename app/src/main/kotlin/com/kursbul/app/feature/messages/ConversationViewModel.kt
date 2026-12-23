@@ -55,6 +55,8 @@ class ConversationViewModel(
     private val accountId: String,
     private val conversationId: String,
     private val chat: Chat,
+    /** After a message went out: the app may ask for the notification permission now (the answer comes later). */
+    private val onSent: () -> Unit = {},
 ) : ViewModel() {
     private val _state = MutableStateFlow(ConversationUiState())
     val state: StateFlow<ConversationUiState> = _state.asStateFlow()
@@ -169,6 +171,7 @@ class ConversationViewModel(
         viewModelScope.launch {
             try {
                 val m = chat.send(accountId, conversationId, body)
+                onSent()
                 _state.update {
                     it.copy(
                         messages = ChatLogic.mergeNewer(it.messages, listOf(m)),

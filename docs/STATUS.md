@@ -15,7 +15,7 @@ Last updated: 2026-12-20.
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | | ⏳ Open |
 | Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | ⏳ Open |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
-| Later | Push (FCM) | Firebase project, API push sending | ⏳ Open |
+| 2026-12-23 | Push (FCM) | Firebase Installation IDs: the phone registers after sign-in (`POST /accounts/{id}/devices`), is removed at sign-out; 5 channels; tap opens the page; permission asked after the first application or message | ✅ Built (`push/`); end-to-end checked 2026-12-23 on the Pixel_9 emulator: the phone registered (FID) and a kurum action on the web arrived as a push |
 
 ### Android 4: Başvur and Başvurularım (2026-12-20)
 
@@ -128,7 +128,7 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `org.jetbrains.kotlinx:kotlinx-coroutines-core`, `kotlinx-coroutines-test` (test) | 1.11.0 | none |
 | `org.jetbrains.kotlinx:kotlinx-serialization-json` | 1.13.0 | none |
 | `io.coil-kt.coil3:coil-compose`, `coil-network-okhttp` (Android 3b, newest stable 2026-12-18) | 3.7.0 | none |
-| `org.maplibre.gl:android-sdk` (Android 3c maps; its GeoJSON helper comes along as a transitive part) | 13.8.0 (from 11.11.0) | OSV checked 2026-12-20, none |
+| `org.maplibre.gl:android-sdk` (Android 3c maps; its GeoJSON helper comes along as a transitive part) | 13.8.1 (from 13.8.0 on 2026-12-23; first 11.11.0) | OSV checked 2026-12-23, none |
 | `com.squareup.okhttp3:okhttp` | 5.5.1 | none |
 | `com.squareup.okhttp3:mockwebserver3` (test; the current MockWebServer artifact of OkHttp 5) | 5.5.1 | none |
 | `junit:junit` (test) | 4.13.2 | none |

@@ -105,11 +105,11 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** The push the person tapped, until the signed-in shell opens its page. */
     val pushTaps = com.kursbul.app.push.PushTaps()
 
-    /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */
     /** The kurum side: the kurum of the signed-in manager and its plan (read at every kurum sign-in, cleared at sign-out). */
     val providers: com.kursbul.core.api.Providers = com.kursbul.core.api.ProviderApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)
 
+    /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */
     val sessionManager = SessionManager(backend, appScope, beforeSignOut = { push.signingOut(it) })
 
     init {
@@ -129,6 +129,15 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
                 }
             }
         }
+    }
+
+    /**
+     * A push that arrived while the app is in front: no system notification (owner 2026-12-23), the bell number is read again
+     * so it shows at once. Any thread or list on screen loads its new lines itself.
+     */
+    fun pushInFront() {
+        val ready = sessionManager.state.value as? com.kursbul.app.session.AppState.Ready ?: return
+        appScope.launch { unreadNotifications.refresh(ready.account.id) } // a failed read keeps the old number
     }
 
     /** The location permission: asked once after sign-in, its answer recorded at the API (doc 17 "App permissions"). */

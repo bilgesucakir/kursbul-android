@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
@@ -93,13 +95,29 @@ enum class CourseTab(val label: Int, val feature: PanelFeature? = null) {
  * ücret show the saved values; editing and the other tabs come in the next steps (5b form, 5c, 6).
  */
 @Composable
-fun PanelCourseScreen(providerId: String, courseId: String, membership: Membership?, onBack: () -> Unit, onOpenCopy: (String) -> Unit) {
+fun PanelCourseScreen(
+    providerId: String,
+    courseId: String,
+    membership: Membership?,
+    onBack: () -> Unit,
+    onOpenCopy: (String) -> Unit,
+    onEdit: () -> Unit,
+    /** A line handed over by the previous page (see [PanelCourseViewModel.showIncoming]), cleared with [onIncomingShown]. */
+    incoming: String? = null,
+    onIncomingShown: () -> Unit = {},
+) {
     val starterLimit = if (PlanAccess.isStarter(membership)) PlanAccess.STARTER_MAX_COURSES else null
     val vm = appViewModel(key = "panel-course-$courseId") { c, _ -> PanelCourseViewModel(providerId, courseId, c.providers, starterLimit) }
     val state by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(CourseTab.INFO) }
     var confirm by remember { mutableStateOf<CourseAction?>(null) }
-    var editNote by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
+    LaunchedEffect(incoming) {
+        if (incoming != null) {
+            vm.showIncoming(incoming)
+            onIncomingShown()
+        }
+    }
 
     LaunchedEffect(state.openCopy, state.deleted) {
         state.openCopy?.let { vm.handled(); onOpenCopy(it) }
@@ -123,13 +141,12 @@ fun PanelCourseScreen(providerId: String, courseId: String, membership: Membersh
                 }
                 if (course.onAdminHold) MessageBox(kind = MessageKind.ERROR, text = stringResource(R.string.pc_hold_banner))
                 if (course.courseStatus == CourseStatus.ARCHIVED) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_archived_note))
-                Tabs(CourseTab.shownFor(membership), tab, onSelect = { tab = it; editNote = false })
+                Tabs(CourseTab.shownFor(membership), tab, onSelect = { tab = it })
                 when (tab) {
                     CourseTab.INFO, CourseTab.SCHEDULE -> {
                         if (course.courseStatus != CourseStatus.ARCHIVED) {
-                            SecondaryButton(text = stringResource(R.string.pc_edit), onClick = { editNote = true }, icon = R.drawable.ic_pencil)
+                            SecondaryButton(text = stringResource(R.string.pc_edit), onClick = onEdit, icon = R.drawable.ic_pencil)
                         }
-                        if (editNote) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_edit_soon))
                         if (tab == CourseTab.INFO) InfoTab(course) else ScheduleTab(course)
                     }
                     else -> MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_tab_soon))
@@ -334,13 +351,5 @@ private fun Field(label: String, value: String, valueColor: Color = KursbulTheme
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = KursbulSpacing.s1)) {
         if (label.isNotEmpty()) Text(text = label, style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.muted)
         Text(text = value, style = MaterialTheme.typography.bodyLarge, color = valueColor)
-    }
-}
-
-/** Kurs ekle until the form is built (next slice of 5b): where to add a course meanwhile. */
-@Composable
-fun PanelCourseNewSoon(onBack: () -> Unit) {
-    PageFrame(header = { BackTitleRow(stringResource(R.string.pc_add), onBack) }, quiet = true) {
-        MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_edit_soon))
     }
 }

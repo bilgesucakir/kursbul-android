@@ -1206,8 +1206,8 @@
     <!-- Kurum paneli (Android 5a) -->
     <string name="panel_role_owner">Kurum yöneticisi</string>
     <string name="panel_role_staff">Kurum çalışanı</string>
-    <string name="panel_plan_starter">Başlangıç</string>
-    <string name="panel_plan_pro">Profesyonel</string>
+    <string name="panel_plan_badge_starter">Başlangıç planı</string>
+    <string name="panel_plan_badge_pro">Profesyonel plan</string>
     <string name="panel_pages">Sayfalar</string>
     <string name="panel_provider_info">Bilgiler</string>
     <string name="panel_locations">Konumlar</string>

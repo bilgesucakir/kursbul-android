@@ -1,7 +1,16 @@
 package com.kursbul.app.feature.panel
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import com.kursbul.app.ui.theme.KursbulShapes
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.clip
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -26,10 +35,8 @@ import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
 import com.kursbul.app.ui.components.SurfaceBox
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -123,7 +130,8 @@ private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen
             onReload()
         },
     ) {
-        ProviderCard(provider, membership)
+        val canSeeMembership = PanelPage.MEMBERSHIP.shownFor(membership, provider.myRole)
+        ProviderCard(provider, membership, onMembership = if (canSeeMembership) ({ onOpen(PanelPage.MEMBERSHIP) }) else null)
         Overview(sources, onOpen)
         PanelGroupCard(title = stringResource(R.string.panel_pages), tone = PanelTone.EDUCATION) {
             PanelPage.MAIN.filter { it.shownFor(membership, provider.myRole) }.forEach { page ->
@@ -141,7 +149,7 @@ private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen
 
 /** The kurum: logo, name, the person's role and the plan. */
 @Composable
-private fun ProviderCard(provider: ProviderSummary, membership: Membership?) {
+private fun ProviderCard(provider: ProviderSummary, membership: Membership?, onMembership: (() -> Unit)?) {
     val colors = KursbulTheme.colors
     SurfaceBox {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
@@ -154,13 +162,36 @@ private fun ProviderCard(provider: ProviderSummary, membership: Membership?) {
                     else -> null
                 }
                 role?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
-            }
-            when (membership?.planCode) {
-                "STARTER" -> StatusPill(stringResource(R.string.panel_plan_starter), PillKind.NEUTRAL)
-                "PRO" -> StatusPill(stringResource(R.string.panel_plan_pro), PillKind.SUCCESS)
-                else -> Unit
+                when (membership?.planCode) {
+                    "STARTER" -> PlanBadge(stringResource(R.string.panel_plan_badge_starter), pro = false, onClick = onMembership)
+                    "PRO" -> PlanBadge(stringResource(R.string.panel_plan_badge_pro), pro = true, onClick = onMembership)
+                    else -> Unit
+                }
             }
         }
+    }
+}
+
+/**
+ * The Üyelik plan, set apart from the status pills: squarer corners, no dot, the membership tick and
+ * the word "plan"; it opens Üyelik for those who may see it. Pro is blue, Başlangıç quiet.
+ */
+@Composable
+private fun PlanBadge(text: String, pro: Boolean, onClick: (() -> Unit)?) {
+    val colors = KursbulTheme.colors
+    val ink = if (pro) colors.primaryText else colors.muted
+    val soft = if (pro) colors.primarySoft else colors.neutralSoft
+    Row(
+        modifier = Modifier
+            .clip(KursbulShapes.quiet)
+            .background(soft.compositeOver(colors.surface))
+            .then(if (onClick != null) Modifier.clickable(onClickLabel = stringResource(R.string.panel_membership), onClick = onClick) else Modifier)
+            .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+    ) {
+        Icon(painter = painterResource(R.drawable.ic_check), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+        Text(text = text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
     }
 }
 

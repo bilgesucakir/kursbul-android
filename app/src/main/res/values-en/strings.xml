@@ -1200,8 +1200,8 @@
     <!-- Kurum paneli (Android 5a) -->
     <string name="panel_role_owner">Provider manager</string>
     <string name="panel_role_staff">Provider staff</string>
-    <string name="panel_plan_starter">Starter</string>
-    <string name="panel_plan_pro">Professional</string>
+    <string name="panel_plan_badge_starter">Starter plan</string>
+    <string name="panel_plan_badge_pro">Professional plan</string>
     <string name="panel_pages">Pages</string>
     <string name="panel_provider_info">Details</string>
     <string name="panel_locations">Locations</string>

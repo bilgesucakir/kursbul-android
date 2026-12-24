@@ -1219,7 +1219,7 @@
     <string name="panel_row_info">Name, logo, contact and description</string>
     <string name="panel_row_locations">Addresses and map pins</string>
     <string name="panel_row_team">People who manage the provider with you</string>
-    <string name="panel_row_settings">Notifications, handover and deletion</string>
+    <string name="panel_row_settings">Deleting the organisation</string>
     <string name="panel_soon">This page comes to Android in a later step. For now you can use it in the provider panel at kursbul.app.</string>
     <string name="panel_none_title">You have no provider yet</string>
     <string name="panel_none_text">To publish courses, first create your provider at kursbul.app.</string>
@@ -2092,4 +2092,75 @@
     <string name="ploc_v_address_exact">To show the full address, enter the street and door number.</string>
     <string name="ploc_v_pin_exact">A pin on the map is needed to show the full address.</string>
     <string name="ploc_v_access">Answer every accessibility question with Yes or No.</string>
+    <!-- Kurum › Ekip, Ayarlar -->
+    <string name="pteam_invite">Send invitation</string>
+    <string name="pteam_owner_only_title">Only owners manage the team</string>
+    <string name="pteam_owner_only_text">Ask an owner to add people, change roles or remove someone.</string>
+    <string name="pteam_load_error">Could not load the team.</string>
+    <string name="pteam_limit" tools:ignore="PluralsCandidate">Your plan allows at most %1$d team members (%2$d / %1$d). Pending invitations count too.</string>
+    <string name="pteam_unlimited">Your plan has no team member limit.</string>
+    <string name="pteam_full">You have reached the team member limit. Remove someone, revoke an invitation or upgrade your plan to invite again.</string>
+    <string name="pteam_members">Team members</string>
+    <string name="pteam_you">(you)</string>
+    <string name="pteam_joined">Joined: %1$s</string>
+    <string name="pteam_change_role">Change role</string>
+    <string name="pteam_remove">Remove</string>
+    <string name="pteam_role_owner">Owner</string>
+    <string name="pteam_role_staff">Staff</string>
+    <string name="pteam_role_title">Make %1$s “%2$s”?</string>
+    <string name="pteam_role_owner_text">Owners can manage the team, delete the organisation and change the monthly summary setting.</string>
+    <string name="pteam_role_staff_text">Staff edit the organisation details and locations; they cannot manage the team or delete the organisation.</string>
+    <string name="pteam_role_changed">Role changed.</string>
+    <string name="pteam_remove_title">Remove %1$s?</string>
+    <string name="pteam_remove_text">They lose access to the organisation at once. Their account is not deleted; you can invite them again.</string>
+    <string name="pteam_removed">Removed from the team.</string>
+    <string name="pteam_invitations">Pending invitations</string>
+    <string name="pteam_no_invitations">No pending invitations.</string>
+    <string name="pteam_expires_today">expires today</string>
+    <string name="pteam_revoke">Revoke</string>
+    <string name="pteam_revoked">Invitation revoked.</string>
+    <string name="pteam_form_title">New invitation</string>
+    <string name="pteam_email">E-mail address</string>
+    <string name="pteam_role">Role</string>
+    <string name="pteam_form_hint">They need a verified account at this address. The invitation is valid for 7 days.</string>
+    <string name="pteam_send">Send invitation</string>
+    <string name="pteam_sent">Invitation sent.</string>
+    <string name="pteam_v_email_required">Enter the e-mail address to invite.</string>
+    <string name="pteam_err_last_owner">The organisation needs at least one owner. Make someone else an owner first, then try again.</string>
+    <string name="pteam_err_too_many">There can be at most 50 pending invitations. Revoke some first.</string>
+    <string name="pteam_err_plan">You have reached your plan limit. You can upgrade your plan in the app.</string>
+    <string name="pteam_err_owner_only">Only owners can do this.</string>
+    <string name="pteam_err_invitation_gone">Invitation not found. Please refresh the page.</string>
+    <string name="pset_title">Delete the organisation</string>
+    <string name="pset_text">Your organisation and everything linked to it is deleted for good. Team members\' accounts are not deleted.</string>
+    <string name="pset_goes">Deleted with it:</string>
+    <string name="pset_goes_locations_unknown">locations (with their accessibility answers and stops)</string>
+    <string name="pset_goes_courses">courses and everything under them (applications, announcements, events)</string>
+    <string name="pset_goes_images">the logo and other photos</string>
+    <string name="pset_goes_invitations_unknown">pending invitations</string>
+    <string name="pset_goes_conversations">conversations and export files</string>
+    <string name="pset_code_sent">A verification code was sent to your e-mail address.</string>
+    <string name="pset_open">Delete organisation</string>
+    <string name="pset_dialog_title">Delete “%1$s”?</string>
+    <string name="pset_dialog_password">Enter your account password to confirm. This cannot be undone.</string>
+    <string name="pset_dialog_code">Enter the 6-digit code from your e-mail to confirm. This cannot be undone.</string>
+    <string name="pset_confirm">Delete organisation</string>
+    <string name="pset_owner_only">This page is for owners only.</string>
+    <string name="pset_error">Could not complete this. Please try again.</string>
+    <plurals name="pteam_expires_in">
+        <item quantity="one">expires in %1$d day</item>
+        <item quantity="other">expires in %1$d days</item>
+    </plurals>
+    <plurals name="pset_goes_locations">
+        <item quantity="one">%1$d location (with its accessibility answers and stops)</item>
+        <item quantity="other">%1$d locations (with their accessibility answers and stops)</item>
+    </plurals>
+    <plurals name="pset_goes_invitations">
+        <item quantity="one">%1$d pending invitation</item>
+        <item quantity="other">%1$d pending invitations</item>
+    </plurals>
+    <plurals name="pset_goes_members">
+        <item quantity="one">the membership of %1$d team member</item>
+        <item quantity="other">the memberships of %1$d team members</item>
+    </plurals>
 </resources>

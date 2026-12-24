@@ -1225,7 +1225,7 @@
     <string name="panel_row_info">Ad, logo, iletişim ve tanıtım</string>
     <string name="panel_row_locations">Adresler ve harita konumları</string>
     <string name="panel_row_team">Kurumu birlikte yönetenler</string>
-    <string name="panel_row_settings">Bildirimler, devir ve silme</string>
+    <string name="panel_row_settings">Kurumu silme</string>
     <string name="panel_soon">Bu sayfa Android\'e sonraki adımlarda gelecek. Şimdilik kursbul.app adresindeki kurum panelinden kullanabilirsiniz.</string>
     <string name="panel_none_title">Henüz bir kurumunuz yok</string>
     <string name="panel_none_text">Kurs yayınlamak için önce kurumunuzu kursbul.app adresinden oluşturun.</string>
@@ -2099,4 +2099,75 @@
     <string name="ploc_v_address_exact">Tam adresi göstermek için sokak ve kapı numarasını yazın.</string>
     <string name="ploc_v_pin_exact">Tam adresi göstermek için haritada bir pin gerekir.</string>
     <string name="ploc_v_access">Her erişilebilirlik sorusunu Evet veya Hayır olarak yanıtlayın.</string>
+    <!-- Kurum › Ekip, Ayarlar -->
+    <string name="pteam_invite">Davet gönder</string>
+    <string name="pteam_owner_only_title">Ekibi yalnızca kurum yöneticileri yönetir</string>
+    <string name="pteam_owner_only_text">Kişi eklemek, rolleri değiştirmek ya da kişi çıkarmak için bir kurum yöneticisine başvurun.</string>
+    <string name="pteam_load_error">Ekip yüklenemedi.</string>
+    <string name="pteam_limit" tools:ignore="PluralsCandidate">Planınızda en fazla %1$d ekip üyesi olabilir (%2$d / %1$d). Bekleyen davetler de sayılır.</string>
+    <string name="pteam_unlimited">Planınızda ekip üyesi sayısı sınırlı değil.</string>
+    <string name="pteam_full">Ekip üyesi sınırına ulaştınız. Yeni davet için birini ekipten çıkarın, bir daveti geri alın ya da planınızı yükseltin.</string>
+    <string name="pteam_members">Ekip üyeleri</string>
+    <string name="pteam_you">(siz)</string>
+    <string name="pteam_joined">Katıldı: %1$s</string>
+    <string name="pteam_change_role">Rolü değiştir</string>
+    <string name="pteam_remove">Çıkar</string>
+    <string name="pteam_role_owner">Kurum yöneticisi</string>
+    <string name="pteam_role_staff">Kurum çalışanı</string>
+    <string name="pteam_role_title">%1$s için rol “%2$s” olsun mu?</string>
+    <string name="pteam_role_owner_text">Kurum yöneticileri ekibi yönetebilir, kurumu silebilir ve aylık özet ayarını değiştirebilir.</string>
+    <string name="pteam_role_staff_text">Kurum çalışanları kurum bilgilerini ve konumları düzenler; ekibi yönetemez ve kurumu silemez.</string>
+    <string name="pteam_role_changed">Rol değiştirildi.</string>
+    <string name="pteam_remove_title">%1$s çıkarılsın mı?</string>
+    <string name="pteam_remove_text">Kişi kuruma erişimini hemen kaybeder. Hesabı silinmez; isterseniz yeniden davet edebilirsiniz.</string>
+    <string name="pteam_removed">Kişi ekipten çıkarıldı.</string>
+    <string name="pteam_invitations">Bekleyen davetler</string>
+    <string name="pteam_no_invitations">Bekleyen davet yok.</string>
+    <string name="pteam_expires_today">bugün sona eriyor</string>
+    <string name="pteam_revoke">Geri al</string>
+    <string name="pteam_revoked">Davet geri alındı.</string>
+    <string name="pteam_form_title">Yeni davet</string>
+    <string name="pteam_email">E-posta adresi</string>
+    <string name="pteam_role">Rol</string>
+    <string name="pteam_form_hint">Kişinin bu adreste doğrulanmış bir hesabı olmalı. Davet 7 gün geçerlidir.</string>
+    <string name="pteam_send">Davet gönder</string>
+    <string name="pteam_sent">Davet gönderildi.</string>
+    <string name="pteam_v_email_required">Davet edilecek e-posta adresini yazın.</string>
+    <string name="pteam_err_last_owner">Kurumda en az bir kurum yöneticisi kalmalı. Önce başka birini kurum yöneticisi yapın, sonra tekrar deneyin.</string>
+    <string name="pteam_err_too_many">En fazla 50 bekleyen davet olabilir. Önce bazılarını geri alın.</string>
+    <string name="pteam_err_plan">Planınızın sınırına ulaştınız. Planınızı uygulamadan yükseltebilirsiniz.</string>
+    <string name="pteam_err_owner_only">Bu işlemi yalnızca kurum yöneticileri yapabilir.</string>
+    <string name="pteam_err_invitation_gone">Davet bulunamadı. Sayfayı yenileyin.</string>
+    <string name="pset_title">Kurumu sil</string>
+    <string name="pset_text">Kurumunuz ve ona bağlı her şey kalıcı olarak silinir. Ekip üyelerinin hesapları silinmez.</string>
+    <string name="pset_goes">Birlikte silinenler:</string>
+    <string name="pset_goes_locations_unknown">konumlar (erişilebilirlik yanıtları ve duraklarıyla)</string>
+    <string name="pset_goes_courses">kurslar ve altındaki her şey (başvurular, duyurular, etkinlikler)</string>
+    <string name="pset_goes_images">logo ve diğer fotoğraflar</string>
+    <string name="pset_goes_invitations_unknown">bekleyen davetler</string>
+    <string name="pset_goes_conversations">mesajlaşmalar ve dışa aktarma dosyaları</string>
+    <string name="pset_code_sent">Doğrulama kodu e-posta adresinize gönderildi.</string>
+    <string name="pset_open">Kurumu sil</string>
+    <string name="pset_dialog_title">“%1$s” silinsin mi?</string>
+    <string name="pset_dialog_password">Onaylamak için hesabınızın şifresini yazın. Bu işlem geri alınamaz.</string>
+    <string name="pset_dialog_code">Onaylamak için e-postanıza gelen 6 haneli kodu yazın. Bu işlem geri alınamaz.</string>
+    <string name="pset_confirm">Kurumu sil</string>
+    <string name="pset_owner_only">Bu sayfa yalnızca kurum yöneticileri içindir.</string>
+    <string name="pset_error">İşlem tamamlanamadı. Lütfen tekrar deneyin.</string>
+    <plurals name="pteam_expires_in">
+        <item quantity="one">%1$d gün içinde sona eriyor</item>
+        <item quantity="other">%1$d gün içinde sona eriyor</item>
+    </plurals>
+    <plurals name="pset_goes_locations">
+        <item quantity="one">%1$d konum (erişilebilirlik yanıtları ve duraklarıyla)</item>
+        <item quantity="other">%1$d konum (erişilebilirlik yanıtları ve duraklarıyla)</item>
+    </plurals>
+    <plurals name="pset_goes_invitations">
+        <item quantity="one">%1$d bekleyen davet</item>
+        <item quantity="other">%1$d bekleyen davet</item>
+    </plurals>
+    <plurals name="pset_goes_members">
+        <item quantity="one">%1$d ekip üyesinin kuruma üyeliği</item>
+        <item quantity="other">%1$d ekip üyesinin kuruma üyeliği</item>
+    </plurals>
 </resources>

@@ -115,6 +115,7 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val courseMembers: com.kursbul.core.api.CourseMembers = com.kursbul.core.api.CourseMembersApi(api)
     val providerAdmin: com.kursbul.core.api.ProviderAdmin = com.kursbul.core.api.ProviderAdminApi(api)
     val locationAdmin: com.kursbul.core.api.LocationAdmin = com.kursbul.core.api.LocationAdminApi(api)
+    val teamAdmin: com.kursbul.core.api.TeamAdmin = com.kursbul.core.api.TeamAdminApi(api)
     val attendance: com.kursbul.core.api.Attendance = com.kursbul.core.api.AttendanceApi(api)
     val duesStaff: com.kursbul.core.api.DuesStaff = com.kursbul.core.api.DuesStaffApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)

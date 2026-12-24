@@ -191,6 +191,24 @@ fun KursbulAppShell(
                                         locationLimit = com.kursbul.core.panel.PlanAccess.limit(ready.membership, "MAX_LOCATIONS"),
                                         onBack = { navController.popBackStack() },
                                     )
+                                } else if (page == PanelPage.TEAM && ready != null) {
+                                    com.kursbul.app.feature.panel.team.TeamScreen(
+                                        providerId = ready.provider.id,
+                                        owner = ready.provider.myRole == "OWNER",
+                                        myAccountId = account?.id.orEmpty(),
+                                        membership = ready.membership,
+                                        onBack = { navController.popBackStack() },
+                                        onMyRoleChanged = { container.panel.reload(); navController.popBackStack() },
+                                    )
+                                } else if (page == PanelPage.SETTINGS && ready != null) {
+                                    com.kursbul.app.feature.panel.settings.ProviderSettingsScreen(
+                                        providerId = ready.provider.id,
+                                        providerName = ready.provider.name,
+                                        owner = ready.provider.myRole == "OWNER",
+                                        hasPassword = account?.hasPassword ?: true,
+                                        onBack = { navController.popBackStack() },
+                                        onDeleted = { container.panel.reload(); navController.popBackStack() },
+                                    )
                                 } else {
                                     PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }

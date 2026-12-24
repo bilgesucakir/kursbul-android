@@ -77,9 +77,14 @@ fun EquipmentItemScreen(providerId: String, itemId: String, canWrite: Boolean, o
                 LoansCard(state, canWrite, vm)
                 if (canWrite) {
                     PanelGroupCard(title = stringResource(R.string.peq_remove_title), tone = PanelTone.CRAFTS) {
-                        // Only an item never given to anyone can go; the API answers EQUIPMENT_HAS_LOANS otherwise, and that text explains.
-                        Text(stringResource(R.string.peq_remove_rule), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                        DangerButton(text = stringResource(R.string.peq_remove), onClick = { vm.askDelete(true) }, enabled = !state.working, icon = R.drawable.ic_x_circle)
+                        // While some are with students it surely has loans: say why instead of a button that can only fail. An item given
+                        // and taken back can still be refused (EQUIPMENT_HAS_LOANS), and then the same text shows as the error.
+                        if (item.outQuantity > 0) {
+                            Text(stringResource(R.string.peq_has_loans), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                        } else {
+                            Text(stringResource(R.string.peq_remove_rule), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                            DangerButton(text = stringResource(R.string.peq_remove), onClick = { vm.askDelete(true) }, enabled = !state.working, icon = R.drawable.ic_x_circle)
+                        }
                     }
                 }
             }

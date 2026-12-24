@@ -2423,7 +2423,7 @@
     <string name="peq_v_quantity_required">Adedi yazın.</string>
     <string name="peq_web_only">Excel’den yükleme, Excel’e aktarma ve malzeme geçmişi şimdilik web panelinde.</string>
     <string name="peq_who">Kime verilecek?</string>
-    <string name="peq_who_course">Bir kursun tüm öğrencileri</string>
+    <string name="peq_who_course">Tüm kurs</string>
     <string name="peq_who_students">Öğrenciler</string>
     <!-- Kurum › Üyelik -->
     <string name="pmem_load_error">Üyelik bilgisi yüklenemedi.</string>

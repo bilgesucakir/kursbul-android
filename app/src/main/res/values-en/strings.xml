@@ -2416,7 +2416,7 @@
     <string name="peq_v_quantity_required">Enter the quantity.</string>
     <string name="peq_web_only">Importing from Excel, exporting to Excel and the equipment history are on the web panel for now.</string>
     <string name="peq_who">Who gets it?</string>
-    <string name="peq_who_course">All students of a course</string>
+    <string name="peq_who_course">Whole course</string>
     <string name="peq_who_students">Students</string>
     <!-- Kurum › Üyelik -->
     <string name="pmem_load_error">Could not load the membership.</string>

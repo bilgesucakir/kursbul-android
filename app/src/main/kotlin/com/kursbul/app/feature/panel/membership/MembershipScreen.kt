@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -191,11 +194,12 @@ private fun CompareCard(m: Membership) {
             Header(stringResource(R.string.pmem_plan_starter), own == "STARTER", Modifier.weight(1f))
             Header(stringResource(R.string.pmem_plan_pro), own == "PRO", Modifier.weight(1f))
         }
-        for (r in PlanFeatures.ALL) {
+        for ((i, r) in PlanFeatures.ALL.withIndex()) {
+            val last = i == PlanFeatures.ALL.lastIndex
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.4f).padding(end = KursbulSpacing.s2))
-                Cell(r.starter, own == "STARTER", Modifier.weight(1f))
-                Cell(r.pro, own == "PRO", Modifier.weight(1f))
+                Cell(r.starter, own == "STARTER", last, Modifier.weight(1f))
+                Cell(r.pro, own == "PRO", last, Modifier.weight(1f))
             }
         }
     }
@@ -204,14 +208,15 @@ private fun CompareCard(m: Membership) {
 @Composable
 private fun Header(name: String, own: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
-    Column(modifier = modifier.background(if (own) colors.primarySoft else colors.surface, KursbulShapes.card).padding(KursbulSpacing.s2)) {
+    Column(modifier = modifier.background(if (own) colors.primarySoft else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2)) {
         Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (own) colors.primaryText else colors.ink)
         if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.primaryText)
     }
 }
 
+/** The tinted column is one block: square cells, the last one rounded at the bottom (web `.compare .own`). */
 @Composable
-private fun Cell(v: PlanFeatures.Value, own: Boolean, modifier: Modifier) {
+private fun Cell(v: PlanFeatures.Value, own: Boolean, last: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
     val text = when (v) {
         is PlanFeatures.Value.Has -> stringResource(if (v.yes) R.string.pmem_yes else R.string.pmem_no)
@@ -223,7 +228,7 @@ private fun Cell(v: PlanFeatures.Value, own: Boolean, modifier: Modifier) {
         text,
         style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (off) FontWeight.Normal else FontWeight.Bold),
         color = if (off) colors.muted else colors.ink,
-        modifier = modifier.background(if (own) colors.primarySoft else colors.surface).padding(KursbulSpacing.s2),
+        modifier = modifier.background(if (own) colors.primarySoft else colors.surface, if (last) RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp) else RectangleShape).padding(KursbulSpacing.s2),
     )
 }
 

@@ -4,7 +4,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.graphics.RectangleShape
@@ -26,7 +29,6 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.profile.BackTitleRow
-import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
@@ -157,28 +159,47 @@ private fun PlanCard(m: Membership) {
         m.freeTrial -> stringResource(R.string.pmem_in_free_month, planName(m.planCode))
         else -> planName(m.planCode)
     }
-    D3Card {
-        Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-            Text(stringResource(R.string.pmem_plan), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
-            Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
+    // Profesyonel stands out (owner 2026-12-24): a blue card with a yellow plan badge; Başlangıç a white card with a quiet badge.
+    val pro = m.state != "NONE" && m.planCode == "PRO"
+    val ink = if (pro) colors.onPrimary else colors.ink
+    val soft = if (pro) colors.onPrimary.copy(alpha = 0.85f) else colors.muted
+    androidx.compose.foundation.layout.Column(
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+        modifier = Modifier.fillMaxWidth().background(if (pro) colors.primary else colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
+    ) {
+        run {
+            if (m.state != "NONE" && m.planCode != null) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+                    modifier = Modifier.background(if (pro) colors.typeMusic else colors.neutralSoft, androidx.compose.foundation.shape.CircleShape)
+                        .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
+                ) {
+                    if (pro) androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(R.drawable.ic_sparkle), contentDescription = null, tint = colors.onType, modifier = Modifier.size(16.dp))
+                    Text(planName(m.planCode), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (pro) colors.onType else colors.ink)
+                }
+            } else {
+                Text(stringResource(R.string.pmem_plan), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+            }
+            Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = ink)
             // The state line is left out when it only repeats the plan line ("Üyelik yok" twice).
-            if (stateName != name) Text(stateName, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+            if (stateName != name) Text(stateName, style = MaterialTheme.typography.bodyLarge, color = ink)
             m.expiresAt?.let {
                 Text(
                     stringResource(if (m.freeTrial) R.string.pmem_free_until else R.string.pmem_until, date(it)),
                     style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
-                    color = colors.ink,
+                    color = ink,
                 )
             }
             if (m.autoRenew != null && (m.state == "ACTIVE" || m.state == "GRACE")) {
-                Text(stringResource(if (m.autoRenew == true) R.string.pmem_renew_on else R.string.pmem_renew_off), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                Text(stringResource(if (m.autoRenew == true) R.string.pmem_renew_on else R.string.pmem_renew_off), style = MaterialTheme.typography.bodyMedium, color = soft)
             }
             when (m.source) {
                 "APP_STORE" -> R.string.pmem_source_app_store
                 "GOOGLE_PLAY" -> R.string.pmem_source_google_play
                 else -> null
-            }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
-            if (m.purchasedByYou) Text(stringResource(R.string.pmem_purchased_by_you), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = soft) }
+            if (m.purchasedByYou) Text(stringResource(R.string.pmem_purchased_by_you), style = MaterialTheme.typography.bodyMedium, color = soft)
         }
     }
 }
@@ -189,17 +210,20 @@ private fun CompareCard(m: Membership) {
     val colors = KursbulTheme.colors
     val own = if (m.state == "ACTIVE" || m.state == "GRACE") m.planCode else null
     PanelGroupCard(title = stringResource(R.string.pmem_compare), tone = PanelTone.EDUCATION) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(R.string.pmem_feature), style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.weight(1.4f))
-            Header(stringResource(R.string.pmem_plan_starter), own == "STARTER", Modifier.weight(1f))
-            Header(stringResource(R.string.pmem_plan_pro), own == "PRO", Modifier.weight(1f))
-        }
-        for ((i, r) in PlanFeatures.ALL.withIndex()) {
-            val last = i == PlanFeatures.ALL.lastIndex
-            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.4f).padding(end = KursbulSpacing.s2))
-                Cell(r.starter, own == "STARTER", last, Modifier.weight(1f))
-                Cell(r.pro, own == "PRO", last, Modifier.weight(1f))
+        // One block with no gaps between rows, every cell as tall as its row: the plan you are on reads as one unbroken column.
+        Column {
+            Row(modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                Text(stringResource(R.string.pmem_feature), style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.weight(1.4f).align(Alignment.Bottom).padding(vertical = KursbulSpacing.s2))
+                Header(stringResource(R.string.pmem_plan_starter), own == "STARTER", Modifier.weight(1f).fillMaxHeight())
+                Header(stringResource(R.string.pmem_plan_pro), own == "PRO", Modifier.weight(1f).fillMaxHeight())
+            }
+            for ((i, r) in PlanFeatures.ALL.withIndex()) {
+                val last = i == PlanFeatures.ALL.lastIndex
+                Row(modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
+                    Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.4f).align(Alignment.CenterVertically).padding(end = KursbulSpacing.s2, top = KursbulSpacing.s2, bottom = KursbulSpacing.s2))
+                    Cell(r.starter, own == "STARTER", last, Modifier.weight(1f).fillMaxHeight())
+                    Cell(r.pro, own == "PRO", last, Modifier.weight(1f).fillMaxHeight())
+                }
             }
         }
     }
@@ -208,9 +232,12 @@ private fun CompareCard(m: Membership) {
 @Composable
 private fun Header(name: String, own: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
-    Column(modifier = modifier.background(if (own) colors.primarySoft else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2)) {
-        Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (own) colors.primaryText else colors.ink)
-        if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.primaryText)
+    Column(
+        verticalArrangement = Arrangement.Bottom,
+        modifier = modifier.background(if (own) colors.primary else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2),
+    ) {
+        Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (own) colors.onPrimary else colors.ink)
+        if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.onPrimary)
     }
 }
 
@@ -224,12 +251,12 @@ private fun Cell(v: PlanFeatures.Value, own: Boolean, last: Boolean, modifier: M
         PlanFeatures.Value.OnlyOwner -> stringResource(R.string.pmem_only_owner)
     }
     val off = v is PlanFeatures.Value.Has && !v.yes
-    Text(
-        text,
-        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (off) FontWeight.Normal else FontWeight.Bold),
-        color = if (off) colors.muted else colors.ink,
+    androidx.compose.foundation.layout.Box(
+        contentAlignment = Alignment.CenterStart,
         modifier = modifier.background(if (own) colors.primarySoft else colors.surface, if (last) RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp) else RectangleShape).padding(KursbulSpacing.s2),
-    )
+    ) {
+        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (off) FontWeight.Normal else FontWeight.Bold), color = if (off) colors.muted else colors.ink)
+    }
 }
 
 @Composable

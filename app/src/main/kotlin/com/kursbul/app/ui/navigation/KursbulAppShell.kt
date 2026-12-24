@@ -169,6 +169,15 @@ fun KursbulAppShell(
                                         onBack = { navController.popBackStack() },
                                         onOpenCourse = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                     )
+                                } else if (page == PanelPage.EQUIPMENT && ready != null) {
+                                    val refresh by backStack.savedStateHandle.getStateFlow(EQUIPMENT_REFRESH, 0).collectAsState()
+                                    com.kursbul.app.feature.panel.equipment.EquipmentScreen(
+                                        providerId = ready.provider.id,
+                                        canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.EQUIPMENT),
+                                        refreshKey = refresh,
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { id -> navController.navigate("${tab.route}-$PANEL_EQUIPMENT/$id") },
+                                    )
                                 } else if (page == PanelPage.STUDENTS && ready != null) {
                                     val refresh by backStack.savedStateHandle.getStateFlow(STUDENTS_REFRESH, 0).collectAsState()
                                     com.kursbul.app.feature.panel.students.StudentsScreen(
@@ -282,6 +291,22 @@ fun KursbulAppShell(
                                         onBack = { changed ->
                                             navController.popBackStack()
                                             if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[STUDENTS_REFRESH] = (h.get<Int>(STUDENTS_REFRESH) ?: 0) + 1 }
+                                        },
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_EQUIPMENT/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                val id = backStack.arguments?.getString("id").orEmpty()
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.equipment.EquipmentItemScreen(
+                                        providerId = ready.provider.id,
+                                        itemId = id,
+                                        canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.EQUIPMENT),
+                                        onBack = { changed ->
+                                            navController.popBackStack()
+                                            if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[EQUIPMENT_REFRESH] = (h.get<Int>(EQUIPMENT_REFRESH) ?: 0) + 1 }
                                         },
                                     )
                                 }
@@ -620,6 +645,10 @@ private const val PANEL_COURSE_EDIT = "pcourse-edit"
 private const val PANEL_APPLICATION = "papp"
 private const val PANEL_STUDENT = "pstudent"
 private const val PANEL_STUDENT_NEW = "pstudent-new"
+private const val PANEL_EQUIPMENT = "pequipment"
+
+/** The saved-state key the Malzeme page reads: it goes up when an item page changed something. */
+private const val EQUIPMENT_REFRESH = "equipment-refresh"
 
 /** The saved-state key the Öğrenciler page reads: it goes up when a student page saved something. */
 private const val STUDENTS_REFRESH = "students-refresh"

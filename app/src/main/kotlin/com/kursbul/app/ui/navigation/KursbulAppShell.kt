@@ -185,6 +185,12 @@ fun KursbulAppShell(
                                         onLocations = { navController.navigate("${tab.route}-$PANEL_PAGE/${PanelPage.LOCATIONS.name}") },
                                         onProviderChanged = { container.panel.reload() },
                                     )
+                                } else if (page == PanelPage.LOCATIONS && ready != null) {
+                                    com.kursbul.app.feature.panel.locations.LocationsScreen(
+                                        providerId = ready.provider.id,
+                                        locationLimit = com.kursbul.core.panel.PlanAccess.limit(ready.membership, "MAX_LOCATIONS"),
+                                        onBack = { navController.popBackStack() },
+                                    )
                                 } else {
                                     PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }

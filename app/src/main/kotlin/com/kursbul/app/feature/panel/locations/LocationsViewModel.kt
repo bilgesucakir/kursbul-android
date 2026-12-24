@@ -1,0 +1,260 @@
+package com.kursbul.app.feature.panel.locations
+
+import androidx.annotation.StringRes
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.kursbul.app.R
+import com.kursbul.core.api.AdminLocation
+import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.City
+import com.kursbul.core.api.District
+import com.kursbul.core.api.GeocodeCandidate
+import com.kursbul.core.api.LocationAdmin
+import com.kursbul.core.api.Neighborhood
+import com.kursbul.core.api.ReferenceCatalog
+import com.kursbul.core.panel.FormProblem
+import com.kursbul.core.panel.LocationForms
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+data class LocNotice(@StringRes val text: Int, val ok: Boolean)
+
+/** The open form: [saved] is null for a new location until its first save. */
+data class LocationEdit(
+    val saved: AdminLocation?,
+    val form: LocationForms.Form,
+    val baseline: LocationForms.Form,
+    val errors: Map<String, FormProblem> = emptyMap(),
+    val busy: Boolean = false,
+    val notice: LocNotice? = null,
+    val stale: Boolean = false,
+    val districts: List<District> = emptyList(),
+    val neighborhoods: List<Neighborhood> = emptyList(),
+    val finding: Boolean = false,
+    @StringRes val geoMessage: Int? = null,
+    val geoCount: Int = 0,
+    val candidates: List<GeocodeCandidate> = emptyList(),
+    val candidate: Int = 0,
+) {
+    val dirty: Boolean get() = form != baseline
+    val centre: Pair<Double, Double>? get() = districts.firstOrNull { it.id == form.districtId }?.centroid?.let { it.lat to it.lon }
+}
+
+data class LocationsState(
+    val loading: Boolean = true,
+    val failed: Boolean = false,
+    val items: List<AdminLocation> = emptyList(),
+    val notice: LocNotice? = null,
+    val cities: List<City> = emptyList(),
+    val edit: LocationEdit? = null,
+    val toDelete: AdminLocation? = null,
+    val deleting: Boolean = false,
+)
+
+/**
+ * Kurum › Konumlar (web LocationsView + LocationForm): the list, one form at a time in its place (new or edit), deleting with a question.
+ * A new location with a pin stays open after its first save, as on the web, so its saved stops show.
+ */
+class LocationsViewModel(
+    private val providerId: String,
+    private val api: LocationAdmin,
+    private val reference: ReferenceCatalog,
+) : ViewModel() {
+    private val _state = MutableStateFlow(LocationsState())
+    val state: StateFlow<LocationsState> = _state.asStateFlow()
+
+    init {
+        load()
+        viewModelScope.launch { runCatching { reference.cities() }.getOrNull()?.let { c -> _state.update { it.copy(cities = c) } } }
+    }
+
+    fun retry() = load()
+
+    private fun load() {
+        _state.update { it.copy(loading = it.items.isEmpty(), failed = false) }
+        viewModelScope.launch {
+            try {
+                val list = api.list(providerId)
+                _state.update { it.copy(loading = false, items = list) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _state.update { it.copy(loading = false, failed = it.items.isEmpty()) }
+            }
+        }
+    }
+
+    fun open(target: AdminLocation?) {
+        val form = target?.let(LocationForms::fromLocation) ?: LocationForms.Form()
+        _state.update { it.copy(edit = LocationEdit(saved = target, form = form, baseline = form), notice = null) }
+        form.cityId?.let { loadDistricts(it) }
+        form.districtId?.let { loadNeighborhoods(it) }
+    }
+
+    fun close() = _state.update { it.copy(edit = null) }
+
+    private fun updateEdit(change: (LocationEdit) -> LocationEdit) = _state.update { s -> s.edit?.let { s.copy(edit = change(it)) } ?: s }
+
+    fun edit(change: (LocationForms.Form) -> LocationForms.Form) = updateEdit { e ->
+        val next = change(e.form)
+        e.copy(form = next, errors = if (e.errors.isEmpty()) e.errors else LocationForms.validate(next), notice = null)
+    }
+
+    fun pickCity(id: Int) {
+        edit { it.copy(cityId = id, districtId = null, neighborhoodId = null) }
+        updateEdit { it.copy(districts = emptyList(), neighborhoods = emptyList()) }
+        loadDistricts(id)
+    }
+
+    fun pickDistrict(id: Int) {
+        edit { it.copy(districtId = id, neighborhoodId = null) }
+        updateEdit { it.copy(neighborhoods = emptyList()) }
+        loadNeighborhoods(id)
+    }
+
+    private fun loadDistricts(cityId: Int) = viewModelScope.launch {
+        runCatching { reference.districts(cityId) }.getOrNull()?.let { d -> updateEdit { if (it.form.cityId == cityId) it.copy(districts = d) else it } }
+    }
+
+    private fun loadNeighborhoods(districtId: Int) = viewModelScope.launch {
+        runCatching { reference.neighborhoods(districtId) }.getOrNull()?.let { n -> updateEdit { if (it.form.districtId == districtId) it.copy(neighborhoods = n) else it } }
+    }
+
+    fun setPin(lat: Double?, lng: Double?) = updateEdit { e ->
+        val next = LocationForms.withPin(e.form, lat, lng)
+        e.copy(form = next, errors = e.errors - "pin" - "showExactAddress")
+    }
+
+    fun findOnMap() {
+        val e = _state.value.edit ?: return
+        val n = e.form.neighborhoodId
+        if (n == null || e.form.addressLine.isBlank()) {
+            updateEdit { it.copy(geoMessage = R.string.ploc_find_needs) }
+            return
+        }
+        updateEdit { it.copy(finding = true, geoMessage = null) }
+        viewModelScope.launch {
+            try {
+                val r = api.geocode(providerId, e.form.addressLine.trim(), n)
+                val first = r.candidates.firstOrNull()
+                updateEdit {
+                    it.copy(
+                        finding = false,
+                        candidates = r.candidates,
+                        candidate = 0,
+                        geoCount = r.candidates.size,
+                        geoMessage = when {
+                            first == null -> R.string.ploc_not_found
+                            r.candidates.size > 1 -> R.string.ploc_found_more
+                            else -> null
+                        },
+                    )
+                }
+                if (first != null) setPin(first.lat, first.lng)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                val msg = if (x is ApiError && x.code == "GEOCODER_BUSY") R.string.ploc_geocoder_busy else R.string.ploc_geocode_failed
+                updateEdit { it.copy(finding = false, geoMessage = msg) }
+            }
+        }
+    }
+
+    fun pickCandidate(i: Int) {
+        val c = _state.value.edit?.candidates?.getOrNull(i) ?: return
+        updateEdit { it.copy(candidate = i) }
+        setPin(c.lat, c.lng)
+    }
+
+    fun save() {
+        val e = _state.value.edit ?: return
+        if (e.busy) return
+        val errors = LocationForms.validate(e.form)
+        if (errors.isNotEmpty()) {
+            updateEdit { it.copy(errors = errors, notice = LocNotice(R.string.ploc_fix, false)) }
+            return
+        }
+        updateEdit { it.copy(busy = true, notice = null) }
+        viewModelScope.launch {
+            try {
+                val created = e.saved == null
+                val body = LocationForms.request(e.form, e.saved?.version)
+                val saved = if (e.saved == null) api.create(providerId, body) else api.update(providerId, e.saved.id, body)
+                if (created && saved.hasCoordinates) {
+                    val form = LocationForms.fromLocation(saved)
+                    updateEdit { it.copy(saved = saved, form = form, baseline = form, busy = false, errors = emptyMap(), notice = LocNotice(R.string.ploc_created, true)) }
+                } else {
+                    _state.update { it.copy(edit = null, notice = LocNotice(if (created) R.string.ploc_created_no_pin else R.string.ploc_saved, true)) }
+                }
+                load()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: ApiError) {
+                val field = LocationForms.fieldForCode(x.code)
+                updateEdit {
+                    it.copy(
+                        busy = false,
+                        stale = x.code == "STALE_VERSION",
+                        errors = if (field != null) it.errors + (field to FormProblem(FormProblem.Code.SERVER, apiCode = x.code)) else it.errors,
+                        notice = LocNotice(saveError(x.code, field != null), false),
+                    )
+                }
+            } catch (_: Exception) {
+                updateEdit { it.copy(busy = false, notice = LocNotice(R.string.ploc_save_error, false)) }
+            }
+        }
+    }
+
+    private fun saveError(code: String?, atField: Boolean): Int = when {
+        code == "STALE_VERSION" -> R.string.ploc_stale
+        code == "LOCATION_LIMIT_REACHED" -> R.string.ploc_err_limit
+        code == "PLAN_LIMIT_REACHED" -> R.string.ploc_err_plan
+        code == "COORDINATES_OUTSIDE_DISTRICT" -> R.string.ploc_err_outside_district
+        code == "LOCATION_OUTSIDE_TURKEY" -> R.string.ploc_err_outside_turkey
+        atField -> R.string.ploc_fix
+        else -> R.string.ploc_save_error
+    }
+
+    /** After 409 STALE_VERSION: back to the list, read again. */
+    fun reloadLatest() {
+        _state.update { it.copy(edit = null) }
+        load()
+    }
+
+    fun removeStop(stopId: String) {
+        val saved = _state.value.edit?.saved ?: return
+        viewModelScope.launch {
+            try {
+                api.deleteStop(providerId, saved.id, stopId)
+                updateEdit { it.copy(saved = saved.copy(transitStops = saved.transitStops.filter { s -> s.id != stopId }), notice = LocNotice(R.string.ploc_stop_removed, true)) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                updateEdit { it.copy(notice = LocNotice(R.string.ploc_save_error, false)) }
+            }
+        }
+    }
+
+    fun askDelete(l: AdminLocation?) = _state.update { it.copy(toDelete = l) }
+
+    fun confirmDelete() {
+        val target = _state.value.toDelete ?: return
+        _state.update { it.copy(deleting = true, notice = null) }
+        viewModelScope.launch {
+            try {
+                api.delete(providerId, target.id)
+                _state.update { it.copy(deleting = false, toDelete = null, notice = LocNotice(R.string.ploc_deleted, true)) }
+                load()
+            } catch (c: CancellationException) {
+                throw c
+            } catch (x: Exception) {
+                val msg = if (x is ApiError && x.code == "LOCATION_IN_USE") R.string.ploc_err_in_use else R.string.ploc_delete_error
+                _state.update { it.copy(deleting = false, toDelete = null, notice = LocNotice(msg, false)) }
+            }
+        }
+    }
+}

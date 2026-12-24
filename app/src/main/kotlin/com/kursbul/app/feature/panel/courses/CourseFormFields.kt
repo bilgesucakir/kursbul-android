@@ -102,6 +102,11 @@ fun FormProblem.text(): String = when (code) {
     FormProblem.Code.KEY_PEOPLE_MAX -> stringResource(R.string.pinfo_v_people_max, n)
     FormProblem.Code.HOURS_TIMES -> stringResource(R.string.pinfo_v_hours_times)
     FormProblem.Code.HOURS_ORDER -> stringResource(R.string.pinfo_v_hours_order)
+    FormProblem.Code.DISTRICT_REQUIRED -> stringResource(R.string.ploc_v_district)
+    FormProblem.Code.NEIGHBORHOOD_REQUIRED -> stringResource(R.string.ploc_v_neighborhood)
+    FormProblem.Code.ADDRESS_FOR_EXACT -> stringResource(R.string.ploc_v_address_exact)
+    FormProblem.Code.PIN_FOR_EXACT -> stringResource(R.string.ploc_v_pin_exact)
+    FormProblem.Code.ACCESSIBILITY_INCOMPLETE -> stringResource(R.string.ploc_v_access)
     FormProblem.Code.SERVER -> stringResource(R.string.pcf_v_server)
 }
 

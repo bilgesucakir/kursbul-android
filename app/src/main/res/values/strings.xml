@@ -1547,4 +1547,63 @@
     <string name="pcf_v_fees_names">En az bir ücretin adını yazın.</string>
     <string name="pcf_v_fees_max" tools:ignore="PluralsCandidate">En fazla %1$d ücret yazabilirsiniz.</string>
     <string name="pcf_v_server">Kursbul bu alanı kabul etmedi. Lütfen kontrol edin.</string>
+    <!-- İstatistikler (web StatsView, mock 2026-12-23; every card keeps its title and says "Yeterli veri yok" when empty) -->
+    <string name="st_period_7">7 gün</string>
+    <string name="st_period_30">30 gün</string>
+    <string name="st_period_90">90 gün</string>
+    <string name="st_period_365">1 yıl</string>
+    <string name="st_all_courses">Tüm kurslar</string>
+    <string name="st_not_enough">Yeterli veri yok</string>
+    <string name="st_locked">Bu bölüm planınızda yok. Planınızı Kursbul uygulamasından yükseltebilirsiniz.</string>
+    <string name="st_load_error">İstatistikler yüklenemedi.</string>
+    <string name="st_vs_previous">%1$s önceki döneme göre</string>
+    <string name="st_kpi_impressions">Aramada görüldü</string>
+    <string name="st_kpi_page_views">Sayfası açıldı</string>
+    <string name="st_kpi_applications">Başvuru</string>
+    <string name="st_kpi_accepted">Kabul edildi</string>
+    <string name="st_step_applied">Başvurdu</string>
+    <string name="st_rate">↓ %1$s bir sonraki adıma geçti</string>
+    <string name="st_no_rate">↓ Oran yok</string>
+    <string name="st_funnel_title">Görüntülenme ve başvuru</string>
+    <string name="st_funnel_sub">Kursunuzu arayanlardan kaçı başvuruya kadar geldi</string>
+    <string name="st_weekly_title">Haftalık başvurular</string>
+    <string name="st_monthly_title">Aylık başvurular</string>
+    <string name="st_weekly_sub">Seçilen dönemde her hafta gelen başvuru</string>
+    <string name="st_monthly_sub">Seçilen dönemde her ay gelen başvuru</string>
+    <plurals name="st_bar_a11y">
+        <item quantity="one">%1$s: %2$d başvuru</item>
+        <item quantity="other">%1$s: %2$d başvuru</item>
+    </plurals>
+    <string name="st_courses_title">Kurslara göre</string>
+    <string name="st_courses_sub">Her kursun sayfa görüntülenmesi ve başvurusu</string>
+    <string name="st_course_line">%1$s görüntülenme · %2$s başvuru · %3$s kabul</string>
+    <string name="st_course_line_plain">%1$s başvuru · %2$s kabul</string>
+    <string name="st_status_title">Başvuruların durumu</string>
+    <string name="st_status_sub">Dönemde gelen başvuruların şu anki durumu</string>
+    <string name="st_status_unit">başvuru</string>
+    <string name="st_status_SUBMITTED">Gönderildi</string>
+    <string name="st_status_IN_REVIEW">İnceleniyor</string>
+    <string name="st_status_TRYOUT_PENDING">Seçme bekleniyor</string>
+    <string name="st_status_ACCEPTED">Kabul edildi</string>
+    <string name="st_status_REJECTED">Kabul edilmedi</string>
+    <string name="st_status_OTHER">Diğer</string>
+    <string name="st_acceptance">Karara bağlananlarda kabul oranı: %1$s</string>
+    <string name="st_who_title">Kimler başvuruyor</string>
+    <string name="st_who_sub">Başvuranların yaşı ve cinsiyeti</string>
+    <string name="st_ages">Yaş grupları</string>
+    <string name="st_grades">Sınıflar</string>
+    <string name="st_age_range">%1$s yaş</string>
+    <string name="st_grade_range">Sınıf %1$s</string>
+    <string name="st_gender">Cinsiyet</string>
+    <string name="st_gender_unit">kişi</string>
+    <string name="st_female">Kadın</string>
+    <string name="st_male">Erkek</string>
+    <string name="st_privacy">Gizlilik için 5 kişiden küçük gruplar gösterilmez.</string>
+    <string name="st_demand_title">Bölgenizde talep</string>
+    <string name="st_demand_sub">%1$s bölgesinde en çok aranan branşlar</string>
+    <string name="st_demand_sub_any">Bölgenizde en çok aranan branşlar</string>
+    <string name="st_accessibility" tools:ignore="PluralsCandidate">%1$s aramada erişilebilirlik filtresi kullanıldı (%2$s).</string>
+    <string name="st_show_all">Tümünü göster (%1$d)</string>
+    <string name="st_show_less">Daha az göster</string>
+    <string name="st_legend_line">%1$s: %2$s (%3$s)</string>
 </resources>

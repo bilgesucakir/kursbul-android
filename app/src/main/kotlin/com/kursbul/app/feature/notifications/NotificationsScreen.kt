@@ -26,7 +26,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -206,7 +205,6 @@ private fun NotificationRow(n: AppNotification, course: String?, now: Instant, o
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
     ) {
-        Box(Modifier.size(8.dp).background(if (n.read) Color.Transparent else colors.primary, KursbulShapes.pill))
         KindBadge(Inbox.kind(n), unread = !n.read)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(

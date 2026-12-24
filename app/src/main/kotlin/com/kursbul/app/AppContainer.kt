@@ -107,6 +107,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     /** The kurum side: the kurum of the signed-in manager and its plan (read at every kurum sign-in, cleared at sign-out). */
     val providers: com.kursbul.core.api.Providers = com.kursbul.core.api.ProviderApi(api)
+
+    /** İstatistikler (API doc 22). */
+    val stats: com.kursbul.core.api.Stats = com.kursbul.core.api.StatsApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)
 
     /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */

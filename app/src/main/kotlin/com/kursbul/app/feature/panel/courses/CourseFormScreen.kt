@@ -508,6 +508,8 @@ private fun SlotRows(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFormV
                 QuietButton(
                     text = stringResource(R.string.pcf_remove_slot, i + 1),
                     onClick = { vm.edit { it.copy(slots = it.slots.filterIndexed { j, _ -> j != i }) } },
+                    icon = R.drawable.ic_x_circle,
+                    danger = true,
                 )
             }
         }

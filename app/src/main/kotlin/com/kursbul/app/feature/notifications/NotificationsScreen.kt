@@ -135,9 +135,10 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
                                 n = n,
                                 course = state.courseName(n),
                                 now = now,
+                                manager = !userSide,
                                 onOpen = {
                                     vm.markRead(n)
-                                    Inbox.target(n)?.let(onOpen)
+                                    Inbox.target(n, manager = !userSide)?.let(onOpen)
                                 },
                                 modifier = Modifier.padding(horizontal = KursbulSpacing.s4),
                             )
@@ -183,11 +184,11 @@ private fun MarkAllButton(busy: Boolean, onClick: () -> Unit) {
 }
 
 @Composable
-private fun NotificationRow(n: AppNotification, course: String?, now: Instant, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+private fun NotificationRow(n: AppNotification, course: String?, now: Instant, manager: Boolean, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
-    val target = Inbox.target(n)
-    val sentence = sentenceText(Inbox.sentence(n))
+    val target = Inbox.target(n, manager)
+    val sentence = sentenceText(Inbox.sentence(n, manager))
     val courseLine = course?.let { stringResource(R.string.notif_in_course, it) }
     val time = n.createdAt?.let { timeText(it, now, locale) }.orEmpty()
     val unreadMark = stringResource(R.string.notif_unread)
@@ -264,6 +265,13 @@ private fun sentenceText(s: NotificationSentence): String = when (s) {
             "join.EXPIRED" -> R.string.notif_join_expired
             "join.WITHDRAWN" -> R.string.notif_join_withdrawn
             "join.PENDING" -> R.string.notif_join_pending
+            "mapp.SUBMITTED" -> R.string.notif_mapp_submitted
+            "mapp.WITHDRAWN" -> R.string.notif_mapp_withdrawn
+            "mapp.LEFT" -> R.string.notif_mapp_left
+            "mapp.other" -> R.string.notif_mapp_other
+            "mjoin.PENDING" -> R.string.notif_mjoin_pending
+            "mjoin.WITHDRAWN" -> R.string.notif_mjoin_withdrawn
+            "mjoin.other" -> R.string.notif_mjoin_other
             else -> R.string.notif_other
         },
     )

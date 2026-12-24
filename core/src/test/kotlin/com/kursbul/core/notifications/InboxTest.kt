@@ -42,4 +42,19 @@ class InboxTest {
         val groups = Inbox.groups(listOf(n("A", at = "2026-12-23T09:00:00Z"), n("B", at = "2026-12-23T08:00:00Z"), n("C", at = "2026-12-21T08:00:00Z")))
         assertEquals(listOf(2, 1), groups.map { it.second.size })
     }
+
+    @Test
+    fun theKurumSideHasItsOwnWordsAndPages() {
+        val newApp = n("APPLICATION_STATUS", NotificationPayload(status = "SUBMITTED", applicationId = "a1"))
+        assertEquals(NotificationSentence.Simple("mapp.SUBMITTED"), Inbox.sentence(newApp, manager = true))
+        assertEquals(NotificationSentence.Simple("app.SUBMITTED"), Inbox.sentence(newApp))
+        assertEquals(NotificationSentence.Simple("mapp.other"), Inbox.sentence(n("APPLICATION_STATUS", NotificationPayload(status = "ACCEPTED")), manager = true))
+        assertEquals(NotificationTarget.Application("a1"), Inbox.target(newApp, manager = true))
+        val join = n("APPLICATION_STATUS", NotificationPayload(kind = "COURSE_JOIN", status = "PENDING", courseId = "c1"))
+        assertEquals(NotificationSentence.Simple("mjoin.PENDING"), Inbox.sentence(join, manager = true))
+        assertEquals(NotificationTarget.CourseMembers("c1"), Inbox.target(join, manager = true))
+        assertEquals(NotificationTarget.MyCourses, Inbox.target(join))
+        assertNull(Inbox.target(n("NEW_ANNOUNCEMENT", NotificationPayload(courseId = "c1")), manager = true))
+        assertEquals(NotificationTarget.Conversation("t1"), Inbox.target(n("NEW_MESSAGE", NotificationPayload(conversationId = "t1")), manager = true))
+    }
 }

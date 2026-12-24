@@ -16,6 +16,8 @@ public sealed interface NotificationTarget {
     public data class Conversation(val conversationId: String?) : NotificationTarget
     public data class Course(val courseId: String) : NotificationTarget
     public data class Application(val applicationId: String) : NotificationTarget
+    /** The kurum side: a course of the panel on its Üyeler tab (a join request). */
+    public data class CourseMembers(val courseId: String) : NotificationTarget
 }
 
 /** The sentence of a notification for the user side (web `notificationText`); the app turns it into words. */
@@ -42,6 +44,10 @@ public object Inbox {
     public val USER_APP: Set<String> = setOf("SUBMITTED", "IN_REVIEW", "TRYOUT_PENDING", "ACCEPTED", "REJECTED", "REMOVED", "WITHDRAWN", "LEFT")
     public val USER_JOIN: Set<String> = setOf("ACCEPTED", "REJECTED", "EXPIRED", "WITHDRAWN", "PENDING")
 
+    /** The kurum side has its own sentence for these (web `managerApp`, `managerJoin`); others are "mapp.other" / "mjoin.other". */
+    public val MANAGER_APP: Set<String> = setOf("SUBMITTED", "WITHDRAWN", "LEFT")
+    public val MANAGER_JOIN: Set<String> = setOf("PENDING", "WITHDRAWN")
+
     private fun isJoin(n: AppNotification) = n.payload.kind == "COURSE_JOIN"
 
     public fun kind(n: AppNotification): NotificationKind {
@@ -59,11 +65,15 @@ public object Inbox {
     }
 
     /** Keys: "join.STATUS", "app.STATUS", or the type ("NEW_EVENT"...), "HEALTH_CONSENT_WITHDRAWN", "COURSE_UNAVAILABLE", "other". */
-    public fun sentence(n: AppNotification): NotificationSentence {
+    /** The sentence, worded for the side that reads it ([manager]: a kurum manager, web `notificationText`). */
+    public fun sentence(n: AppNotification, manager: Boolean = false): NotificationSentence {
         val p = n.payload
         val status = p.status.orEmpty()
         val other = NotificationSentence.Simple("other")
-        if (isJoin(n)) return if (status in USER_JOIN) NotificationSentence.Simple("join.$status") else other
+        if (isJoin(n)) {
+            if (manager) return NotificationSentence.Simple(if (status in MANAGER_JOIN) "mjoin.$status" else "mjoin.other")
+            return if (status in USER_JOIN) NotificationSentence.Simple("join.$status") else other
+        }
         return when (n.type) {
             "DUES_REMINDER" -> {
                 val course = p.courseName.orEmpty()
@@ -76,6 +86,7 @@ public object Inbox {
             "NEW_ANNOUNCEMENT", "NEW_EVENT", "TRYOUT_INVITE", "NEW_MESSAGE", "NEW_COURSE_MATCH", "NEW_APPLICATION" -> NotificationSentence.Simple(n.type)
             "APPLICATION_STATUS" -> when {
                 status == "HEALTH_CONSENT_WITHDRAWN" || status == "COURSE_UNAVAILABLE" -> NotificationSentence.Simple(status)
+                manager -> NotificationSentence.Simple(if (status in MANAGER_APP) "mapp.$status" else "mapp.other")
                 status in USER_APP -> NotificationSentence.Simple("app.$status")
                 else -> other
             }
@@ -83,9 +94,11 @@ public object Inbox {
         }
     }
 
-    public fun target(n: AppNotification): NotificationTarget? {
+    /** Where opening it goes (web `notificationLink`); a kurum manager has no course space, so fee and space notices open nothing. */
+    public fun target(n: AppNotification, manager: Boolean = false): NotificationTarget? {
         val p = n.payload
-        if (isJoin(n)) return NotificationTarget.MyCourses
+        if (isJoin(n)) return if (manager) p.courseId?.let { NotificationTarget.CourseMembers(it) } else NotificationTarget.MyCourses
+        if (manager && n.type in setOf("DUES_REMINDER", "NEW_ANNOUNCEMENT", "NEW_EVENT")) return null
         return when (n.type) {
             "DUES_REMINDER", "NEW_ANNOUNCEMENT" -> p.courseId?.let { NotificationTarget.Space(it, events = false) }
             "NEW_EVENT" -> p.courseId?.let { NotificationTarget.Space(it, events = true) }

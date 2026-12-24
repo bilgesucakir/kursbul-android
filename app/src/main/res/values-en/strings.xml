@@ -2477,4 +2477,12 @@
     <string name="msg_kstep_WITHDRAWN">Withdrawn by the applicant</string>
     <string name="msg_kstep_LEFT">Left the course</string>
     <string name="msg_kstep_REMOVED">Removed from the course</string>
+    <!-- Bildirimler, the kurum side (web managerApp, managerJoin) -->
+    <string name="notif_mapp_submitted">New application</string>
+    <string name="notif_mapp_withdrawn">An applicant withdrew their application</string>
+    <string name="notif_mapp_left">A student left the course</string>
+    <string name="notif_mapp_other">An application changed</string>
+    <string name="notif_mjoin_pending">New join request</string>
+    <string name="notif_mjoin_withdrawn">A join request was withdrawn</string>
+    <string name="notif_mjoin_other">A join request changed</string>
 </resources>

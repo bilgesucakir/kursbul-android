@@ -2484,4 +2484,12 @@
     <string name="msg_kstep_WITHDRAWN">Başvuran geri çekti</string>
     <string name="msg_kstep_LEFT">Kurstan ayrıldı</string>
     <string name="msg_kstep_REMOVED">Kurstan çıkarıldı</string>
+    <!-- Bildirimler, the kurum side (web managerApp, managerJoin) -->
+    <string name="notif_mapp_submitted">Yeni başvuru</string>
+    <string name="notif_mapp_withdrawn">Bir başvuran başvurusunu geri çekti</string>
+    <string name="notif_mapp_left">Bir öğrenci kurstan ayrıldı</string>
+    <string name="notif_mapp_other">Bir başvurunun durumu değişti</string>
+    <string name="notif_mjoin_pending">Yeni katılım isteği</string>
+    <string name="notif_mjoin_withdrawn">Bir katılım isteği geri çekildi</string>
+    <string name="notif_mjoin_other">Bir katılım isteği değişti</string>
 </resources>

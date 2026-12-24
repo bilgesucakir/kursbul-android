@@ -163,6 +163,12 @@ fun KursbulAppShell(
                                         onOpen = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                         onAdd = { navController.navigate("${tab.route}-$PANEL_COURSE_NEW") },
                                     )
+                                } else if (page == PanelPage.DUES && ready != null) {
+                                    com.kursbul.app.feature.panel.duespage.DuesPageScreen(
+                                        providerId = ready.provider.id,
+                                        onBack = { navController.popBackStack() },
+                                        onOpenCourse = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
+                                    )
                                 } else if (page == PanelPage.STUDENTS && ready != null) {
                                     val refresh by backStack.savedStateHandle.getStateFlow(STUDENTS_REFRESH, 0).collectAsState()
                                     com.kursbul.app.feature.panel.students.StudentsScreen(

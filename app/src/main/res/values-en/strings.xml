@@ -2282,4 +2282,27 @@
     <string name="pstu_v_grade">Pick a grade between 1 and 13.</string>
     <string name="pstu_v_guardian_contact">Enter the guardian\'s phone or e-mail.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">You can enter at most %1$d characters.</string>
+    <!-- Kurum › Aidat -->
+    <string name="pdp_excel_web">Exporting to Excel is on the web panel for now.</string>
+    <string name="pdp_status_title">Payment status</string>
+    <string name="pdp_filter_all">All</string>
+    <string name="pdp_filter_paid">Paid on time</string>
+    <string name="pdp_filter_overdue">Overdue</string>
+    <string name="pdp_status_empty">No active student is enrolled in a course with dues.</string>
+    <string name="pdp_status_empty_overdue">No overdue students.</string>
+    <string name="pdp_overdue">Overdue</string>
+    <string name="pdp_paid">Paid</string>
+    <string name="pdp_paid_until">Paid up to %1$s</string>
+    <string name="pdp_no_record">No record</string>
+    <string name="pdp_totals_title">Records</string>
+    <string name="pdp_from">From</string>
+    <string name="pdp_to">To</string>
+    <string name="pdp_range_bad">The start date cannot be after the end date.</string>
+    <string name="pdp_show">Show</string>
+    <string name="pdp_totals_empty">No records in this range.</string>
+    <string name="pdp_total_row">Total</string>
+    <string name="pdp_by_course">By course</string>
+    <string name="pdp_count" tools:ignore="PluralsCandidate">%1$d records</string>
+    <string name="pdp_courses_title">My paid courses</string>
+    <string name="pdp_courses_none">You have no paid courses. Free courses keep no dues.</string>
 </resources>

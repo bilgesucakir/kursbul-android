@@ -2289,4 +2289,27 @@
     <string name="pstu_v_grade">1 ile 13 arasında bir sınıf seçin.</string>
     <string name="pstu_v_guardian_contact">Veli telefonu ya da e-postasından en az birini yazın.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">En fazla %1$d karakter yazabilirsiniz.</string>
+    <!-- Kurum › Aidat -->
+    <string name="pdp_excel_web">Excel’e aktarma şimdilik web panelinde.</string>
+    <string name="pdp_status_title">Ödeme durumu</string>
+    <string name="pdp_filter_all">Hepsi</string>
+    <string name="pdp_filter_paid">Zamanında ödenenler</string>
+    <string name="pdp_filter_overdue">Gecikenler</string>
+    <string name="pdp_status_empty">Aidatı olan bir kursa yazılı aktif öğrenci yok.</string>
+    <string name="pdp_status_empty_overdue">Geciken öğrenci yok.</string>
+    <string name="pdp_overdue">Gecikti</string>
+    <string name="pdp_paid">Ödendi</string>
+    <string name="pdp_paid_until">Şu güne kadar ödendi: %1$s</string>
+    <string name="pdp_no_record">Kayıt yok</string>
+    <string name="pdp_totals_title">Kayıtlar</string>
+    <string name="pdp_from">Başlangıç tarihi</string>
+    <string name="pdp_to">Bitiş tarihi</string>
+    <string name="pdp_range_bad">Başlangıç tarihi bitiş tarihinden sonra olamaz.</string>
+    <string name="pdp_show">Göster</string>
+    <string name="pdp_totals_empty">Bu aralıkta kayıt yok.</string>
+    <string name="pdp_total_row">Genel toplam</string>
+    <string name="pdp_by_course">Kurslara göre</string>
+    <string name="pdp_count" tools:ignore="PluralsCandidate">%1$d kayıt</string>
+    <string name="pdp_courses_title">Ücretli kurslarım</string>
+    <string name="pdp_courses_none">Ücretli kursunuz yok. Ücretsiz kurslarda aidat tutulmaz.</string>
 </resources>

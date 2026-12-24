@@ -110,6 +110,11 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
 
     /** İstatistikler (API doc 22). */
     val stats: com.kursbul.core.api.Stats = com.kursbul.core.api.StatsApi(api)
+    val providerApplications: com.kursbul.core.api.ProviderApplications = com.kursbul.core.api.ProviderApplicationApi(api)
+    val spaceStaff: com.kursbul.core.api.SpaceStaff = com.kursbul.core.api.SpaceStaffApi(api)
+    val courseMembers: com.kursbul.core.api.CourseMembers = com.kursbul.core.api.CourseMembersApi(api)
+    val attendance: com.kursbul.core.api.Attendance = com.kursbul.core.api.AttendanceApi(api)
+    val duesStaff: com.kursbul.core.api.DuesStaff = com.kursbul.core.api.DuesStaffApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)
 
     /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */

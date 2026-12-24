@@ -231,6 +231,7 @@ private fun InfoTab(state: CourseFormState, vm: CourseFormViewModel, providerTyp
                 value = f.instructorNames,
                 onValueChange = { v -> vm.edit { it.copy(instructorNames = v) } },
                 error = e.at("instructorNames")?.text(),
+                hint = stringResource(R.string.pcf_instructor_names_hint),
             )
         }
     }

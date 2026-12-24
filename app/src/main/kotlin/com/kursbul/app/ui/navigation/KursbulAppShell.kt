@@ -163,6 +163,12 @@ fun KursbulAppShell(
                                         onOpen = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                         onAdd = { navController.navigate("${tab.route}-$PANEL_COURSE_NEW") },
                                     )
+                                } else if (page == PanelPage.APPLICATIONS && ready != null) {
+                                    com.kursbul.app.feature.panel.applications.PanelApplicationsScreen(
+                                        providerId = ready.provider.id,
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { id -> navController.navigate("${tab.route}-$PANEL_APPLICATION/$id") },
+                                    )
                                 } else if (page == PanelPage.STATS && ready != null) {
                                     com.kursbul.app.feature.panel.stats.PanelStatsScreen(
                                         providerId = ready.provider.id,
@@ -190,8 +196,22 @@ fun KursbulAppShell(
                                             navController.currentBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_DUPLICATED)
                                         },
                                         onEdit = { navController.navigate("${tab.route}-$PANEL_COURSE_EDIT/$id") },
+                                        onOpenApplication = { app -> navController.navigate("${tab.route}-$PANEL_APPLICATION/$app") },
                                         incoming = incoming,
                                         onIncomingShown = { backStack.savedStateHandle[COURSE_NOTICE] = null },
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_APPLICATION/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                val id = backStack.arguments?.getString("id").orEmpty()
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.applications.PanelApplicationScreen(
+                                        providerId = ready.provider.id,
+                                        applicationId = id,
+                                        starter = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STUDENT_MANAGEMENT),
+                                        onBack = { navController.popBackStack() },
                                     )
                                 }
                             }
@@ -513,6 +533,7 @@ private const val PANEL_PAGE = "page"
 private const val PANEL_COURSE = "pcourse"
 private const val PANEL_COURSE_NEW = "pcourse-new"
 private const val PANEL_COURSE_EDIT = "pcourse-edit"
+private const val PANEL_APPLICATION = "papp"
 
 /** The saved-state key a page sets on the course page it opens (created, saved, duplicated). */
 private const val COURSE_NOTICE = "course-notice"

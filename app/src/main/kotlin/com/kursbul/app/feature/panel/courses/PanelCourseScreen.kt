@@ -36,6 +36,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.applications.CourseApplicationsTab
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.search.CourseText
@@ -72,6 +73,12 @@ import com.kursbul.core.model.PeriodType
 import com.kursbul.core.model.ProviderCourse
 import com.kursbul.core.panel.PanelFeature
 import com.kursbul.core.panel.PlanAccess
+import com.kursbul.app.feature.panel.space.CourseCalendarTab
+import com.kursbul.app.feature.panel.space.CourseSpaceTab
+import com.kursbul.app.feature.panel.members.CourseMembersTab
+import com.kursbul.app.feature.panel.attendance.CourseAttendanceTab
+import com.kursbul.app.feature.panel.dues.CourseDuesTab
+import com.kursbul.core.model.BillingPeriod
 
 /** The tabs of one course (web CourseShellView `tabItems`); Üyeler, Yoklama and Aidat follow the plan. */
 enum class CourseTab(val label: Int, val feature: PanelFeature? = null) {
@@ -82,6 +89,7 @@ enum class CourseTab(val label: Int, val feature: PanelFeature? = null) {
     ATTENDANCE(R.string.pc_tab_attendance, PanelFeature.ATTENDANCE),
     DUES(R.string.pc_tab_dues, PanelFeature.DUES),
     SPACE(R.string.pc_tab_space),
+    CALENDAR(R.string.pc_tab_calendar),
     ;
 
     companion object {
@@ -102,6 +110,8 @@ fun PanelCourseScreen(
     onBack: () -> Unit,
     onOpenCopy: (String) -> Unit,
     onEdit: () -> Unit,
+    /** Opens one application from the Başvurular tab. */
+    onOpenApplication: (String) -> Unit = {},
     /** A line handed over by the previous page (see [PanelCourseViewModel.showIncoming]), cleared with [onIncomingShown]. */
     incoming: String? = null,
     onIncomingShown: () -> Unit = {},
@@ -149,7 +159,21 @@ fun PanelCourseScreen(
                         }
                         if (tab == CourseTab.INFO) InfoTab(course) else ScheduleTab(course)
                     }
-                    else -> MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_tab_soon))
+                    CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, onOpenApplication)
+                    CourseTab.MEMBERS -> CourseMembersTab(providerId, courseId, archived = course.courseStatus == CourseStatus.ARCHIVED)
+                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
+                    CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
+                    CourseTab.SPACE -> CourseSpaceTab(
+                        providerId, courseId,
+                        eventsShown = !PlanAccess.hides(membership, PanelFeature.COURSE_SPACE_EVENTS),
+                        canWrite = course.courseStatus != CourseStatus.ARCHIVED,
+                    )
+                    CourseTab.CALENDAR -> CourseCalendarTab(
+                        providerId, course,
+                        eventsShown = !PlanAccess.hides(membership, PanelFeature.COURSE_SPACE_EVENTS),
+                        // the dues period: a paid monthly course on a plan with Aidat
+                        duesShown = !PlanAccess.hides(membership, PanelFeature.DUES) && !course.free && course.billingPeriod == BillingPeriod.MONTHLY,
+                    )
                 }
             }
         }

@@ -48,6 +48,10 @@ public data class CourseEvent(
     val place: String? = null,
     val description: String? = null,
     val linkUrl: String? = null,
+    /** Kurum side only: how many current members read it, never who. */
+    val readCount: Int? = null,
+    /** Kurum side only: how many members can read it now. */
+    val audienceCount: Int? = null,
 )
 
 /** A request to join a course with the kurum's invite code (doc 21); Kurslarım lists the ones still waiting. */
@@ -75,6 +79,8 @@ public data class Announcement(
     val body: String = "",
     val pinned: Boolean = false,
     @Serializable(with = InstantSerializer::class) val createdAt: Instant? = null,
+    val readCount: Int? = null,
+    val audienceCount: Int? = null,
 )
 
 /** One lesson of the attendance of one student; `heldDate` is "YYYY-MM-DD", `heldTime` "HH:mm:ss". */

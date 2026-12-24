@@ -1,0 +1,123 @@
+package com.kursbul.core.api
+
+import com.kursbul.core.model.BillingPeriod
+import com.kursbul.core.model.DuesReminder
+import kotlinx.serialization.Serializable
+
+/** `DuesRecordResponse`: Kursbul only records, nothing is a debt or a charge. Dates are "yyyy-MM-dd". */
+@Serializable
+public data class DuesRecord(
+    val id: String,
+    val studentId: String = "",
+    val firstName: String = "",
+    val lastName: String = "",
+    val version: Int = 0,
+    val billingPeriod: BillingPeriod? = null,
+    val periodStart: String? = null,
+    val periodEnd: String? = null,
+    val periodLabel: String? = null,
+    val amount: Double = 0.0,
+    val prefillAmount: Double? = null,
+    val differentAmountEntered: Boolean = false,
+    val paidOn: String = "",
+    val note: String? = null,
+    /** RECORDED or CANCELLED. */
+    val status: String = "",
+    val cancelReason: String? = null,
+    val cancelledByName: String? = null,
+    val recordedByName: String? = null,
+    val updatedByName: String? = null,
+) {
+    val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+    val cancelled: Boolean get() = status == "CANCELLED"
+}
+
+/** A student with no record for the period (computed by the API). */
+@Serializable
+public data class DuesNotRecorded(
+    val studentId: String,
+    val firstName: String = "",
+    val lastName: String = "",
+    val passive: Boolean = false,
+    val prefillAmount: Double? = null,
+    val personalAmount: Double? = null,
+) {
+    val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+}
+
+@Serializable
+public data class DuesCourseView(
+    val billingPeriod: BillingPeriod? = null,
+    val priceAmount: Double? = null,
+    val reference: String? = null,
+    val records: List<DuesRecord> = emptyList(),
+    val notRecorded: List<DuesNotRecorded> = emptyList(),
+    /** The course became free: only old records, nothing can be recorded. */
+    val courseFree: Boolean = false,
+    val recordedCount: Int = 0,
+    val recordedTotal: Double = 0.0,
+    val reminder: DuesReminder? = null,
+)
+
+@Serializable
+public data class DuesRecordRequest(
+    val studentId: String,
+    val period: String? = null,
+    val periodLabel: String? = null,
+    val amount: Double? = null,
+    val paidOn: String? = null,
+    val note: String? = null,
+)
+
+@Serializable
+public data class DuesBulkRequest(val studentIds: List<String>, val period: String? = null, val periodLabel: String? = null, val paidOn: String? = null)
+
+@Serializable
+public data class DuesSkipped(val studentId: String = "", val firstName: String = "", val lastName: String = "", val reason: String = "")
+
+@Serializable
+public data class DuesBulkResult(val records: List<DuesRecord> = emptyList(), val skipped: List<DuesSkipped> = emptyList())
+
+@Serializable
+public data class DuesCorrectRequest(val version: Int, val amount: Double, val paidOn: String, val note: String? = null)
+
+@Serializable
+public data class DuesCancelRequest(val version: Int, val reason: String)
+
+@Serializable
+public data class DuesReminderRequest(val startDay: Int, val endDay: Int)
+
+/**
+ * Course › Aidat on the kurum side (API doc 33). Reads are open on every plan; every write needs DUES
+ * (403 PLAN_FEATURE_NOT_INCLUDED). A record is never deleted: it is corrected or cancelled with a reason.
+ */
+public interface DuesStaff {
+    public suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView
+    public suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord
+    public suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult
+    public suspend fun correct(providerId: String, courseId: String, duesId: String, body: DuesCorrectRequest): DuesRecord
+    public suspend fun cancel(providerId: String, courseId: String, duesId: String, body: DuesCancelRequest): DuesRecord
+    public suspend fun saveReminder(providerId: String, courseId: String, body: DuesReminderRequest): DuesReminder
+    public suspend fun removeReminder(providerId: String, courseId: String)
+}
+
+public class DuesStaffApi(private val api: ApiClient) : DuesStaff {
+    private fun base(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId, "dues") + more
+
+    override suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView =
+        api.get(base(providerId, courseId), listOfNotNull(period?.let { "period" to it }))
+
+    override suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord = api.post(base(providerId, courseId), body)
+
+    override suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult = api.post(base(providerId, courseId, "bulk"), body)
+
+    override suspend fun correct(providerId: String, courseId: String, duesId: String, body: DuesCorrectRequest): DuesRecord =
+        api.put(base(providerId, courseId, duesId), body)
+
+    override suspend fun cancel(providerId: String, courseId: String, duesId: String, body: DuesCancelRequest): DuesRecord =
+        api.post(base(providerId, courseId, duesId, "cancel"), body)
+
+    override suspend fun saveReminder(providerId: String, courseId: String, body: DuesReminderRequest): DuesReminder = api.put(base(providerId, courseId, "reminder"), body)
+
+    override suspend fun removeReminder(providerId: String, courseId: String): Unit = api.delete(base(providerId, courseId, "reminder"))
+}

@@ -219,7 +219,7 @@ private fun NotificationRow(n: AppNotification, course: String?, now: Instant, o
     }
 }
 
-/** The round badge of a kind (web `.kind-*`): its colour and icon. */
+/** The round badge of a kind (web `.kind-*`): its colour and icon, on the user and the kurum side (owner 2026-12-24). */
 @Composable
 private fun KindBadge(kind: NotificationKind, unread: Boolean) {
     val colors = KursbulTheme.colors

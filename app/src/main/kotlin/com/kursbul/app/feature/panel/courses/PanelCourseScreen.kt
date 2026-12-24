@@ -115,11 +115,13 @@ fun PanelCourseScreen(
     /** A line handed over by the previous page (see [PanelCourseViewModel.showIncoming]), cleared with [onIncomingShown]. */
     incoming: String? = null,
     onIncomingShown: () -> Unit = {},
+    /** The tab to open on (a kurum notification opens a join request on Üyeler); a tab the plan hides falls back to Bilgiler. */
+    startTab: CourseTab = CourseTab.INFO,
 ) {
     val starterLimit = if (PlanAccess.isStarter(membership)) PlanAccess.STARTER_MAX_COURSES else null
     val vm = appViewModel(key = "panel-course-$courseId") { c, _ -> PanelCourseViewModel(providerId, courseId, c.providers, starterLimit) }
     val state by vm.state.collectAsStateWithLifecycle()
-    var tab by rememberSaveable { mutableStateOf(CourseTab.INFO) }
+    var tab by rememberSaveable { mutableStateOf(if (startTab in CourseTab.shownFor(membership)) startTab else CourseTab.INFO) }
     var confirm by remember { mutableStateOf<CourseAction?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     LaunchedEffect(incoming) {

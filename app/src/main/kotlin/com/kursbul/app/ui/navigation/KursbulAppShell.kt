@@ -90,6 +90,13 @@ fun KursbulAppShell(
         val container = com.kursbul.app.feature.auth.LocalAppContainer.current
         // Push (API doc 35): the permission is asked after a first application or message, not here at sign-in
         com.kursbul.app.push.PushPermissionGate(container.push)
+        // A kurum manager neither applies nor usually writes first: the permission is offered once the panel opens, when new
+        // applications and messages are what the pushes bring (once per account, like the user side).
+        val panelReady = container.panel.state.collectAsState().value is com.kursbul.app.feature.panel.PanelState.Ready
+        androidx.compose.runtime.LaunchedEffect(account?.id, panelReady) {
+            val a = account ?: return@LaunchedEffect
+            if (panelReady && a.accountType == AccountType.PROVIDER_MANAGER) container.push.offerPermission(a.id)
+        }
         val entry by navController.currentBackStackEntryAsState()
         // The number on the bell (web useUnreadNotifications): read at sign-in, on every page change and every 60 s while the app is in front;
         // only for a verified account (the API answers others with 403); cleared at sign-out
@@ -112,6 +119,11 @@ fun KursbulAppShell(
                     // A message opens inside Mesajlar, so the bar shows where the person is (applications and course spaces pick their tab themselves).
                     val home = if (target is NotificationTarget.Conversation && Tab.MESSAGES in tabs) Tab.MESSAGES.also { navController.switchTo(it) } else tabs.first()
                     navController.openNotification(home, target, true)
+                }
+                // A kurum push opens its panel page (web notificationLink, manager side); one with nowhere to go lands on Bildirimler.
+                tap.manager && Tab.PANEL in tabs -> {
+                    val kurumTarget = com.kursbul.core.notifications.Inbox.target(tap.notification, manager = true)
+                    if (kurumTarget != null) navController.openKurumNotification(kurumTarget) else if (Tab.NOTIFICATIONS in tabs) navController.switchTo(Tab.NOTIFICATIONS)
                 }
                 Tab.NOTIFICATIONS in tabs -> navController.switchTo(Tab.NOTIFICATIONS)
             }
@@ -148,6 +160,7 @@ fun KursbulAppShell(
                                 onOpenConversation = { navController.navigate("${tab.route}-$CONVERSATION/$it") { launchSingleTop = true } },
                                 onOpenApplication = { navController.navigate("${tab.route}-$APPLICATION/$it?sent=false") { launchSingleTop = true } },
                                 onFindCourses = { navController.switchTo(Tab.EXPLORE) },
+                                onOpenKurumNotification = { target -> navController.openKurumNotification(target) },
                             )
                         }
                         if (tab == Tab.PANEL) {
@@ -251,8 +264,15 @@ fun KursbulAppShell(
                                     PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }
                             }
-                            composable("${tab.route}-$PANEL_COURSE/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                            composable(
+                                "${tab.route}-$PANEL_COURSE/{id}?tab={tab}",
+                                arguments = listOf(
+                                    navArgument("id") { type = NavType.StringType },
+                                    navArgument("tab") { type = NavType.StringType; nullable = true; defaultValue = null },
+                                ),
+                            ) { backStack ->
                                 val id = backStack.arguments?.getString("id").orEmpty()
+                                val startTab = backStack.arguments?.getString("tab")?.let { t -> com.kursbul.app.feature.panel.courses.CourseTab.entries.firstOrNull { it.name == t } }
                                 val panel by container.panel.state.collectAsState()
                                 val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
                                 val incoming by backStack.savedStateHandle.getStateFlow<String?>(COURSE_NOTICE, null).collectAsState()
@@ -263,13 +283,14 @@ fun KursbulAppShell(
                                         membership = ready.membership,
                                         onBack = { navController.popBackStack() },
                                         onOpenCopy = { copy ->
-                                            navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}") { inclusive = true } }
+                                            navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}?tab={tab}") { inclusive = true } }
                                             navController.currentBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_DUPLICATED)
                                         },
                                         onEdit = { navController.navigate("${tab.route}-$PANEL_COURSE_EDIT/$id") },
                                         onOpenApplication = { app -> navController.navigate("${tab.route}-$PANEL_APPLICATION/$app") },
                                         incoming = incoming,
                                         onIncomingShown = { backStack.savedStateHandle[COURSE_NOTICE] = null },
+                                        startTab = startTab ?: com.kursbul.app.feature.panel.courses.CourseTab.INFO,
                                     )
                                 }
                             }
@@ -570,10 +591,32 @@ private fun NavHostController.openNotification(tab: Tab, target: NotificationTar
             if (id != null && user) navigate("${tab.route}-$CONVERSATION/$id") { launchSingleTop = true } else switchTo(Tab.MESSAGES)
         }
         is NotificationTarget.Course -> navigate("${tab.route}-$COURSE/${target.courseId}") { launchSingleTop = true }
+        // The kurum side only (openKurumNotification); never a user target.
+        is NotificationTarget.CourseMembers -> Unit
         is NotificationTarget.Application -> {
             switchTo(Tab.APPLICATIONS)
             navigate("${Tab.APPLICATIONS.route}-$APPLICATION/${target.applicationId}?sent=false") { launchSingleTop = true }
         }
+    }
+}
+
+/** Where a kurum notification goes (web notificationLink, manager side): the panel's application, conversation or course Üyeler. */
+private fun NavHostController.openKurumNotification(target: NotificationTarget) {
+    val panel = Tab.PANEL.route
+    when (target) {
+        is NotificationTarget.Application -> { switchTo(Tab.PANEL); navigate("$panel-$PANEL_APPLICATION/${target.applicationId}") { launchSingleTop = true } }
+        is NotificationTarget.Conversation -> {
+            switchTo(Tab.PANEL)
+            val id = target.conversationId
+            navigate(if (id != null) "$panel-$PANEL_CONVERSATION/$id" else "$panel-$PANEL_PAGE/${com.kursbul.app.feature.panel.PanelPage.MESSAGES.name}") { launchSingleTop = true }
+        }
+        is NotificationTarget.CourseMembers -> {
+            switchTo(Tab.PANEL)
+            navigate("$panel-$PANEL_COURSE/${target.courseId}?tab=${com.kursbul.app.feature.panel.courses.CourseTab.MEMBERS.name}") { launchSingleTop = true }
+        }
+        // A public course page (a match): the kurum side browses it under Kurs ara.
+        is NotificationTarget.Course -> { switchTo(Tab.FIND); navigate("${Tab.FIND.route}-$COURSE/${target.courseId}") { launchSingleTop = true } }
+        NotificationTarget.MyCourses, is NotificationTarget.Space -> Unit
     }
 }
 
@@ -633,12 +676,13 @@ private fun TabRoot(
     onOpenConversation: (String) -> Unit,
     onOpenPage: (String) -> Unit,
     onFindCourses: () -> Unit,
+    onOpenKurumNotification: (NotificationTarget) -> Unit = {},
 ) {
     when (tab) {
         Tab.EXPLORE -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId, onOpenNotifications = onOpenNotifications)
         Tab.FIND -> SearchScreen(onOpenCourse = onOpenCourse, userId = userId)
-        // Kurum side (owner 2026-12-23): the same list as the user's bell page, as a tab. Its rows open the panel pages as they are built.
-        Tab.NOTIFICATIONS -> if (account != null) NotificationsPage(accountId = account.id, onBack = null, onOpen = {}, userSide = false)
+        // Kurum side (owner 2026-12-23): the same list as the user's bell page, as a tab; its rows open the panel pages (web, manager side).
+        Tab.NOTIFICATIONS -> if (account != null) NotificationsPage(accountId = account.id, onBack = null, onOpen = onOpenKurumNotification, userSide = false)
         Tab.MY_COURSES -> if (account == null) Prompt(R.string.tab_my_courses, R.string.prompt_my_courses, onSignIn, onSignUp) else MyCoursesScreen(
             account = account,
             onOpenNotifications = onOpenNotifications,

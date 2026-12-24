@@ -64,8 +64,13 @@ fun PanelApplicationScreen(providerId: String, applicationId: String, starter: B
             AppLoad.NotFound -> EmptyState(title = stringResource(R.string.appdetail_not_found_title), text = stringResource(R.string.appdetail_not_found_text))
             is AppLoad.Ready -> {
                 val app = load.app
-                Text(text = app.courseName, style = MaterialTheme.typography.titleMedium, color = KursbulTheme.colors.muted)
-                StatusPill(text = stringResource(app.status.textRes()), kind = app.status.pillKind())
+                // In a card: plain text first would run into the header band (quiet mode).
+                com.kursbul.app.ui.components.D3Card {
+                    androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.kursbul.app.ui.theme.KursbulSpacing.s2)) {
+                        Text(text = app.courseName, style = MaterialTheme.typography.titleMedium, color = KursbulTheme.colors.ink)
+                        StatusPill(text = stringResource(app.status.textRes()), kind = app.status.pillKind())
+                    }
+                }
                 state.notice?.let { MessageBox(if (it.success) MessageKind.SUCCESS else MessageKind.ERROR, stringResource(it.text)) }
                 Actions(state, vm)
                 ApplicationCards(app)

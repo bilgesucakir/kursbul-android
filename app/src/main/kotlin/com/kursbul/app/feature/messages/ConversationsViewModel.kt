@@ -33,6 +33,16 @@ data class ConversationsUiState(
  * front of what is loaded, failures ignored) and a pull to refresh. Answers of an older request are dropped.
  */
 class ConversationsViewModel(private val accountId: String, private val chat: Chat) : ViewModel() {
+    /** Kurum › Mesajlar only (the user side has no sort): NEWEST, OLDEST, NAME_ASC or NAME_DESC. */
+    var sort: String? = null
+        private set
+
+    fun sortBy(s: String) {
+        if (s == sort) return
+        sort = s
+        load()
+    }
+
     private val _state = MutableStateFlow(ConversationsUiState())
     val state: StateFlow<ConversationsUiState> = _state.asStateFlow()
 
@@ -50,7 +60,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
         _state.update { it.copy(loading = true, refreshing = false, error = null) }
         job = viewModelScope.launch {
             try {
-                val answer = chat.list(accountId, 0)
+                val answer = chat.list(accountId, 0, sort = sort)
                 if (mine != token) return@launch
                 page = 0
                 _state.update { it.copy(items = answer.items, hasMore = answer.hasMore, loading = false) }
@@ -69,7 +79,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
         _state.update { it.copy(refreshing = true, error = null) }
         job = viewModelScope.launch {
             try {
-                val answer = chat.list(accountId, 0)
+                val answer = chat.list(accountId, 0, sort = sort)
                 if (mine != token) return@launch
                 page = 0
                 _state.update { it.copy(items = answer.items, hasMore = answer.hasMore, loading = false, refreshing = false) }
@@ -88,7 +98,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
         _state.update { it.copy(loadingMore = true) }
         viewModelScope.launch {
             try {
-                val answer = chat.list(accountId, page + 1)
+                val answer = chat.list(accountId, page + 1, sort = sort)
                 if (mine != token) return@launch
                 page += 1
                 _state.update {
@@ -109,7 +119,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
         if (s.loading || s.refreshing || s.error != null) return
         val mine = token
         try {
-            val answer = chat.list(accountId, 0)
+            val answer = chat.list(accountId, 0, sort = sort)
             if (mine != token) return
             _state.update {
                 val fresh = answer.items.mapTo(HashSet()) { c -> c.id }

@@ -109,13 +109,15 @@ fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: (
 }
 
 @Composable
-private fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
+    val kurum = LocalKurumSide.current
+    val name = if (kurum) row.userName else row.providerName
     val unread = row.unreadCount > 0
     val preview = previewLine(row)
     val time = shortTime(row.lastMessageAt)
     val spoken = listOfNotNull(
-        row.providerName,
+        name,
         row.courseName,
         preview.takeIf { it.isNotBlank() },
         time.takeIf { it.isNotBlank() },
@@ -123,11 +125,11 @@ private fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mod
     ).joinToString(". ")
     D3Card(modifier = modifier.clickable(onClick = onOpen, role = Role.Button).semantics(mergeDescendants = true) { contentDescription = spoken }) {
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.Top) {
-            ProviderLogo(url = row.providerLogo?.urls?.small?.takeIf { it.isNotBlank() }, name = row.providerName, size = KursbulSpacing.logo, typeColor = hueOf(row.providerId))
+            ProviderLogo(url = if (kurum) null else row.providerLogo?.urls?.small?.takeIf { it.isNotBlank() }, name = name, size = KursbulSpacing.logo, typeColor = hueOf(row.otherKey(kurum)))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(
-                        text = row.providerName,
+                        text = name,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                         color = colors.ink,
                         maxLines = 1,
@@ -157,7 +159,7 @@ private fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mod
 
 /** The unread count as a small blue number. */
 @Composable
-private fun UnreadBadge(count: Int) {
+internal fun UnreadBadge(count: Int) {
     val colors = KursbulTheme.colors
     Text(
         text = if (count > 99) "99+" else count.toString(),

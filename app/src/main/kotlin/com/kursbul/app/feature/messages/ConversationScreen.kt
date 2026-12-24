@@ -98,8 +98,26 @@ fun ConversationScreen(
     onOpenCourse: (String) -> Unit,
     onOpenProvider: (String) -> Unit,
     onOpenApplication: (String) -> Unit,
+    kurumId: String? = null,
 ) {
-    val vm = appViewModel(key = "conversation-$conversationId") { c, _ -> ConversationViewModel(accountId, conversationId, c.chat, onSent = { c.push.offerPermission(accountId) }) }
+    // [kurumId] set: Kurum › Mesajlar, the same thread from the kurum's side (the other side is the account holder, by name only).
+    val vm = appViewModel(key = "conversation-${kurumId.orEmpty()}-$conversationId") { c, _ ->
+        ConversationViewModel(kurumId ?: accountId, conversationId, if (kurumId != null) c.providerChat else c.chat, onSent = { c.push.offerPermission(accountId) })
+    }
+    androidx.compose.runtime.CompositionLocalProvider(LocalKurumSide provides (kurumId != null)) {
+        ConversationContent(vm, accountId, onBack, onOpenCourse, onOpenProvider, onOpenApplication)
+    }
+}
+
+@Composable
+private fun ConversationContent(
+    vm: ConversationViewModel,
+    accountId: String,
+    onBack: () -> Unit,
+    onOpenCourse: (String) -> Unit,
+    onOpenProvider: (String) -> Unit,
+    onOpenApplication: (String) -> Unit,
+) {
     val state by vm.state.collectAsStateWithLifecycle()
     var blocking by rememberSaveable { mutableStateOf(false) }
     var reportId by rememberSaveable { mutableStateOf<String?>(null) }
@@ -122,7 +140,7 @@ fun ConversationScreen(
         Messages(
             state = state,
             modifier = Modifier.weight(1f),
-            hue = hueOf(conversation.providerId),
+            hue = hueOf(conversation.otherKey(LocalKurumSide.current)),
             onOlder = vm::older,
             onReport = { reportId = it },
             onOpenApplication = onOpenApplication,
@@ -175,33 +193,36 @@ private fun ThreadHead(
     onOpenProvider: (String) -> Unit,
 ) {
     val colors = KursbulTheme.colors
+    val kurum = LocalKurumSide.current
+    val name = if (kurum) conversation.userName else conversation.providerName
     Band(bottom = KursbulSpacing.s4, stripe = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             IconButton(onClick = onBack) {
                 Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back), tint = colors.onBand)
             }
             ProviderLogo(
-                url = conversation.providerLogo?.urls?.small?.takeIf { it.isNotBlank() },
-                name = conversation.providerName,
+                url = if (kurum) null else conversation.providerLogo?.urls?.small?.takeIf { it.isNotBlank() },
+                name = name,
                 size = 40.dp,
-                typeColor = hueOf(conversation.providerId),
+                typeColor = hueOf(conversation.otherKey(kurum)),
             )
             Column(modifier = Modifier.weight(1f).padding(start = KursbulSpacing.s1)) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.msg_open_provider_cd, conversation.providerName)) {
+                    // The kurum side has no page to open for the account holder.
+                    modifier = if (kurum) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.msg_open_provider_cd, name)) {
                         onOpenProvider(conversation.providerId)
                     },
                 ) {
                     Text(
-                        text = conversation.providerName,
+                        text = name,
                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
                         color = colors.onBand,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.onBand, modifier = Modifier.size(KursbulSpacing.icon))
+                    if (!kurum) Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.onBand, modifier = Modifier.size(KursbulSpacing.icon))
                 }
                 val courseId = conversation.courseId
                 val courseName = conversation.courseName
@@ -519,3 +540,6 @@ private fun BlockDialog(busy: Boolean, onConfirm: () -> Unit, onCancel: () -> Un
         },
     )
 }
+
+/** The colour key of the other side: the kurum for the user, the thread itself for the kurum (it never sees the account id). */
+internal fun Conversation.otherKey(kurum: Boolean): String = if (kurum) id else providerId

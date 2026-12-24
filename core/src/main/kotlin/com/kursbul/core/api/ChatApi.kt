@@ -20,7 +20,8 @@ internal data class SendMessageRequest(val body: String, val courseId: String? =
  */
 public interface Chat {
     /** `GET /accounts/{accountId}/conversations`: newest activity first; [page] counts from 0. */
-    public suspend fun list(accountId: String, page: Int, size: Int = SearchApi.PAGE_SIZE): Page<Conversation>
+    /** [sort] NEWEST, OLDEST, NAME_ASC or NAME_DESC: the kurum side only; null leaves it out. */
+    public suspend fun list(accountId: String, page: Int, size: Int = SearchApi.PAGE_SIZE, sort: String? = null): Page<Conversation>
 
     /** `GET .../conversations/{conversationId}`; 404 `CONVERSATION_NOT_FOUND` when it is not this account's. */
     public suspend fun get(accountId: String, conversationId: String): Conversation
@@ -58,11 +59,15 @@ public interface Chat {
     }
 }
 
-public class ChatApi(private val api: ApiClient) : Chat {
-    private fun base(accountId: String) = listOf("accounts", accountId, "conversations")
+/**
+ * [root] "accounts" is the user's side (the ids are account ids); "providers" is the kurum's side (API doc 21, the ids are kurum ids, one
+ * shared read mark for the kurum). The kurum side has no [start] or [blocks]: it starts a thread only from an application.
+ */
+public class ChatApi(private val api: ApiClient, private val root: String = "accounts") : Chat {
+    private fun base(ownerId: String) = listOf(root, ownerId, "conversations")
 
-    override suspend fun list(accountId: String, page: Int, size: Int): Page<Conversation> =
-        api.get(base(accountId), listOf("page" to page.toString(), "size" to size.toString()))
+    override suspend fun list(accountId: String, page: Int, size: Int, sort: String?): Page<Conversation> =
+        api.get(base(accountId), listOfNotNull(sort?.let { "sort" to it }, "page" to page.toString(), "size" to size.toString()))
 
     override suspend fun get(accountId: String, conversationId: String): Conversation = api.get(base(accountId) + conversationId)
 

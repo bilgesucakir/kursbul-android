@@ -60,11 +60,11 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 private val TR = Locale.forLanguageTag("tr")
-private fun day(iso: String?): String = iso?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR)) }.getOrDefault(it) }.orEmpty()
+internal fun day(iso: String?): String = iso?.let { runCatching { LocalDate.parse(it).format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR)) }.getOrDefault(it) }.orEmpty()
 private fun month(iso: String): String = runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("LLLL yyyy", TR)).replaceFirstChar { it.titlecase(TR) } }.getOrDefault(iso)
 
 @Composable
-private fun periodWords(b: BillingPeriod?, start: String?, label: String? = null): String = when {
+internal fun periodWords(b: BillingPeriod?, start: String?, label: String? = null): String = when {
     b == BillingPeriod.ONE_TIME || start == null -> stringResource(R.string.pdu_one_time)
     b == BillingPeriod.MONTHLY -> month(start)
     b == BillingPeriod.YEARLY -> "${month(start)} – ${month(LocalDate.parse(start).plusMonths(11).toString())}"

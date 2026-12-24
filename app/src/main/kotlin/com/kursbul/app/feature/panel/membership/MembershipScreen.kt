@@ -1,0 +1,251 @@
+package com.kursbul.app.feature.panel.membership
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import com.kursbul.app.R
+import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.PanelGroupCard
+import com.kursbul.app.feature.panel.PanelTone
+import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.components.D3Card
+import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadingBlock
+import com.kursbul.app.ui.components.PageFrame
+import com.kursbul.app.ui.theme.KursbulShapes
+import com.kursbul.app.ui.theme.KursbulSpacing
+import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.api.Providers
+import com.kursbul.core.model.Entitlement
+import com.kursbul.core.model.Membership
+import com.kursbul.core.panel.PlanAccess
+import com.kursbul.core.panel.PlanFeatures
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+
+data class MembershipPageState(val loading: Boolean = true, val failed: Boolean = false, val membership: Membership? = null)
+
+/** Kurum › Üyelik (web MembershipView). It loads the plan fresh; [onLoaded] lets the panel follow a plan changed elsewhere. */
+class MembershipViewModel(private val providerId: String, private val providers: Providers, private val onLoaded: (Membership) -> Unit) : ViewModel() {
+    private val _state = MutableStateFlow(MembershipPageState())
+    val state: StateFlow<MembershipPageState> = _state.asStateFlow()
+
+    init { load() }
+
+    fun load() {
+        _state.update { it.copy(loading = true, failed = false) }
+        viewModelScope.launch {
+            try {
+                val m = providers.membership(providerId)
+                _state.update { it.copy(loading = false, membership = m) }
+                onLoaded(m)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                _state.update { it.copy(loading = false, failed = true) }
+            }
+        }
+    }
+}
+
+/** Read only, like the web: the plan, its limits, the plan comparison and where it is bought. [isOwner] adds the owner note for staff. */
+@Composable
+fun MembershipScreen(providerId: String, isOwner: Boolean, onLoaded: (Membership) -> Unit, onBack: () -> Unit) {
+    val vm = appViewModel(key = "membership-$providerId") { c, _ -> MembershipViewModel(providerId, c.providers, onLoaded) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val colors = KursbulTheme.colors
+    PageFrame(header = { BackTitleRow(stringResource(R.string.panel_membership), onBack) }, quiet = true) {
+        val m = state.membership
+        when {
+            state.loading && m == null -> LoadingBlock()
+            state.failed || m == null -> ErrorState(title = stringResource(R.string.pmem_load_error), detail = "", onRetry = vm::load)
+            else -> {
+                PlanCard(m)
+                val limits = limits(m)
+                if (limits.isNotEmpty()) {
+                    PanelGroupCard(title = stringResource(R.string.pmem_limits), tone = PanelTone.EDUCATION) {
+                        for ((key, e) in limits) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.card).padding(KursbulSpacing.s3),
+                            ) {
+                                Text(featureName(key), style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
+                                Text(usage(e, m.enforce), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                            }
+                        }
+                    }
+                }
+                CompareCard(m)
+                PanelGroupCard(title = stringResource(R.string.pmem_buy_title), tone = PanelTone.EDUCATION) {
+                    Text(stringResource(R.string.pmem_buy_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+                    if (!isOwner) Text(stringResource(R.string.pmem_owner_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                }
+            }
+        }
+    }
+}
+
+/** Başlangıç (or no membership) uses the comparison numbers for the limits, so the two never disagree (web `limits`). */
+private fun limits(m: Membership): List<Pair<String, Entitlement>> {
+    val starter = m.planCode == "STARTER" || m.state == "NONE"
+    return PlanFeatures.LIMIT_KEYS.mapNotNull { key ->
+        val e = m.entitlements.firstOrNull { it.key == key } ?: return@mapNotNull null
+        val own = if (starter) PlanAccess.limit(m, key) else null
+        key to (if (own == null) e else e.copy(limit = own))
+    }
+}
+
+@Composable
+private fun usage(e: Entitlement, enforce: Boolean): String {
+    val used = e.used ?: 0
+    val limit = e.limit
+    return when {
+        limit == null -> stringResource(R.string.pmem_usage_unlimited, used)
+        enforce -> stringResource(R.string.pmem_usage, used, limit)
+        else -> stringResource(R.string.pmem_usage_pre_launch, used, limit)
+    }
+}
+
+@Composable
+private fun planName(code: String?): String = when (code) {
+    "STARTER" -> stringResource(R.string.pmem_plan_starter)
+    "PRO" -> stringResource(R.string.pmem_plan_pro)
+    null -> ""
+    else -> code
+}
+
+@Composable
+private fun PlanCard(m: Membership) {
+    val colors = KursbulTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    fun date(at: Instant): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(at.atZone(ZoneId.of("Europe/Istanbul")))
+    val stateName = stringResource(
+        when (m.state) {
+            "ACTIVE" -> R.string.pmem_state_active
+            "GRACE" -> R.string.pmem_state_grace
+            else -> R.string.pmem_state_none
+        },
+    )
+    val name = when {
+        m.state == "NONE" -> stateName
+        m.freeTrial -> stringResource(R.string.pmem_in_free_month, planName(m.planCode))
+        else -> planName(m.planCode)
+    }
+    D3Card {
+        Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            Text(stringResource(R.string.pmem_plan), style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+            Text(name, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
+            // The state line is left out when it only repeats the plan line ("Üyelik yok" twice).
+            if (stateName != name) Text(stateName, style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+            m.expiresAt?.let {
+                Text(
+                    stringResource(if (m.freeTrial) R.string.pmem_free_until else R.string.pmem_until, date(it)),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.ink,
+                )
+            }
+            if (m.autoRenew != null && (m.state == "ACTIVE" || m.state == "GRACE")) {
+                Text(stringResource(if (m.autoRenew == true) R.string.pmem_renew_on else R.string.pmem_renew_off), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            }
+            when (m.source) {
+                "APP_STORE" -> R.string.pmem_source_app_store
+                "GOOGLE_PLAY" -> R.string.pmem_source_google_play
+                else -> null
+            }?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
+            if (m.purchasedByYou) Text(stringResource(R.string.pmem_purchased_by_you), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+    }
+}
+
+/** Plan detayları: one row per feature with the Başlangıç and Profesyonel values; the plan you are on is tinted. */
+@Composable
+private fun CompareCard(m: Membership) {
+    val colors = KursbulTheme.colors
+    val own = if (m.state == "ACTIVE" || m.state == "GRACE") m.planCode else null
+    PanelGroupCard(title = stringResource(R.string.pmem_compare), tone = PanelTone.EDUCATION) {
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(R.string.pmem_feature), style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.weight(1.4f))
+            Header(stringResource(R.string.pmem_plan_starter), own == "STARTER", Modifier.weight(1f))
+            Header(stringResource(R.string.pmem_plan_pro), own == "PRO", Modifier.weight(1f))
+        }
+        for ((i, r) in PlanFeatures.ALL.withIndex()) {
+            val last = i == PlanFeatures.ALL.lastIndex
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.4f).padding(end = KursbulSpacing.s2))
+                Cell(r.starter, own == "STARTER", last, Modifier.weight(1f))
+                Cell(r.pro, own == "PRO", last, Modifier.weight(1f))
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(name: String, own: Boolean, modifier: Modifier) {
+    val colors = KursbulTheme.colors
+    Column(modifier = modifier.background(if (own) colors.primarySoft else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2)) {
+        Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (own) colors.primaryText else colors.ink)
+        if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.primaryText)
+    }
+}
+
+/** The tinted column is one block: square cells, the last one rounded at the bottom (web `.compare .own`). */
+@Composable
+private fun Cell(v: PlanFeatures.Value, own: Boolean, last: Boolean, modifier: Modifier) {
+    val colors = KursbulTheme.colors
+    val text = when (v) {
+        is PlanFeatures.Value.Has -> stringResource(if (v.yes) R.string.pmem_yes else R.string.pmem_no)
+        is PlanFeatures.Value.Limit -> v.limit?.let { stringResource(R.string.pmem_up_to, it) } ?: stringResource(R.string.pmem_unlimited)
+        PlanFeatures.Value.OnlyOwner -> stringResource(R.string.pmem_only_owner)
+    }
+    val off = v is PlanFeatures.Value.Has && !v.yes
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (off) FontWeight.Normal else FontWeight.Bold),
+        color = if (off) colors.muted else colors.ink,
+        modifier = modifier.background(if (own) colors.primarySoft else colors.surface, if (last) RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp) else RectangleShape).padding(KursbulSpacing.s2),
+    )
+}
+
+@Composable
+private fun featureName(key: String): String = stringResource(
+    when (key) {
+        "MAX_MANAGERS" -> R.string.pmem_f_managers
+        "MAX_COURSES" -> R.string.pmem_f_courses
+        "MAX_LOCATIONS" -> R.string.pmem_f_locations
+        "STATS_FUNNEL" -> R.string.pmem_f_funnel
+        "STATS_DEMAND_INSIGHTS" -> R.string.pmem_f_demand
+        "REPORT_PDF" -> R.string.pmem_f_pdf
+        "EXPORT_EXCEL" -> R.string.pmem_f_excel
+        "COURSE_SPACE_EVENTS" -> R.string.pmem_f_events
+        "STUDENT_MANAGEMENT" -> R.string.pmem_f_students
+        "ATTENDANCE" -> R.string.pmem_f_attendance
+        "DUES" -> R.string.pmem_f_dues
+        else -> R.string.pmem_f_equipment
+    },
+)

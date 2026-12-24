@@ -80,6 +80,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** Mesajlar: conversations, messages, block (API doc 21). */
     val chat: Chat = ChatApi(api)
 
+    /** The kurum's side of the same threads (Kurum › Mesajlar). */
+    val providerChat: Chat = ChatApi(api, root = "providers")
+
     /** Kurslarım and the kurs alanı (docs 20 and 21). */
     val myCourses: com.kursbul.core.api.MyCourses = com.kursbul.core.api.MyCoursesApi(api)
 
@@ -113,6 +116,12 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val providerApplications: com.kursbul.core.api.ProviderApplications = com.kursbul.core.api.ProviderApplicationApi(api)
     val spaceStaff: com.kursbul.core.api.SpaceStaff = com.kursbul.core.api.SpaceStaffApi(api)
     val courseMembers: com.kursbul.core.api.CourseMembers = com.kursbul.core.api.CourseMembersApi(api)
+    val providerAdmin: com.kursbul.core.api.ProviderAdmin = com.kursbul.core.api.ProviderAdminApi(api)
+    val locationAdmin: com.kursbul.core.api.LocationAdmin = com.kursbul.core.api.LocationAdminApi(api)
+    val teamAdmin: com.kursbul.core.api.TeamAdmin = com.kursbul.core.api.TeamAdminApi(api)
+    val studentAdmin: com.kursbul.core.api.StudentAdmin = com.kursbul.core.api.StudentAdminApi(api)
+    val duesOverview: com.kursbul.core.api.DuesOverview = com.kursbul.core.api.DuesOverviewApi(api)
+    val equipmentAdmin: com.kursbul.core.api.EquipmentAdmin = com.kursbul.core.api.EquipmentAdminApi(api)
     val attendance: com.kursbul.core.api.Attendance = com.kursbul.core.api.AttendanceApi(api)
     val duesStaff: com.kursbul.core.api.DuesStaff = com.kursbul.core.api.DuesStaffApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)

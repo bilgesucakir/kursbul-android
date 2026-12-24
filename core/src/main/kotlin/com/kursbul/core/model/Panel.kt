@@ -58,6 +58,11 @@ public data class PanelCourse(
     /** Kursbul stopped this course; [adminHoldNote] is the admin short reason. */
     val onAdminHold: Boolean = false,
     val adminHoldNote: String? = null,
+    /** The price, as the Aidat page lists the paid courses. */
+    val free: Boolean = false,
+    val priceAmount: Double? = null,
+    val currency: String? = null,
+    val billingPeriod: BillingPeriod? = null,
     @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
 )
 

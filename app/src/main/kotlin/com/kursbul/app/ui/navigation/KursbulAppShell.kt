@@ -163,6 +163,16 @@ fun KursbulAppShell(
                                         onOpen = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                         onAdd = { navController.navigate("${tab.route}-$PANEL_COURSE_NEW") },
                                     )
+                                } else if (page == PanelPage.STUDENTS && ready != null) {
+                                    val refresh by backStack.savedStateHandle.getStateFlow(STUDENTS_REFRESH, 0).collectAsState()
+                                    com.kursbul.app.feature.panel.students.StudentsScreen(
+                                        providerId = ready.provider.id,
+                                        canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STUDENT_MANAGEMENT),
+                                        refreshKey = refresh,
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { id -> navController.navigate("${tab.route}-$PANEL_STUDENT/$id") },
+                                        onAdd = { navController.navigate("${tab.route}-$PANEL_STUDENT_NEW") },
+                                    )
                                 } else if (page == PanelPage.APPLICATIONS && ready != null) {
                                     com.kursbul.app.feature.panel.applications.PanelApplicationsScreen(
                                         providerId = ready.provider.id,
@@ -245,6 +255,41 @@ fun KursbulAppShell(
                                         applicationId = id,
                                         starter = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STUDENT_MANAGEMENT),
                                         onBack = { navController.popBackStack() },
+                                    )
+                                }
+                            }
+                            // One student; "?created=true" after Öğrenci ekle shows "Öğrenci eklendi."
+                            composable(
+                                "${tab.route}-$PANEL_STUDENT/{id}?created={created}",
+                                arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("created") { type = NavType.BoolType; defaultValue = false }),
+                            ) { backStack ->
+                                val id = backStack.arguments?.getString("id").orEmpty()
+                                val created = backStack.arguments?.getBoolean("created") == true
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.students.StudentScreen(
+                                        providerId = ready.provider.id,
+                                        studentId = id,
+                                        canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STUDENT_MANAGEMENT),
+                                        created = created,
+                                        onBack = { changed ->
+                                            navController.popBackStack()
+                                            if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[STUDENTS_REFRESH] = (h.get<Int>(STUDENTS_REFRESH) ?: 0) + 1 }
+                                        },
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_STUDENT_NEW") {
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.students.StudentNewScreen(
+                                        providerId = ready.provider.id,
+                                        onBack = { navController.popBackStack() },
+                                        onCreated = { sid ->
+                                            navController.navigate("${tab.route}-$PANEL_STUDENT/$sid?created=true") { popUpTo("${tab.route}-$PANEL_STUDENT_NEW") { inclusive = true } }
+                                        },
                                     )
                                 }
                             }
@@ -567,6 +612,11 @@ private const val PANEL_COURSE = "pcourse"
 private const val PANEL_COURSE_NEW = "pcourse-new"
 private const val PANEL_COURSE_EDIT = "pcourse-edit"
 private const val PANEL_APPLICATION = "papp"
+private const val PANEL_STUDENT = "pstudent"
+private const val PANEL_STUDENT_NEW = "pstudent-new"
+
+/** The saved-state key the Öğrenciler page reads: it goes up when a student page saved something. */
+private const val STUDENTS_REFRESH = "students-refresh"
 
 /** The saved-state key a page sets on the course page it opens (created, saved, duplicated). */
 private const val COURSE_NOTICE = "course-notice"

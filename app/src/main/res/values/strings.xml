@@ -2433,6 +2433,7 @@
     <string name="pmem_state_active">Etkin</string>
     <string name="pmem_state_grace">Ödeme bekleniyor (ek süre)</string>
     <string name="pmem_state_none">Üyelik yok</string>
+    <string name="pmem_free_month">Ücretsiz ay</string>
     <string name="pmem_in_free_month">%1$s · ücretsiz ay</string>
     <string name="pmem_free_until">Ücretsiz ay %1$s tarihinde bitiyor.</string>
     <string name="pmem_until">Bitiş tarihi: %1$s</string>

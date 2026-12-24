@@ -156,50 +156,7 @@ private fun DetailContent(
             }
         }
 
-        app.tryout?.let { tryout ->
-            SectionCard(title = stringResource(R.string.appdetail_tryout), accent = colors.warning) {
-                FactRow(stringResource(R.string.appdetail_tryout_when), formatMoment(tryout.at, locale)?.let { stringResource(R.string.appdetail_tryout_time, it) })
-                FactRow(stringResource(R.string.appdetail_tryout_place), tryout.place)
-                FactRow(stringResource(R.string.appdetail_tryout_notes), tryout.notes)
-            }
-        }
-        if (app.rejectionReason != null || !app.rejectionNote.isNullOrBlank() || !app.removalNote.isNullOrBlank()) {
-            SectionCard(title = stringResource(R.string.appdetail_decision), accent = colors.error) {
-                FactRow(stringResource(R.string.appdetail_reason), app.rejectionReason?.let { stringResource(it.textRes()) })
-                FactRow(stringResource(R.string.appdetail_reason_note), app.rejectionNote)
-                FactRow(stringResource(R.string.appdetail_removal_note), app.removalNote)
-            }
-        }
-
-        SectionCard(title = stringResource(R.string.appdetail_details)) { Answers(app) }
-        app.health?.let { health ->
-            SectionCard(title = stringResource(R.string.appdetail_health), accent = colors.typeEducation) {
-                Text(text = stringResource(R.string.appdetail_health_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                FactRow(stringResource(R.string.appdetail_height), health.heightCm?.let { stringResource(R.string.appdetail_height_value, it) })
-                FactRow(stringResource(R.string.appdetail_weight), health.weightKg?.let { stringResource(R.string.appdetail_weight_value, formatWeight(it)) })
-                FactRow(stringResource(R.string.appdetail_support_needs), stringResource(if (health.hasSupportNeeds) R.string.appdetail_yes else R.string.appdetail_no))
-                FactRow(stringResource(R.string.appdetail_support_text), health.supportNeedsText)
-            }
-        }
-
-        // Süreç: every step newest first, its status as the pill in the status colours at the left, the time at the right (owner 2026-12-23)
-        val steps = ApplicationStatuses.steps(app)
-        if (steps.isNotEmpty()) {
-            SectionCard(title = stringResource(R.string.appdetail_history), accent = colors.typeMusic) {
-                for (step in steps) {
-                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        StatusPill(stringResource(step.status.textRes()), step.status.pillKind(), modifier = Modifier.weight(1f, fill = false))
-                        Text(
-                            text = formatMoment(step.at, locale).orEmpty(),
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = colors.muted,
-                            softWrap = false,
-                            modifier = Modifier.padding(start = KursbulSpacing.s3),
-                        )
-                    }
-                }
-            }
-        }
+        ApplicationCards(app)
 
         val canWithdraw = ApplicationStatuses.canWithdraw(app.status)
         val canLeave = ApplicationStatuses.canLeave(app.status)
@@ -212,6 +169,57 @@ private fun DetailContent(
                     if (canHealth) {
                         SecondaryButton(text = stringResource(R.string.appdetail_health_withdraw), onClick = { vm.ask(PendingAction.WITHDRAW_HEALTH) }, enabled = !state.busy, icon = R.drawable.ic_x_circle)
                     }
+                }
+            }
+        }
+    }
+}
+
+/** The cards both sides show (web ApplicationAnswers, Outcome, Timeline): the tryout while it waits, the decision, the answers, the health block and the steps. */
+@Composable
+internal fun ApplicationCards(app: ApplicationDetail) {
+    val colors = KursbulTheme.colors
+    val locale = LocalConfiguration.current.locales[0]
+    app.tryout?.let { tryout ->
+        SectionCard(title = stringResource(R.string.appdetail_tryout), accent = colors.warning) {
+            FactRow(stringResource(R.string.appdetail_tryout_when), formatMoment(tryout.at, locale)?.let { stringResource(R.string.appdetail_tryout_time, it) })
+            FactRow(stringResource(R.string.appdetail_tryout_place), tryout.place)
+            FactRow(stringResource(R.string.appdetail_tryout_notes), tryout.notes)
+        }
+    }
+    if (app.rejectionReason != null || !app.rejectionNote.isNullOrBlank() || !app.removalNote.isNullOrBlank()) {
+        SectionCard(title = stringResource(R.string.appdetail_decision), accent = colors.error) {
+            FactRow(stringResource(R.string.appdetail_reason), app.rejectionReason?.let { stringResource(it.textRes()) })
+            FactRow(stringResource(R.string.appdetail_reason_note), app.rejectionNote)
+            FactRow(stringResource(R.string.appdetail_removal_note), app.removalNote)
+        }
+    }
+
+    SectionCard(title = stringResource(R.string.appdetail_details)) { Answers(app) }
+    app.health?.let { health ->
+        SectionCard(title = stringResource(R.string.appdetail_health), accent = colors.typeEducation) {
+            Text(text = stringResource(R.string.appdetail_health_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            FactRow(stringResource(R.string.appdetail_height), health.heightCm?.let { stringResource(R.string.appdetail_height_value, it) })
+            FactRow(stringResource(R.string.appdetail_weight), health.weightKg?.let { stringResource(R.string.appdetail_weight_value, formatWeight(it)) })
+            FactRow(stringResource(R.string.appdetail_support_needs), stringResource(if (health.hasSupportNeeds) R.string.appdetail_yes else R.string.appdetail_no))
+            FactRow(stringResource(R.string.appdetail_support_text), health.supportNeedsText)
+        }
+    }
+
+    // Süreç: every step newest first, its status as the pill in the status colours at the left, the time at the right (owner 2026-12-23)
+    val steps = ApplicationStatuses.steps(app)
+    if (steps.isNotEmpty()) {
+        SectionCard(title = stringResource(R.string.appdetail_history), accent = colors.typeMusic) {
+            for (step in steps) {
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    StatusPill(stringResource(step.status.textRes()), step.status.pillKind(), modifier = Modifier.weight(1f, fill = false))
+                    Text(
+                        text = formatMoment(step.at, locale).orEmpty(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = colors.muted,
+                        softWrap = false,
+                        modifier = Modifier.padding(start = KursbulSpacing.s3),
+                    )
                 }
             }
         }

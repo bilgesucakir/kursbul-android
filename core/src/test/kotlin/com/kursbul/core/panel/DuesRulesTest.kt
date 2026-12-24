@@ -1,0 +1,48 @@
+package com.kursbul.core.panel
+
+import com.kursbul.core.model.BillingPeriod
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.time.LocalDate
+
+class DuesRulesTest {
+    private val today = LocalDate.of(2026, 12, 24)
+
+    @Test
+    fun periods() {
+        assertEquals("2026-12-01", DuesRules.normalize(BillingPeriod.MONTHLY, today))
+        assertEquals("2026-12-24", DuesRules.normalize(BillingPeriod.PER_SESSION, today))
+        assertNull(DuesRules.normalize(BillingPeriod.ONE_TIME, today))
+        assertEquals("2027-01-01", DuesRules.step(BillingPeriod.MONTHLY, "2026-12-01", 1))
+        assertEquals("2025-12-01", DuesRules.step(BillingPeriod.YEARLY, "2026-12-01", -1))
+        assertTrue(DuesRules.allowed(BillingPeriod.MONTHLY, "2028-12-01", today))
+        assertFalse(DuesRules.allowed(BillingPeriod.MONTHLY, "2029-01-01", today))
+        assertFalse(DuesRules.allowed(BillingPeriod.MONTHLY, "1999-12-01", today))
+    }
+
+    @Test
+    fun amounts() {
+        assertEquals(DuesRules.Result.Ok(1800.0), DuesRules.parseAmount("1800"))
+        assertEquals(DuesRules.Result.Ok(1250.5), DuesRules.parseAmount("1.250,50"))
+        assertEquals(DuesRules.Result.Ok(1250.5), DuesRules.parseAmount("1,250.5"))
+        assertEquals(DuesRules.Result.Ok(1200.0), DuesRules.parseAmount("1.200"))
+        assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.EMPTY), DuesRules.parseAmount(" "))
+        assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.INVALID), DuesRules.parseAmount("12a"))
+        assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.RANGE), DuesRules.parseAmount("0"))
+        assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.RANGE), DuesRules.parseAmount("1.000.001"))
+        assertEquals("1250,50", DuesRules.amountText(1250.5))
+        assertEquals("1800", DuesRules.amountText(1800.0))
+    }
+
+    @Test
+    fun paidOn() {
+        assertEquals(DuesRules.PaidOnProblem.REQUIRED, DuesRules.checkPaidOn("", today))
+        assertEquals(DuesRules.PaidOnProblem.FUTURE, DuesRules.checkPaidOn("2026-12-25", today))
+        assertEquals(DuesRules.PaidOnProblem.PAST, DuesRules.checkPaidOn("1999-12-31", today))
+        assertNull(DuesRules.checkPaidOn("2026-12-24", today))
+        assertEquals(1500.0, DuesRules.quickAmount(null, null, 1500.0))
+    }
+}

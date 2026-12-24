@@ -58,7 +58,7 @@ class TabsTest {
         val starter = Membership(state = "ACTIVE", planCode = "STARTER")
 
         assertEquals(
-            listOf(CourseTab.INFO, CourseTab.SCHEDULE, CourseTab.APPLICATIONS, CourseTab.SPACE),
+            listOf(CourseTab.INFO, CourseTab.SCHEDULE, CourseTab.APPLICATIONS, CourseTab.SPACE, CourseTab.CALENDAR),
             CourseTab.shownFor(starter),
         )
         assertEquals(CourseTab.entries.toList(), CourseTab.shownFor(Membership(state = "ACTIVE", planCode = "PRO")))

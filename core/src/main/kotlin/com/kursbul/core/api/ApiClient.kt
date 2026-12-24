@@ -45,7 +45,12 @@ public class ApiRequest(
     public val authenticated: Boolean = true,
     /** Use exactly this bearer token and never refresh (logout). */
     public val bearer: String? = null,
+    /** Sent as multipart/form-data under the field "file" instead of [body] (logo and picture uploads). */
+    public val file: FilePart? = null,
 )
+
+/** One file for an upload: its bytes, its MIME type (image/jpeg or image/png) and a file name. */
+public class FilePart(public val bytes: ByteArray, public val mimeType: String, public val fileName: String)
 
 /**
  * The only way the app talks to the Kursbul API: suspend calls on OkHttp, JSON through kotlinx.serialization.
@@ -99,8 +104,13 @@ public class ApiClient(
         val url = PathSegments.build(base, apiPrefix, request.path, request.query)
         val builder = Request.Builder().url(url).header("Accept", "application/json")
         if (bearer != null) builder.header("Authorization", "Bearer $bearer")
-        val body = when (request.method) {
-            "GET", "DELETE" -> if (request.body != null) request.body.toRequestBody(JSON_TYPE) else null
+        val file = request.file
+        val body = when {
+            file != null -> okhttp3.MultipartBody.Builder()
+                .setType(okhttp3.MultipartBody.FORM)
+                .addFormDataPart("file", file.fileName, file.bytes.toRequestBody(file.mimeType.toMediaType()))
+                .build()
+            request.method == "GET" || request.method == "DELETE" -> if (request.body != null) request.body.toRequestBody(JSON_TYPE) else null
             else -> (request.body ?: "").toRequestBody(JSON_TYPE)
         }
         builder.method(request.method, body)
@@ -217,3 +227,7 @@ public suspend inline fun <reified B, reified T> ApiClient.put(path: List<String
 public suspend fun ApiClient.delete(path: List<String>) {
     send(ApiRequest("DELETE", path))
 }
+
+/** PUT one file as multipart/form-data (field "file") and decode the answer. */
+public suspend inline fun <reified T> ApiClient.putFile(path: List<String>, file: FilePart): T =
+    request(ApiRequest("PUT", path, file = file), serializer<T>())

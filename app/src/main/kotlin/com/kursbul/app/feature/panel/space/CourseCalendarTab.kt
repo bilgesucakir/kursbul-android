@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
@@ -56,6 +57,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.time.LocalDate
+import java.time.DayOfWeek
 import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -63,8 +65,8 @@ import java.time.format.TextStyle
 import java.util.Locale
 
 data class CalendarState(
-    val month: YearMonth,
-    val selected: LocalDate,
+    /** The Monday of the week shown. */
+    val week: LocalDate,
     val announcements: List<Announcement> = emptyList(),
     val events: List<CourseEvent> = emptyList(),
     val reminder: DuesReminder? = null,
@@ -72,7 +74,7 @@ data class CalendarState(
     val failed: Boolean = false,
 )
 
-/** Loads what Takvim shows once (the newest 100 of each); the month moves on the phone only. */
+/** Loads what Takvim shows once (the newest 100 of each); the week moves on the phone only. */
 class CourseCalendarViewModel(
     private val providerId: String,
     private val courseId: String,
@@ -81,7 +83,8 @@ class CourseCalendarViewModel(
     private val duesShown: Boolean,
 ) : ViewModel() {
     val today: LocalDate = LocalDate.now(ZoneId.of("Europe/Istanbul"))
-    private val _state = MutableStateFlow(CalendarState(YearMonth.from(today), today))
+    private val thisWeek: LocalDate = today.with(DayOfWeek.MONDAY)
+    private val _state = MutableStateFlow(CalendarState(thisWeek))
     val state: StateFlow<CalendarState> = _state.asStateFlow()
 
     init { load() }
@@ -106,13 +109,9 @@ class CourseCalendarViewModel(
         }
     }
 
-    fun move(by: Long) = _state.update {
-        val m = it.month.plusMonths(by)
-        it.copy(month = m, selected = if (m == YearMonth.from(today)) today else m.atDay(1))
-    }
-
-    fun goToday() = _state.update { it.copy(month = YearMonth.from(today), selected = today) }
-    fun pick(d: LocalDate) = _state.update { it.copy(selected = d, month = YearMonth.from(d)) }
+    fun move(by: Long) = _state.update { it.copy(week = it.week.plusWeeks(by)) }
+    fun goToday() = _state.update { it.copy(week = thisWeek) }
+    val onThisWeek: Boolean get() = _state.value.week == thisWeek
 
     private companion object {
         const val MAX = 100
@@ -141,9 +140,10 @@ private fun kindLabel(k: CourseCalendar.Kind): String = stringResource(
 )
 
 /**
- * Course › Takvim (web CourseCalendarTab, owner 2026-12-24): one month, Monday first, Bugün and the month buttons. Each day shows
- * thin bars in the colours of what is on it (never dots); the chosen day's items are listed under the month. Read only.
- * Etkinlikler and the dues period follow the plan (and the dues period needs a paid monthly course with the reminder on).
+ * Course › Takvim on the phone (owner 2026-12-24: a week, not a month, because the screen is small; the web keeps the month):
+ * Monday to Sunday stacked, each day with what is on it in its kind's tint (lesson education, dues crafts, announcement music,
+ * event sports; never dots), Bugün and the week buttons. Read only. Etkinlikler and the dues period follow the plan (the dues
+ * period needs a paid monthly course with the reminder on); a dues period shows on its first and last day.
  */
 @Composable
 fun ColumnScope.CourseCalendarTab(providerId: String, course: ProviderCourse, eventsShown: Boolean, duesShown: Boolean) {
@@ -152,139 +152,87 @@ fun ColumnScope.CourseCalendarTab(providerId: String, course: ProviderCourse, ev
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
-    val locale = Locale.forLanguageTag("tr")
+    val end = state.week.plusDays(6)
 
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            "${state.month.month.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }} ${state.month.year}",
+            weekTitle(state.week, end),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
             color = colors.ink,
             modifier = Modifier.weight(1f),
         )
-        SecondaryButton(text = stringResource(R.string.pcal_today), onClick = vm::goToday, fill = false)
-        IconButton(onClick = { vm.move(-1) }) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.pcal_prev), tint = colors.ink) }
-        IconButton(onClick = { vm.move(1) }) { Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.pcal_next), tint = colors.ink) }
-    }
-
-    val legend = buildList {
-        add(CourseCalendar.Kind.LESSON)
-        if (duesShown && state.reminder?.enabled == true) add(CourseCalendar.Kind.DUES)
-        add(CourseCalendar.Kind.ANNOUNCEMENT)
-        if (eventsShown) add(CourseCalendar.Kind.EVENT)
-    }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        for (k in legend) {
-            Text(
-                kindLabel(k),
-                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ink,
-                modifier = Modifier.background(kindColor(k).copy(alpha = 0.22f), KursbulShapes.quiet).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
-            )
-        }
+        if (!vm.onThisWeek) SecondaryButton(text = stringResource(R.string.pcal_today), onClick = vm::goToday, fill = false)
+        IconButton(onClick = { vm.move(-1) }) { Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.pcal_prev_week), tint = colors.ink) }
+        IconButton(onClick = { vm.move(1) }) { Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.pcal_next_week), tint = colors.ink) }
     }
 
     when {
         state.loading -> LoadingBlock()
         state.failed -> ErrorState(title = stringResource(R.string.pcal_load_error), detail = "", onRetry = vm::retry)
         else -> {
-            val months = (-1L..1L).map { state.month.plusMonths(it) }
+            val months = listOf(YearMonth.from(state.week), YearMonth.from(end)).distinct()
             val items = CourseCalendar.byDay(
                 months.flatMap { m -> CourseCalendar.lessons(course.scheduleSlots, m, course.startDate, course.endDate) + CourseCalendar.dues(state.reminder, m) } +
                     CourseCalendar.announcements(state.announcements) + CourseCalendar.events(state.events),
             )
-            D3Card(padding = androidx.compose.foundation.layout.PaddingValues(KursbulSpacing.s2)) {
-                MonthGrid(state, items, vm.today, vm::pick)
-            }
-            DayList(state.selected, items[state.selected].orEmpty())
-        }
-    }
-}
-
-@Composable
-private fun MonthGrid(state: CalendarState, items: Map<LocalDate, List<CourseCalendar.Item>>, today: LocalDate, onPick: (LocalDate) -> Unit) {
-    val colors = KursbulTheme.colors
-    val weekdays = listOf("Pt", "Sa", "Ça", "Pe", "Cu", "Ct", "Pz")
-    val long = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("tr"))
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        Row(Modifier.fillMaxWidth()) {
-            for (w in weekdays) {
-                Text(w, style = MaterialTheme.typography.labelSmall, color = colors.muted, modifier = Modifier.weight(1f).padding(start = KursbulSpacing.s1))
-            }
-        }
-        for (week in CourseCalendar.grid(state.month).chunked(7)) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                for (d in week) {
-                    val dayItems = items[d].orEmpty()
-                    val inMonth = YearMonth.from(d) == state.month
-                    val inDues = dayItems.any { it.kind == CourseCalendar.Kind.DUES }
-                    val bars = dayItems.filter { !(it.kind == CourseCalendar.Kind.DUES && it.dues == CourseCalendar.DuesDay.INSIDE) }.take(3)
-                    val sel = d == state.selected
-                    val bg = if (inDues) colors.typeCrafts.copy(alpha = 0.12f) else colors.field
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 52.dp)
-                            .background(bg, KursbulShapes.quiet)
-                            .then(if (sel) Modifier.border(1.5.dp, colors.primary, KursbulShapes.quiet) else Modifier)
-                            .clickable(role = Role.Button) { onPick(d) }
-                            .semantics {
-                                selected = sel
-                                contentDescription = d.format(long) + if (dayItems.isEmpty()) "" else ", ${dayItems.size}"
-                            }
-                            .padding(horizontal = 3.dp, vertical = 3.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
-                        Text(
-                            d.dayOfMonth.toString(),
-                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = if (d == today) FontWeight.ExtraBold else FontWeight.SemiBold),
-                            color = when {
-                                d == today -> colors.primaryText
-                                inMonth -> colors.ink
-                                else -> colors.muted.copy(alpha = 0.5f)
-                            },
-                        )
-                        for (b in bars) {
-                            Box(Modifier.fillMaxWidth().height(4.dp).background(kindColor(b.kind), KursbulShapes.pill))
-                        }
-                    }
-                }
+            for (i in 0L..6L) {
+                val d = state.week.plusDays(i)
+                WeekDay(d, d == vm.today, items[d].orEmpty().filter { !(it.kind == CourseCalendar.Kind.DUES && it.dues == CourseCalendar.DuesDay.INSIDE) })
             }
         }
     }
 }
 
+private val TR: Locale = Locale.forLanguageTag("tr")
+
+/** "22 – 28 Aralık 2026", "29 Aralık 2026 – 4 Ocak 2027". */
+private fun weekTitle(start: LocalDate, end: LocalDate): String = when {
+    start.year != end.year -> "${start.format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR))} – ${end.format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR))}"
+    start.month != end.month -> "${start.format(DateTimeFormatter.ofPattern("d MMMM", TR))} – ${end.format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR))}"
+    else -> "${start.dayOfMonth} – ${end.format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR))}"
+}
+
 @Composable
-private fun DayList(day: LocalDate, items: List<CourseCalendar.Item>) {
+private fun WeekDay(day: LocalDate, isToday: Boolean, items: List<CourseCalendar.Item>) {
     val colors = KursbulTheme.colors
-    Text(
-        day.format(DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("tr"))),
-        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-        color = colors.ink,
-    )
-    if (items.isEmpty()) {
-        Text(stringResource(R.string.pcal_nothing), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-        return
-    }
-    for (it in items) {
-        val detail = when (it.kind) {
-            CourseCalendar.Kind.LESSON -> "${it.time} – ${it.endTime}"
-            CourseCalendar.Kind.DUES -> stringResource(
-                when (it.dues) {
-                    CourseCalendar.DuesDay.FIRST -> R.string.pcal_dues_first
-                    CourseCalendar.DuesDay.LAST -> R.string.pcal_dues_last
-                    else -> R.string.pcal_dues_inside
-                },
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .background(colors.surface, KursbulShapes.card)
+            .then(if (isToday) Modifier.border(1.5.dp, colors.primary, KursbulShapes.card) else Modifier)
+            .padding(KursbulSpacing.s3),
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            Text(
+                day.dayOfWeek.getDisplayName(TextStyle.FULL, TR).replaceFirstChar { it.titlecase(TR) } + " " + day.format(DateTimeFormatter.ofPattern("d MMMM", TR)),
+                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                color = if (isToday) colors.primaryText else colors.ink,
             )
-            CourseCalendar.Kind.EVENT -> listOfNotNull(if (it.endTime != null) "${it.time} – ${it.endTime}" else it.time, it.place).joinToString(" · ")
-            CourseCalendar.Kind.ANNOUNCEMENT -> it.time.orEmpty()
+            if (isToday) Text(stringResource(R.string.pcal_today), style = MaterialTheme.typography.labelMedium, color = colors.primaryText)
+            if (items.isEmpty()) {
+                Spacer(Modifier.weight(1f))
+                Text(stringResource(R.string.pcal_none_short), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            }
         }
-        Column(
-            Modifier.fillMaxWidth().background(kindColor(it.kind).copy(alpha = 0.14f), KursbulShapes.quiet).padding(KursbulSpacing.s3),
-            verticalArrangement = Arrangement.spacedBy(2.dp),
-        ) {
-            Text(kindLabel(it.kind), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-            if (it.title.isNotBlank()) Text(it.title, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
-            if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        for (it in items) {
+            val detail = when (it.kind) {
+                CourseCalendar.Kind.LESSON -> "${it.time} – ${it.endTime}"
+                CourseCalendar.Kind.DUES -> stringResource(if (it.dues == CourseCalendar.DuesDay.FIRST) R.string.pcal_dues_first else R.string.pcal_dues_last)
+                CourseCalendar.Kind.EVENT -> listOfNotNull(if (it.endTime != null) "${it.time} – ${it.endTime}" else it.time, it.place).joinToString(" · ")
+                CourseCalendar.Kind.ANNOUNCEMENT -> it.time.orEmpty()
+            }
+            Column(
+                Modifier.fillMaxWidth().background(kindColor(it.kind).copy(alpha = 0.16f), KursbulShapes.quiet).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    if (it.title.isNotBlank()) "${kindLabel(it.kind)} · ${it.title}" else kindLabel(it.kind),
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                    color = colors.ink,
+                )
+                if (detail.isNotBlank()) Text(detail, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            }
         }
     }
 }

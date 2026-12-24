@@ -176,6 +176,15 @@ fun KursbulAppShell(
                                         demandHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STATS_DEMAND_INSIGHTS),
                                         onBack = { navController.popBackStack() },
                                     )
+                                } else if (page == PanelPage.INFO && ready != null) {
+                                    com.kursbul.app.feature.panel.info.ProviderInfoScreen(
+                                        providerId = ready.provider.id,
+                                        role = ready.provider.myRole,
+                                        summaryHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.REPORT_PDF),
+                                        onBack = { navController.popBackStack() },
+                                        onLocations = { navController.navigate("${tab.route}-$PANEL_PAGE/${PanelPage.LOCATIONS.name}") },
+                                        onProviderChanged = { container.panel.reload() },
+                                    )
                                 } else {
                                     PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }

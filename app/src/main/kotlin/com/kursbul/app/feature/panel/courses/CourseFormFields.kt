@@ -96,6 +96,12 @@ fun FormProblem.text(): String = when (code) {
     FormProblem.Code.FEES_REQUIRED -> stringResource(R.string.pcf_v_fees)
     FormProblem.Code.FEES_NAMES -> stringResource(R.string.pcf_v_fees_names)
     FormProblem.Code.FEES_MAX -> stringResource(R.string.pcf_v_fees_max, n)
+    FormProblem.Code.CONTACT_REQUIRED -> stringResource(R.string.pinfo_v_contact)
+    FormProblem.Code.EMAIL_INVALID -> stringResource(R.string.pinfo_v_email)
+    FormProblem.Code.URL_INVALID -> stringResource(R.string.pinfo_v_url)
+    FormProblem.Code.KEY_PEOPLE_MAX -> stringResource(R.string.pinfo_v_people_max, n)
+    FormProblem.Code.HOURS_TIMES -> stringResource(R.string.pinfo_v_hours_times)
+    FormProblem.Code.HOURS_ORDER -> stringResource(R.string.pinfo_v_hours_order)
     FormProblem.Code.SERVER -> stringResource(R.string.pcf_v_server)
 }
 

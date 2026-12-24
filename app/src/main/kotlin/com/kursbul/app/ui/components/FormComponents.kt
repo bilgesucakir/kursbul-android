@@ -230,7 +230,7 @@ fun SecondaryButton(
     }
 }
 
-/** Plain blue text for a small action. */
+/** Plain blue text for a small action; [danger] makes it red (a removing action). */
 @Composable
 fun QuietButton(
     text: String,
@@ -239,10 +239,13 @@ fun QuietButton(
     enabled: Boolean = true,
     @androidx.annotation.DrawableRes icon: Int? = null,
     iconAfter: Boolean = false,
+    danger: Boolean = false,
 ) {
+    val ink = if (danger) KursbulTheme.colors.error else KursbulTheme.colors.primaryText
     TextButton(
         onClick = onClick,
         enabled = enabled,
+        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = ink),
         modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
     ) {
@@ -250,7 +253,7 @@ fun QuietButton(
             ButtonIcon(icon)
             androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
         }
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.primaryText, maxLines = 1)
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = ink, maxLines = 1)
         if (icon != null && iconAfter) {
             androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
             ButtonIcon(icon)

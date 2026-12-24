@@ -163,6 +163,13 @@ fun KursbulAppShell(
                                         onOpen = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                         onAdd = { navController.navigate("${tab.route}-$PANEL_COURSE_NEW") },
                                     )
+                                } else if (page == PanelPage.STATS && ready != null) {
+                                    com.kursbul.app.feature.panel.stats.PanelStatsScreen(
+                                        providerId = ready.provider.id,
+                                        funnelHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STATS_FUNNEL),
+                                        demandHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STATS_DEMAND_INSIGHTS),
+                                        onBack = { navController.popBackStack() },
+                                    )
                                 } else {
                                     PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }

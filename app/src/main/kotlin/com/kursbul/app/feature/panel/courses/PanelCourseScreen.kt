@@ -214,7 +214,7 @@ private fun Header(course: ProviderCourse, busy: Boolean, onAction: (CourseActio
                 }
                 items.forEach { (action, label) ->
                     DropdownMenuItem(
-                        text = { Text(text = stringResource(label), style = MaterialTheme.typography.bodyLarge, color = if (action == CourseAction.DELETE) colors.error else colors.ink) },
+                        text = { Text(text = stringResource(label), style = MaterialTheme.typography.bodyLarge, color = if (action == CourseAction.DELETE) colors.error else colors.primaryText) },
                         onClick = { menu = false; onAction(action) },
                     )
                 }

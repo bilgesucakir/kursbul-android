@@ -2426,6 +2426,7 @@
     <string name="pmem_state_active">Active</string>
     <string name="pmem_state_grace">Payment pending (grace period)</string>
     <string name="pmem_state_none">No membership</string>
+    <string name="pmem_free_month">Free month</string>
     <string name="pmem_in_free_month">%1$s · free month</string>
     <string name="pmem_free_until">The free month ends on %1$s.</string>
     <string name="pmem_until">Ends on: %1$s</string>

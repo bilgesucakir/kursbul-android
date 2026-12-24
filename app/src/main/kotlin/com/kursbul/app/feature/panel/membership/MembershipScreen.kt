@@ -154,8 +154,12 @@ private fun PlanCard(m: Membership) {
             else -> R.string.pmem_state_none
         },
     )
+    // With a plan the badge names it, so the line under it does not repeat it ("Başlangıç" twice).
+    val badge = m.state != "NONE" && m.planCode != null
     val name = when {
         m.state == "NONE" -> stateName
+        badge && m.freeTrial -> stringResource(R.string.pmem_free_month)
+        badge -> stateName
         m.freeTrial -> stringResource(R.string.pmem_in_free_month, planName(m.planCode))
         else -> planName(m.planCode)
     }
@@ -168,7 +172,7 @@ private fun PlanCard(m: Membership) {
         modifier = Modifier.fillMaxWidth().background(if (pro) colors.primary else colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
     ) {
         run {
-            if (m.state != "NONE" && m.planCode != null) {
+            if (badge) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),

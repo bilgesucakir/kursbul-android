@@ -127,7 +127,13 @@ private fun ListBody(state: LocationsState, limit: Int?, vm: LocationsViewModel)
     val colors = KursbulTheme.colors
     val full = limit != null && state.items.size >= limit
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-        if (limit != null) StatusPill(text = stringResource(R.string.ploc_plan_count, state.items.size, limit), kind = PillKind.NEUTRAL)
+        // A plain count chip like Kurslar (no dot: it is not a status)
+        if (limit != null) Text(
+            text = stringResource(R.string.ploc_plan_count, state.items.size, limit),
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = colors.muted,
+            modifier = Modifier.background(colors.surface, com.kursbul.app.ui.theme.KursbulShapes.pill).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
+        )
     }
     if (full) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.ploc_err_plan))
     if (state.items.isEmpty()) {

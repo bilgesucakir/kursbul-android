@@ -169,6 +169,19 @@ fun KursbulAppShell(
                                         onBack = { navController.popBackStack() },
                                         onOpenCourse = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id") },
                                     )
+                                } else if (page == PanelPage.MEMBERSHIP && ready != null) {
+                                    com.kursbul.app.feature.panel.membership.MembershipScreen(
+                                        providerId = ready.provider.id,
+                                        isOwner = ready.provider.myRole != "STAFF",
+                                        onLoaded = { m -> container.panel.syncMembership(ready.provider.id, m) },
+                                        onBack = { navController.popBackStack() },
+                                    )
+                                } else if (page == PanelPage.MESSAGES && ready != null) {
+                                    com.kursbul.app.feature.panel.messages.PanelMessagesScreen(
+                                        providerId = ready.provider.id,
+                                        onBack = { navController.popBackStack() },
+                                        onOpen = { id -> navController.navigate("${tab.route}-$PANEL_CONVERSATION/$id") },
+                                    )
                                 } else if (page == PanelPage.EQUIPMENT && ready != null) {
                                     val refresh by backStack.savedStateHandle.getStateFlow(EQUIPMENT_REFRESH, 0).collectAsState()
                                     com.kursbul.app.feature.panel.equipment.EquipmentScreen(
@@ -292,6 +305,22 @@ fun KursbulAppShell(
                                             navController.popBackStack()
                                             if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[STUDENTS_REFRESH] = (h.get<Int>(STUDENTS_REFRESH) ?: 0) + 1 }
                                         },
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_CONVERSATION/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                val me = account?.id
+                                if (ready != null && me != null) {
+                                    ConversationScreen(
+                                        accountId = me,
+                                        conversationId = backStack.arguments?.getString("id").orEmpty(),
+                                        onBack = { navController.popBackStack() },
+                                        onOpenCourse = { navController.navigate("${tab.route}-$PANEL_COURSE/$it") { launchSingleTop = true } },
+                                        onOpenProvider = {},
+                                        onOpenApplication = { navController.navigate("${tab.route}-$PANEL_APPLICATION/$it") { launchSingleTop = true } },
+                                        kurumId = ready.provider.id,
                                     )
                                 }
                             }
@@ -646,6 +675,7 @@ private const val PANEL_APPLICATION = "papp"
 private const val PANEL_STUDENT = "pstudent"
 private const val PANEL_STUDENT_NEW = "pstudent-new"
 private const val PANEL_EQUIPMENT = "pequipment"
+private const val PANEL_CONVERSATION = "pconversation"
 
 /** The saved-state key the Malzeme page reads: it goes up when an item page changed something. */
 private const val EQUIPMENT_REFRESH = "equipment-refresh"

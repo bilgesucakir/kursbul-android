@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
@@ -54,8 +55,23 @@ fun hueOf(id: String): Color {
 }
 
 /** The short wording of an application step, as the applicant reads it. */
+/** True inside Kurum › Mesajlar: the step lines and "Siz:" use the kurum's side (web `step.provider`). */
+val LocalKurumSide = staticCompositionLocalOf { false }
+
 @Composable
-fun stepWords(status: ApplicationStatus): String = stringResource(
+fun stepWords(status: ApplicationStatus): String = if (LocalKurumSide.current) stringResource(
+    when (status) {
+        ApplicationStatus.SUBMITTED -> R.string.msg_kstep_SUBMITTED
+        ApplicationStatus.IN_REVIEW -> R.string.msg_kstep_IN_REVIEW
+        ApplicationStatus.TRYOUT_PENDING -> R.string.msg_kstep_TRYOUT_PENDING
+        ApplicationStatus.ACCEPTED -> R.string.msg_kstep_ACCEPTED
+        ApplicationStatus.REJECTED -> R.string.msg_kstep_REJECTED
+        ApplicationStatus.WITHDRAWN -> R.string.msg_kstep_WITHDRAWN
+        ApplicationStatus.LEFT -> R.string.msg_kstep_LEFT
+        ApplicationStatus.REMOVED -> R.string.msg_kstep_REMOVED
+        ApplicationStatus.COURSE_DELETED, ApplicationStatus.UNKNOWN -> R.string.msg_step_COURSE_DELETED
+    },
+) else stringResource(
     when (status) {
         ApplicationStatus.SUBMITTED -> R.string.msg_step_SUBMITTED
         ApplicationStatus.IN_REVIEW -> R.string.msg_step_IN_REVIEW
@@ -91,7 +107,8 @@ fun previewLine(c: Conversation): String {
             .joinToString(" · ")
     }
     val last = c.lastMessage ?: return ""
-    return if (last.side == ChatSide.USER) stringResource(R.string.msg_you, last.preview) else last.preview
+    val mine = if (LocalKurumSide.current) ChatSide.PROVIDER else ChatSide.USER
+    return if (last.side == mine) stringResource(R.string.msg_you, last.preview) else last.preview
 }
 
 fun clockTime(at: Instant?): String = at?.let { DateTimeFormatter.ofPattern("HH:mm").withZone(ChatLogic.ZONE).format(it) }.orEmpty()

@@ -2425,4 +2425,63 @@
     <string name="peq_who">Kime verilecek?</string>
     <string name="peq_who_course">Bir kursun tüm öğrencileri</string>
     <string name="peq_who_students">Öğrenciler</string>
+    <!-- Kurum › Üyelik -->
+    <string name="pmem_load_error">Üyelik bilgisi yüklenemedi.</string>
+    <string name="pmem_plan">Plan</string>
+    <string name="pmem_plan_starter">Başlangıç</string>
+    <string name="pmem_plan_pro">Profesyonel</string>
+    <string name="pmem_state_active">Etkin</string>
+    <string name="pmem_state_grace">Ödeme bekleniyor (ek süre)</string>
+    <string name="pmem_state_none">Üyelik yok</string>
+    <string name="pmem_in_free_month">%1$s · ücretsiz ay</string>
+    <string name="pmem_free_until">Ücretsiz ay %1$s tarihinde bitiyor.</string>
+    <string name="pmem_until">Bitiş tarihi: %1$s</string>
+    <string name="pmem_renew_on">Otomatik yenilenir.</string>
+    <string name="pmem_renew_off">Otomatik yenilenmez.</string>
+    <string name="pmem_source_app_store">Üyelik App Store üzerinden yönetiliyor.</string>
+    <string name="pmem_source_google_play">Üyelik Google Play üzerinden yönetiliyor.</string>
+    <string name="pmem_purchased_by_you">Üyeliği siz satın aldınız.</string>
+    <string name="pmem_limits">Plan limitleri</string>
+    <string name="pmem_usage">%1$d / %2$d</string>
+    <string name="pmem_usage_unlimited" tools:ignore="PluralsCandidate">%1$d kullanılıyor · sınırsız</string>
+    <string name="pmem_usage_pre_launch" tools:ignore="PluralsCandidate">%1$d kullanılıyor · en çok %2$d</string>
+    <string name="pmem_compare">Plan detayları</string>
+    <string name="pmem_feature">Özellik</string>
+    <string name="pmem_your_plan">Planınız</string>
+    <string name="pmem_yes">Var</string>
+    <string name="pmem_no">Yok</string>
+    <string name="pmem_only_owner">Yalnızca yönetici</string>
+    <string name="pmem_up_to" tools:ignore="PluralsCandidate">En çok %1$d</string>
+    <string name="pmem_unlimited">Sınırsız</string>
+    <string name="pmem_buy_title">Üyelik nasıl alınır veya değiştirilir?</string>
+    <string name="pmem_buy_text">Üyeliği satın alma ve değiştirme yakında bu uygulamada, Google Play üzerinden olacak.</string>
+    <string name="pmem_owner_note">Üyeliği yalnızca kurum yöneticileri satın alabilir.</string>
+    <string name="pmem_f_managers">Ekip üyesi</string>
+    <string name="pmem_f_courses">Yayındaki kurs</string>
+    <string name="pmem_f_locations">Konum</string>
+    <string name="pmem_f_funnel">İstatistiklerde görüntülenme ve başvuru sayıları</string>
+    <string name="pmem_f_demand">İstatistiklerde talep bilgisi</string>
+    <string name="pmem_f_pdf">PDF rapor ve aylık özet e-postası</string>
+    <string name="pmem_f_excel">Excel’e aktarma</string>
+    <string name="pmem_f_events">Kurs alanında etkinlikler</string>
+    <string name="pmem_f_students">Öğrenci yönetimi</string>
+    <string name="pmem_f_attendance">Yoklama</string>
+    <string name="pmem_f_dues">Aidat</string>
+    <string name="pmem_f_equipment">Malzeme takibi</string>
+    <!-- Kurum › Mesajlar -->
+    <string name="pmsg_sort_newest">En yeni</string>
+    <string name="pmsg_sort_oldest">En eski</string>
+    <string name="pmsg_sort_name_asc">İsme göre (A–Z)</string>
+    <string name="pmsg_sort_name_desc">İsme göre (Z–A)</string>
+    <string name="pmsg_load_error">Konuşmalar yüklenemedi.</string>
+    <string name="pmsg_empty_title">Henüz mesaj yok.</string>
+    <string name="pmsg_empty_text">Başvuranlara bir başvurunun sayfasından yazabilirsiniz; kullanıcılar da size kursunuzun sayfasından yazabilir.</string>
+    <string name="msg_kstep_SUBMITTED">Başvuru gönderildi</string>
+    <string name="msg_kstep_IN_REVIEW">İncelemeye alındı</string>
+    <string name="msg_kstep_TRYOUT_PENDING">Seçmeye çağrıldı</string>
+    <string name="msg_kstep_ACCEPTED">Kabul edildi</string>
+    <string name="msg_kstep_REJECTED">Kabul edilmedi</string>
+    <string name="msg_kstep_WITHDRAWN">Başvuran geri çekti</string>
+    <string name="msg_kstep_LEFT">Kurstan ayrıldı</string>
+    <string name="msg_kstep_REMOVED">Kurstan çıkarıldı</string>
 </resources>

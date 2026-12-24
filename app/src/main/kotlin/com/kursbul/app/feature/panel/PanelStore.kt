@@ -63,6 +63,12 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
         accountId?.let { load(it) }
     }
 
+    /** The Üyelik page loaded the plan fresh: the menu follows a plan bought or changed elsewhere (web `planAccess.sync`). */
+    fun syncMembership(providerId: String, membership: com.kursbul.core.model.Membership) {
+        val s = _state.value as? PanelState.Ready ?: return
+        if (s.provider.id == providerId && s.membership != membership) _state.value = s.copy(membership = membership)
+    }
+
     fun reset() {
         job?.cancel()
         accountId = null

@@ -2418,4 +2418,63 @@
     <string name="peq_who">Who gets it?</string>
     <string name="peq_who_course">All students of a course</string>
     <string name="peq_who_students">Students</string>
+    <!-- Kurum › Üyelik -->
+    <string name="pmem_load_error">Could not load the membership.</string>
+    <string name="pmem_plan">Plan</string>
+    <string name="pmem_plan_starter">Starter</string>
+    <string name="pmem_plan_pro">Professional</string>
+    <string name="pmem_state_active">Active</string>
+    <string name="pmem_state_grace">Payment pending (grace period)</string>
+    <string name="pmem_state_none">No membership</string>
+    <string name="pmem_in_free_month">%1$s · free month</string>
+    <string name="pmem_free_until">The free month ends on %1$s.</string>
+    <string name="pmem_until">Ends on: %1$s</string>
+    <string name="pmem_renew_on">Renews automatically.</string>
+    <string name="pmem_renew_off">Does not renew automatically.</string>
+    <string name="pmem_source_app_store">The membership is managed through the App Store.</string>
+    <string name="pmem_source_google_play">The membership is managed through Google Play.</string>
+    <string name="pmem_purchased_by_you">You bought the membership.</string>
+    <string name="pmem_limits">Plan limits</string>
+    <string name="pmem_usage">%1$d / %2$d</string>
+    <string name="pmem_usage_unlimited" tools:ignore="PluralsCandidate">%1$d in use · unlimited</string>
+    <string name="pmem_usage_pre_launch" tools:ignore="PluralsCandidate">%1$d in use · at most %2$d</string>
+    <string name="pmem_compare">Plan details</string>
+    <string name="pmem_feature">Feature</string>
+    <string name="pmem_your_plan">Your plan</string>
+    <string name="pmem_yes">Yes</string>
+    <string name="pmem_no">No</string>
+    <string name="pmem_only_owner">Owner only</string>
+    <string name="pmem_up_to" tools:ignore="PluralsCandidate">Up to %1$d</string>
+    <string name="pmem_unlimited">Unlimited</string>
+    <string name="pmem_buy_title">How to get or change the membership</string>
+    <string name="pmem_buy_text">Buying and changing the membership will soon be in this app, through Google Play.</string>
+    <string name="pmem_owner_note">Only organisation owners can buy the membership.</string>
+    <string name="pmem_f_managers">Team members</string>
+    <string name="pmem_f_courses">Published courses</string>
+    <string name="pmem_f_locations">Locations</string>
+    <string name="pmem_f_funnel">Views and application counts in Statistics</string>
+    <string name="pmem_f_demand">Demand insights in Statistics</string>
+    <string name="pmem_f_pdf">PDF report and monthly summary e-mail</string>
+    <string name="pmem_f_excel">Export to Excel</string>
+    <string name="pmem_f_events">Events in the course space</string>
+    <string name="pmem_f_students">Student management</string>
+    <string name="pmem_f_attendance">Attendance</string>
+    <string name="pmem_f_dues">Dues</string>
+    <string name="pmem_f_equipment">Equipment tracking</string>
+    <!-- Kurum › Mesajlar -->
+    <string name="pmsg_sort_newest">Newest</string>
+    <string name="pmsg_sort_oldest">Oldest</string>
+    <string name="pmsg_sort_name_asc">By name (A–Z)</string>
+    <string name="pmsg_sort_name_desc">By name (Z–A)</string>
+    <string name="pmsg_load_error">Could not load the conversations.</string>
+    <string name="pmsg_empty_title">No messages yet.</string>
+    <string name="pmsg_empty_text">You can write to applicants from an application\'s page; users can also write to you from your course page.</string>
+    <string name="msg_kstep_SUBMITTED">Application sent</string>
+    <string name="msg_kstep_IN_REVIEW">Under review</string>
+    <string name="msg_kstep_TRYOUT_PENDING">Invited to a tryout</string>
+    <string name="msg_kstep_ACCEPTED">Accepted</string>
+    <string name="msg_kstep_REJECTED">Not accepted</string>
+    <string name="msg_kstep_WITHDRAWN">Withdrawn by the applicant</string>
+    <string name="msg_kstep_LEFT">Left the course</string>
+    <string name="msg_kstep_REMOVED">Removed from the course</string>
 </resources>

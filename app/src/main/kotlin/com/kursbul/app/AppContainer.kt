@@ -80,6 +80,9 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     /** Mesajlar: conversations, messages, block (API doc 21). */
     val chat: Chat = ChatApi(api)
 
+    /** The kurum's side of the same threads (Kurum › Mesajlar). */
+    val providerChat: Chat = ChatApi(api, root = "providers")
+
     /** Kurslarım and the kurs alanı (docs 20 and 21). */
     val myCourses: com.kursbul.core.api.MyCourses = com.kursbul.core.api.MyCoursesApi(api)
 

@@ -42,7 +42,7 @@ class FakeChat : Chat {
     var onUnblock: suspend (String) -> Conversation = { conversation(it) }
     var onBlocks: suspend () -> List<BlockedProvider> = { emptyList() }
 
-    override suspend fun list(accountId: String, page: Int, size: Int): Page<Conversation> {
+    override suspend fun list(accountId: String, page: Int, size: Int, sort: String?): Page<Conversation> {
         calls += "list $page"
         return onList(page)
     }

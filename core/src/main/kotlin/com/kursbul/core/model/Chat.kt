@@ -56,7 +56,13 @@ public data class Conversation(
     val blockedByMe: Boolean = false,
     val canSend: Boolean = true,
     @Serializable(with = InstantSerializer::class) val createdAt: Instant? = null,
+    /** The kurum's view only: the account holder's first and last name, nothing else. */
+    val userFirstName: String = "",
+    val userLastName: String = "",
 ) {
+    /** The account holder's name, for the kurum's view. */
+    val userName: String get() = listOf(userFirstName, userLastName).filter { it.isNotBlank() }.joinToString(" ")
+
     override fun toString(): String = "Conversation(id=$id)"
 }
 

@@ -71,10 +71,19 @@ then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows 
 - First upload goes to **Internal testing**. Subscriptions (Başlangıç, Profesyonel) can be created only after a build with Play Billing is uploaded.
 - A new personal developer account must run a **closed test with at least 12 testers for 14 days** before applying for production.
 
+### Selling and testing the membership
+
+1. Finish the payments profile, then upload a signed build to **Internal testing** and add your Google account as a tester.
+2. Monetize with Play → Subscriptions: create `kursbul_starter` (250 TL) and `kursbul_pro` (500 TL), each with one monthly auto-renewing base plan and an offer with a 1-month free trial for new customers; activate them. The ids must be exactly these.
+3. Google Cloud: a Pub/Sub topic (`google-play-developer-notifications@system.gserviceaccount.com` as Pub/Sub Publisher) with a **push** subscription to `https://api.kursbul.app/api/v1/store/google/notifications`. Put the topic name in Play Console → Monetization setup and send a test notification.
+4. Play Console → Settings → **License testing**: add the Google accounts that test. They get Google's test cards; no money moves and test subscriptions renew every few minutes.
+5. Render: `GOOGLE_PLAY_ALLOW_TEST_PURCHASES=true` while testing, then back to `false`.
+6. Install the app from the internal testing link on a phone (or an emulator image with the Play Store) signed in with a tester account, and buy with a **test kurum**, not a live one.
+
 ## 6. Later
 
 - **Firebase** (push), set up 2026-12-23: project `kursbul-25686` (Analytics off), Android app `com.kursbul.app` registered, Cloud Messaging API (V1) enabled. `app/google-services.json` is on the owner's machine and **git-ignored**; on a new clone download it again (Firebase console › Project settings › Your apps › Kursbul Android › google-services.json). The API sends with `FIREBASE_SERVICE_ACCOUNT_JSON` on Render (API repo `docs/setup/firebase.md`, doc 35).
-- **Google Play purchase checks** on the API (doc 27): uses the `kursbul-play` service account already on Render.
+- **Google Play purchase checks** on the API (doc 27): `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on Render, the `kursbul-play` service account.
 
 ## 7. Apple sign-in on Android: only against production
 

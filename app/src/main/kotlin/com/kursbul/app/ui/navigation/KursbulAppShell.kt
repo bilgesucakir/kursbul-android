@@ -92,7 +92,13 @@ fun KursbulAppShell(
         com.kursbul.app.push.PushPermissionGate(container.push)
         // A kurum manager neither applies nor usually writes first: the permission is offered once the panel opens, when new
         // applications and messages are what the pushes bring (once per account, like the user side).
-        val panelReady = container.panel.state.collectAsState().value is com.kursbul.app.feature.panel.PanelState.Ready
+        val panelNow = container.panel.state.collectAsState().value as? com.kursbul.app.feature.panel.PanelState.Ready
+        val panelReady = panelNow != null
+        // A membership paid for but not confirmed yet (the app closed right after paying) is handed in once the panel opens.
+        val ownerOf = panelNow?.provider?.takeIf { it.myRole != "STAFF" }?.id
+        androidx.compose.runtime.LaunchedEffect(ownerOf) {
+            if (ownerOf != null) container.purchaseSync.run(ownerOf) { m -> container.panel.syncMembership(ownerOf, m) }
+        }
         androidx.compose.runtime.LaunchedEffect(account?.id, panelReady) {
             val a = account ?: return@LaunchedEffect
             if (panelReady && a.accountType == AccountType.PROVIDER_MANAGER) container.push.offerPermission(a.id)

@@ -16,9 +16,12 @@ coil = "3.7.0"
 maplibre = "13.8.1"
 # Push (API doc 35). Pinned directly, no BoM; OSV: no known issues (2026-12-23).
 firebaseMessaging = "26.0.3"
+# Buying the membership (API doc 27). OSV: no known issues (2026-12-25).
+billing = "9.2.1"
 junit = "4.13.2"
 
 [libraries]
+android-billing = { module = "com.android.billingclient:billing", version.ref = "billing" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "composeBom" }
 androidx-compose-ui = { module = "androidx.compose.ui:ui" }
 androidx-compose-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview" }

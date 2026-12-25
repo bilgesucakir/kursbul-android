@@ -126,6 +126,10 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val duesStaff: com.kursbul.core.api.DuesStaff = com.kursbul.core.api.DuesStaffApi(api)
     val panel = com.kursbul.app.feature.panel.PanelStore(providers, appScope)
 
+    /** Google Play purchases of the membership (API doc 27). It connects only when it is first used. */
+    val billing: com.kursbul.app.platform.billing.Billing = com.kursbul.app.platform.billing.PlayBilling(context)
+    val purchaseSync = com.kursbul.app.feature.panel.membership.PurchaseSync(billing, providers)
+
     /** Who is signed in and which screen comes first (see [SessionManager]). Before a sign-out the phone stops getting pushes. */
     val sessionManager = SessionManager(backend, appScope, beforeSignOut = { push.signingOut(it) })
 

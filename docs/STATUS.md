@@ -13,7 +13,7 @@ Last updated: 2026-12-20.
 | Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Ayarlar), Bildirimler | | 🟡 Partly done: Başvurularım and Başvur built (see "Android 4: Başvur and Başvurularım"), Profil with Kaydettiklerim and Oturumlar; Mesajlar (user side), Mesaj gönder and Engellenen kurumlar built (see "Android 4: Mesajlar"); Profil settings built: Şifre ve e-posta, Bildirim ayarları, İlgi alanları, Verilerimi indir (see "Android 4: Profil settings"); Kurslarım, kurs alanı and Davet kodu ile katıl built (see "Android 4: Kurslarım"); Bildirimler built (see "Android 4: Bildirimler"). Kampanyalar dropped: the web has no user page for it (promotions are admin only) |
 | Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | 5a done 2026-12-23 (home, Bildirimler tab); 5b Kurslar + course form done 2026-12-23; İstatistikler done 2026-12-24 (ahead of 5d); next 5c Başvurular + Mesajlar, 5d Kurum pages | 🔨 In progress |
 | Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | Course tabs Üyeler, Yoklama, Aidat done 2026-12-24 (see "Kurslar" above) | 🟡 Partly done: the kurum-wide Öğrenciler, Aidat and Malzeme pages are open |
-| Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | ⏳ Open |
+| Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | 🟡 Built 2026-12-25 (`platform/billing/PlayBilling`, `feature/panel/membership/Buy*`, `core/.../panel/BuyRules`): buy, upgrade at once, downgrade at the renewal, restore, unconfirmed purchases handed in again. **Not tried with a test purchase yet**: needs the Play Console steps in [setup.md](setup.md) section 5 |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
 | 2026-12-23 | Push (FCM) | Firebase Installation IDs: the phone registers after sign-in (`POST /accounts/{id}/devices`), is removed at sign-out; 5 channels; tap opens the page; permission asked after the first application or message | ✅ Built (`push/`); end-to-end checked 2026-12-23 on the Pixel_9 emulator: the phone registered (FID) and a kurum action on the web arrived as a push |
 
@@ -134,7 +134,7 @@ OSV query (`api.osv.dev`, ecosystem Maven) for each artifact at the exact versio
 | `junit:junit` (test) | 4.13.2 | none |
 | Figtree variable font (SIL OFL 1.1, from github.com/google/fonts `ofl/figtree`; licence in `app/src/main/assets/licenses/Figtree-OFL.txt`) | as of 2026-12-12 | not a package |
 
-Not added yet (later steps, each needs its own OSV check): Play Billing. No dependency-injection library.
+Play Billing 9.2.1 added 2026-12-25 (OSV: no known issues). No dependency-injection library.
 
 ## 3. Decided 2026-12-12
 

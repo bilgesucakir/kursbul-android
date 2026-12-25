@@ -14,3 +14,6 @@ local.properties
 *.keystore
 *.jks
 google-services.json
+
+# Signed release bundles from Android Studio
+/app/release/

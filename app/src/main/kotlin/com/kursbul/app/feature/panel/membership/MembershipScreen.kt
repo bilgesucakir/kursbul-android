@@ -60,6 +60,12 @@ class MembershipViewModel(private val providerId: String, private val providers:
 
     init { load() }
 
+    /** The membership the API answered after a purchase. */
+    fun show(m: Membership) {
+        _state.update { it.copy(loading = false, failed = false, membership = m) }
+        onLoaded(m)
+    }
+
     fun load() {
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
@@ -76,11 +82,13 @@ class MembershipViewModel(private val providerId: String, private val providers:
     }
 }
 
-/** Read only, like the web: the plan, its limits, the plan comparison and where it is bought. [isOwner] adds the owner note for staff. */
+/** The plan, its limits, the plan comparison (as the web) and buying it with Google Play, which only an owner can ([isOwner]). */
 @Composable
 fun MembershipScreen(providerId: String, isOwner: Boolean, onLoaded: (Membership) -> Unit, onBack: () -> Unit) {
     val vm = appViewModel(key = "membership-$providerId") { c, _ -> MembershipViewModel(providerId, c.providers, onLoaded) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val buyVm = appViewModel(key = "buy-$providerId-$isOwner") { c, _ -> BuyViewModel(providerId, isOwner, c.billing, c.providers, vm::show) }
+    val buy by buyVm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_membership), onBack) }, quiet = true) {
         val m = state.membership
@@ -104,10 +112,7 @@ fun MembershipScreen(providerId: String, isOwner: Boolean, onLoaded: (Membership
                     }
                 }
                 CompareCard(m)
-                PanelGroupCard(title = stringResource(R.string.pmem_buy_title), tone = PanelTone.EDUCATION) {
-                    Text(stringResource(R.string.pmem_buy_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
-                    if (!isOwner) Text(stringResource(R.string.pmem_owner_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                }
+                BuyCard(m, isOwner, buy, buyVm)
             }
         }
     }
@@ -135,7 +140,7 @@ private fun usage(e: Entitlement, enforce: Boolean): String {
 }
 
 @Composable
-private fun planName(code: String?): String = when (code) {
+internal fun planName(code: String?): String = when (code) {
     "STARTER" -> stringResource(R.string.pmem_plan_starter)
     "PRO" -> stringResource(R.string.pmem_plan_pro)
     null -> ""

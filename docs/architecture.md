@@ -95,7 +95,7 @@ Bottom navigation bar, one back stack per tab (Navigation Compose **(needs appro
 | Map | MapLibre Android **(needs approval)** with OpenFreeMap positron, dark mode by our own style colours | same tiles as the web, no API key, no cost; pins and clusters from `GET /courses/map` and `/map/clusters`; transit stops read from the tiles like the web; MapLibre attribution kept visible |
 | Images | Coil **(needs approval)** | photos and logos from our R2 URLs |
 | Photo upload | system Photo Picker (`PickVisualMedia`) | no storage permission; upload flow of API doc 25 |
-| Membership | Google Play Billing **(needs approval)** | API Google Play check is still TODO (doc 27); subscriptions can only be created after the first upload to internal testing |
+| Membership | Google Play Billing 9.2.1 behind the `Billing` interface (`platform/billing/`) | the API confirms every purchase (doc 27); the app only hands the purchase token in, with the kurum id as `obfuscatedAccountId` |
 | Push | Firebase Cloud Messaging (`firebase-messaging` 26.0.3, no google-services plugin) | see "Push" below; the in-app notification list works without push |
 | Exports (xlsx) | download to cache, share sheet (`FileProvider`) | delete the file after; "Verilerimi indir" (JSON) uses the system save dialog instead, no cache copy |
 | Clipboard (promotion codes) | `ClipboardManager` | only on the button tap |

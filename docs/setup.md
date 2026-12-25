@@ -67,14 +67,34 @@ then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows 
 
 ## 5. Play Console (account and app entry already done, 2026-12-09)
 
-- Payments profile, bank account and tax form (owner-setup in the API repo, section 2.2): still open; needed before subscriptions can be sold.
-- First upload goes to **Internal testing**. Subscriptions (Başlangıç, Profesyonel) can be created only after a build with Play Billing is uploaded.
+- Payments profile and tax forms (Türkiye, W-8BEN) accepted and the 15% service fee program joined, 2026-12-25. **Still open:** the bank account check (enter the amount of Google's small deposit).
+- First upload went to **Internal testing** on 2026-12-25: version 1 (0.1.0), active. Testers join with the link on Internal testing › Testers. Every later upload needs a higher `versionCode`. Until Google reviews the app, testers see the name "com.kursbul.app (unreviewed)".
 - A new personal developer account must run a **closed test with at least 12 testers for 14 days** before applying for production.
+
+### Selling and testing the membership
+
+1. ✅ 2026-12-25: a signed build in **Internal testing**, with a tester list.
+2. ✅ 2026-12-25: both subscriptions exist and are active (Monetize with Play › Products › Subscriptions):
+
+   | | Başlangıç | Profesyonel |
+   |---|---|---|
+   | Product id (fixed for good) | `kursbul_starter` | `kursbul_pro` |
+   | Price a month, KDV included | 349,99 TL | 699,99 TL |
+   | Base plan | `monthly`: auto-renewing, 7 days of grace, account hold set by Google | the same |
+   | Offer | `free-trial`: 1 month free, new customers who **never had any subscription in the app** (not "this subscription"), no end date | the same |
+   | Countries | Türkiye only | Türkiye only |
+   | Benefits (Google allows 4, 40 characters each) | Yayında en çok 10 kurs, 2 konum · Tek yönetici hesabı · Excel'e aktarma · Başvuranlarla mesajlaşma | Başlangıç planındaki her şey · Sınırsız kurs ve konum, 10 ekip üyesi · Öğrenci, yoklama, aidat, malzeme takibi · Görüntülenme, aylık rapor, etkinlikler |
+
+   Changing a price: "Set prices" takes the amount **without** KDV (291,66 and 583,33) and Google adds 20%; a price typed in the country's own row includes KDV. Every country without a price must be made unavailable, or the plan does not save. English names (Starter, Pro) and benefits are not added yet.
+3. ✅ 2026-12-25 (test notification still to send, once the API is live): Google Cloud project `kursbul`, Pub/Sub topic `projects/kursbul/topics/play-membership` (`google-play-developer-notifications@system.gserviceaccount.com` as Pub/Sub Publisher) with the **push** subscription `play-membership-push` to `https://api.kursbul.app/api/v1/store/google/notifications`. In Play Console › Kursbul › Monetize with Play › Monetization setup: real-time notifications on, this topic, only subscriptions and voided purchases, no separate topic for license testers. **Pause is off** there: the API treats a paused subscription as not active and the app has no text for it.
+4. ✅ 2026-12-25: **License testing** (Play Console home › Hesabı yönetme › Google Play uygulama ayarları › Lisans testi) uses the `TestUsers` email list, response `RESPOND_NORMALLY`. They get Google's test cards; no money moves and test subscriptions renew every few minutes.
+5. Render: `GOOGLE_PLAY_ALLOW_TEST_PURCHASES=true` while testing, then back to `false`.
+6. Install the app from the internal testing link on a phone (or an emulator image with the Play Store) signed in with a tester account, and buy with a **test kurum**, not a live one.
 
 ## 6. Later
 
 - **Firebase** (push), set up 2026-12-23: project `kursbul-25686` (Analytics off), Android app `com.kursbul.app` registered, Cloud Messaging API (V1) enabled. `app/google-services.json` is on the owner's machine and **git-ignored**; on a new clone download it again (Firebase console › Project settings › Your apps › Kursbul Android › google-services.json). The API sends with `FIREBASE_SERVICE_ACCOUNT_JSON` on Render (API repo `docs/setup/firebase.md`, doc 35).
-- **Google Play purchase checks** on the API (doc 27): uses the `kursbul-play` service account already on Render.
+- **Google Play purchase checks** on the API (doc 27): `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` on Render, the `kursbul-play` service account.
 
 ## 7. Apple sign-in on Android: only against production
 

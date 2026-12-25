@@ -2454,8 +2454,6 @@
     <string name="pmem_only_owner">Yalnızca yönetici</string>
     <string name="pmem_up_to" tools:ignore="PluralsCandidate">En çok %1$d</string>
     <string name="pmem_unlimited">Sınırsız</string>
-    <string name="pmem_buy_title">Üyelik nasıl alınır veya değiştirilir?</string>
-    <string name="pmem_buy_text">Üyeliği satın alma ve değiştirme yakında bu uygulamada, Google Play üzerinden olacak.</string>
     <string name="pmem_owner_note">Üyeliği yalnızca kurum yöneticileri satın alabilir.</string>
     <string name="pmem_f_managers">Ekip üyesi</string>
     <string name="pmem_f_courses">Yayındaki kurs</string>
@@ -2493,4 +2491,50 @@
     <string name="notif_mjoin_pending">Yeni katılım isteği</string>
     <string name="notif_mjoin_withdrawn">Bir katılım isteği geri çekildi</string>
     <string name="notif_mjoin_other">Bir katılım isteği değişti</string>
+    <!-- Üyelik: buying with Google Play -->
+    <string name="pbuy_title">Üyelik satın al</string>
+    <string name="pbuy_title_change">Üyeliği değiştir</string>
+    <string name="pbuy_unavailable">Üyelik şu anda Google Play’den alınamıyor. Daha sonra tekrar deneyin.</string>
+    <string name="pbuy_retry">Tekrar dene</string>
+    <string name="pbuy_terms">Ödeme Google Play hesabınızdan alınır. İptal etmezseniz üyelik her dönemin sonunda otomatik yenilenir. İstediğiniz zaman Google Play’den iptal edebilirsiniz.</string>
+    <string name="pbuy_per_month">%1$s / ay</string>
+    <string name="pbuy_per_year">%1$s / yıl</string>
+    <string name="pbuy_trial_month">İlk ay ücretsiz</string>
+    <string name="pbuy_after_trial">Sonra %1$s</string>
+    <string name="pbuy_start_free">Ücretsiz başla</string>
+    <string name="pbuy_buy">Satın al</string>
+    <string name="pbuy_to_pro">Profesyonel’e geç</string>
+    <string name="pbuy_to_starter">Başlangıç’a geç</string>
+    <string name="pbuy_downgrade_note">Bir sonraki yenilemede geçersiniz; o zamana kadar planınız aynı kalır.</string>
+    <string name="pbuy_manage">Google Play’de yönet</string>
+    <string name="pbuy_restore">Satın almayı geri yükle</string>
+    <string name="pbuy_done">Üyeliğiniz güncellendi.</string>
+    <string name="pbuy_pending">Ödemeniz bekleniyor. Google Play onaylayınca üyeliğiniz başlar.</string>
+    <string name="pbuy_failed">Satın alma tamamlanamadı. Tekrar deneyin.</string>
+    <string name="pbuy_already_owned">Bu Google hesabında bu plan zaten var. Kurumunuz için aldıysanız satın almayı geri yükleyin.</string>
+    <string name="pbuy_unreachable">Google Play’e ulaşılamadı. Tekrar deneyin.</string>
+    <string name="pbuy_nothing_to_restore">Bu Google hesabında bu kurum için bir satın alma yok.</string>
+    <string name="pbuy_err_other_active">Kurumunuzun başka yerden alınmış etkin bir üyeliği var. Bu ödeme onaylanmadı; Google Play ücreti iade eder.</string>
+    <string name="pbuy_err_used">Bu satın alma başka bir kuruma ya da hesaba ait.</string>
+    <string name="pbuy_err_not_active">Bu satın alma etkin değil.</string>
+    <string name="pbuy_err_not_confirmed">Ödemeniz henüz onaylanamadı. Bu sayfayı biraz sonra yeniden açın; onaylanmayan ödemeyi Google Play iade eder.</string>
+    <string name="pbuy_note_app_store">Üyeliğiniz App Store üzerinden yönetiliyor. Değiştirmek için iPhone uygulamasını kullanın.</string>
+    <string name="pbuy_note_other_payer">Üyeliği kurumunuzdaki başka bir yönetici satın aldı. Yalnızca o kişi değiştirebilir.</string>
+    <string name="pbuy_note_other_google">Üyelik başka bir Google hesabıyla satın alındı. Değiştirmek için Google Play’de o hesaba geçin.</string>
+    <plurals name="pbuy_per_days">
+        <item quantity="one">%1$s / %2$d gün</item>
+        <item quantity="other">%1$s / %2$d gün</item>
+    </plurals>
+    <plurals name="pbuy_per_months">
+        <item quantity="one">%1$s / %2$d ay</item>
+        <item quantity="other">%1$s / %2$d ay</item>
+    </plurals>
+    <plurals name="pbuy_trial_days">
+        <item quantity="one">İlk %1$d gün ücretsiz</item>
+        <item quantity="other">İlk %1$d gün ücretsiz</item>
+    </plurals>
+    <plurals name="pbuy_trial_months">
+        <item quantity="one">İlk %1$d ay ücretsiz</item>
+        <item quantity="other">İlk %1$d ay ücretsiz</item>
+    </plurals>
 </resources>

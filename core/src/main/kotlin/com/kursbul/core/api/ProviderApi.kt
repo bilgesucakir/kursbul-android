@@ -20,6 +20,9 @@ public interface Providers {
 
     public suspend fun membership(providerId: String): Membership
 
+    /** Hands in a Google Play purchase; the API checks it with Google and answers the new membership (owner only, API doc 27). */
+    public suspend fun attachGooglePurchase(providerId: String, purchaseToken: String): Membership
+
     public suspend fun locations(providerId: String): List<PanelLocation>
 
     /** Every status, archived too, newest first. */
@@ -64,6 +67,9 @@ public class ProviderApi(private val api: ApiClient) : Providers {
     override suspend fun forAccount(accountId: String): ProviderSummary = api.get(listOf("accounts", accountId, "provider"))
 
     override suspend fun membership(providerId: String): Membership = api.get(listOf("providers", providerId, "membership"))
+
+    override suspend fun attachGooglePurchase(providerId: String, purchaseToken: String): Membership =
+        api.post<GooglePurchaseRequest, Membership>(listOf("providers", providerId, "membership", "google"), GooglePurchaseRequest(purchaseToken))
 
     override suspend fun locations(providerId: String): List<PanelLocation> = api.get(listOf("providers", providerId, "locations"))
 
@@ -121,3 +127,6 @@ public class ProviderApi(private val api: ApiClient) : Providers {
     override suspend fun updateCourse(providerId: String, courseId: String, body: com.kursbul.core.panel.CourseRequest): ProviderCourse =
         api.put(coursePath(providerId, courseId), body)
 }
+
+@kotlinx.serialization.Serializable
+internal data class GooglePurchaseRequest(val purchaseToken: String)

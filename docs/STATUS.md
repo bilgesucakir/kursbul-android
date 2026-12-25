@@ -2,6 +2,27 @@
 
 Last updated: 2026-12-20.
 
+## 0. Still to do on Android (checked against the code 2026-12-25)
+
+Owner decision 2026-12-25: finish this list, then continue with iOS. Where the older notes below disagree, this list is right.
+
+**To build**
+1. **Create a kurum in the app:** a kurum account without a kurum only sees "kursbul.app adresinden oluşturun" (`PanelState.NoProvider`). Port the web `ProviderNewView`. Needed before launch.
+2. **Google sign-in in the Play build:** register the SHA-1 of the Play app signing key as an Android OAuth client ([setup.md](setup.md) section 2).
+3. Student page: the Yoklama, Aidat and Malzeme sections.
+4. Keeping the discounted price when enrolling a student.
+5. Suggested stops on Konumlar.
+6. Equipment history.
+7. Excel import and export.
+
+**To test on a real phone** (the owner will borrow one)
+- Test purchase, upgrade, downgrade, cancel, restore ([setup.md](setup.md) section 5, step 6); then `GOOGLE_PLAY_ALLOW_TEST_PURCHASES` back to `false`.
+- Push while signed in as a kurum: new application, withdrawn application, join request, message; a tap opens the right page.
+
+**To consider:** a missed Google renewal notification is not checked again by the API (only "restore" repairs it); no push for membership events such as a failed payment.
+
+**Before launch:** store listing, data safety form, content rating, closed test (12 testers, 14 days), `MEMBERSHIP_ENFORCE=true`. Every new upload needs a higher `versionCode` (1 is used).
+
 ## 1. Steps
 
 | Step | What | Needs | State |
@@ -9,10 +30,10 @@ Last updated: 2026-12-20.
 | Android 0 | Docs: architecture, platform notes, setup | — | ✅ Written 2026-12-12 |
 | Android 1 | Skeleton: Gradle project, `core` module (ApiClient, AuthSession, errors, auth and account models, validation), theme from tokens, both tab bars with empty screens | library approval | ✅ 2026-12-12 (see below) |
 | Android 2 | Sign-in: email + password, Google (Credential Manager), Apple (web sign-in + handoff), sign-up, verify email, forgot password, social sign-up, legal update screen, `KeystoreTokenStore`, session start, signed-out experience | Google: Android OAuth client (setup 2); Apple: API routes (built), web `assetlinks.json` + `/auth/apple/android` page, Apple Return URL (setup 2a) | ✅ 2026-12-12 (see below; Google and Apple not tried with real accounts) |
-| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | 🟡 Partly done: 3c (2026-12-20) maps (Ara Liste / Harita, course page place map + nearby stops, kurum locations map); 3a (2026-12-13) guest list and pages; 3b (2026-12-18) filters, course finder, save, Şikayet et, logos and photos, tab bars, Görünüm; Başvur built in Android 4; Mesaj gönder open |
-| Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Ayarlar), Bildirimler | | 🟡 Partly done: Başvurularım and Başvur built (see "Android 4: Başvur and Başvurularım"), Profil with Kaydettiklerim and Oturumlar; Mesajlar (user side), Mesaj gönder and Engellenen kurumlar built (see "Android 4: Mesajlar"); Profil settings built: Şifre ve e-posta, Bildirim ayarları, İlgi alanları, Verilerimi indir (see "Android 4: Profil settings"); Kurslarım, kurs alanı and Davet kodu ile katıl built (see "Android 4: Kurslarım"); Bildirimler built (see "Android 4: Bildirimler"). Kampanyalar dropped: the web has no user page for it (promotions are admin only) |
-| Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | 5a done 2026-12-23 (home, Bildirimler tab); 5b Kurslar + course form done 2026-12-23; İstatistikler done 2026-12-24 (ahead of 5d); next 5c Başvurular + Mesajlar, 5d Kurum pages | 🔨 In progress |
-| Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | Course tabs Üyeler, Yoklama, Aidat done 2026-12-24 (see "Kurslar" above) | 🟡 Partly done: the kurum-wide Öğrenciler, Aidat and Malzeme pages are open |
+| Android 3 | Ara: filters, list, map (MapLibre), course page, kurum page, save | | ✅ Built 2026-12-20: list, map, filters, course finder, course and kurum pages, save, Şikayet et, Mesaj gönder (details in the dated sections below) |
+| Android 4 | User tabs: Kurslarım, Başvurularım (apply flow), Mesajlar, Profil (Kaydettiklerim, Ayarlar), Bildirimler | | ✅ Built: all five tabs (details in the dated sections below). Kampanyalar dropped: the web has no user page for it |
+| Android 5 | Kurum paneli: Genel bakış, Kurum pages, Kurslar, Başvurular, Mesajlar, İstatistikler | | ✅ Built 2026-12-24. Open: creating a kurum (section 0) |
+| Android 6 | Club management: Öğrenciler, Aidat (with payment reminders), Yoklama, Malzeme | Course tabs Üyeler, Yoklama, Aidat done 2026-12-24 (see "Kurslar" above) | ✅ Built 2026-12-24: course tabs and the kurum-wide Öğrenciler, Aidat and Malzeme pages. Open: the small gaps in section 0 |
 | Android 7 | Üyelik with Play Billing | API Google Play checks (doc 27) | 🟡 Built 2026-12-25 (`platform/billing/PlayBilling`, `feature/panel/membership/Buy*`, `core/.../panel/BuyRules`): buy, upgrade at once, downgrade at the renewal, restore, unconfirmed purchases handed in again. **Not tried with a test purchase yet**: the internal test release and both subscriptions are ready in Play Console since 2026-12-25; license testing and the Pub/Sub topic are set; still needed: the API release, a test notification and a test purchase ([setup.md](setup.md) section 5, steps 3, 5 and 6) |
 | Android 8 | Play: internal testing, closed test (12 testers, 14 days), store listing, data safety form | upload key, payments profile | ⏳ Open |
 | 2026-12-23 | Push (FCM) | Firebase Installation IDs: the phone registers after sign-in (`POST /accounts/{id}/devices`), is removed at sign-out; 5 channels; tap opens the page; permission asked after the first application or message | ✅ Built (`push/`); end-to-end checked 2026-12-23 on the Pixel_9 emulator: the phone registered (FID) and a kurum action on the web arrived as a push |
@@ -242,7 +263,6 @@ Every list the web pages is paged on Android too, with the same control, and eve
 - **Kurum › Mesajlar** (`feature/panel/messages/`, the user-side chat screens with `kurumId`): the kurum threads (`ChatApi(root = "providers")`) with the account holder name, the course, the last line and unread count, the sort (En yeni / En eski / İsme göre), more pages and a 30 s refresh; the thread is the same screen as the user side, with the kurum step wording (web `step.provider`), "Siz:" for kurum lines, no kurum page to open, and the step lines opening the panel application. The kurum starts a thread only from an application. Checked on the emulator with live data (read only), as were Malzeme and Üyelik; Malzeme hides Sil while some are with students, and the course choice in Ver reads "Tüm kurs".
 - **Kurum push and Bildirimler** (`core/.../notifications/Inbox.kt` with `manager`, `KursbulAppShell.openKurumNotification`): the kurum side now has its own words (web `managerApp`, `managerJoin`: Yeni başvuru, Bir başvuran başvurusunu geri çekti, Yeni katılım isteği, …) and its rows and push taps open the panel page, as the web `notificationLink`: an application opens the panel application, a message the kurum thread (or Mesajlar), a join request the course on Üyeler (Bilgiler when the plan hides it); fee and space notices open nothing on this side. The notification permission is offered to a kurum manager once, when the panel opens. Checked on the emulator: the words, a row to an application and to a thread, and a kurum push tap (sent with adb) opening Mesajlar. Registration and delivery were already checked end to end on 2026-12-23. Also: the panel application page shows the course and status in a card (they ran into the header band).
 - **Üyelik look** (owner 2026-12-24): the plan column of Plan detayları is one unbroken strip (rows have no gaps and every cell is as tall as its row), its header solid blue; the plan card has a plan badge, and on Profesyonel the card is blue with a yellow badge with a sparkle; the line under the badge no longer repeats the plan name ("Ücretsiz ay" / the state). The Konumlar count chip has no dot, like Kurslar. Checked on the emulator with a Başlangıç account (also: Başlangıç hides Öğrenciler, Takvim, Malzeme, Ekip and the Üyeler, Yoklama, Aidat course tabs; Kurslar shows 2/10 kurs, Konumlar 2/2 konum with the limit message).
-- **Not yet:** Malzeme (6).
 - **Tests:** PanelLogicTest (plan limits, counts), TabsTest (Başlangıç course tabs), core CourseCalendarTest, JoinCodeRulesTest, AttendanceRulesTest, DuesRulesTest.
 - **Checked on the emulator** (kurum1, live data, nothing saved): Kurs alanı (the live announcement and event), Takvim (December 2026 with lessons, the 18 Dec announcement and the 25 Dec event), Üyeler, Yoklama (list and the form with the roster call), Aidat (December 2026, the reminder). Saving, accepting, recording and cancelling were not pressed on the live account.
 

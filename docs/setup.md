@@ -13,8 +13,16 @@ What the owner sets up once, outside the code. **No secret, key file or password
 Credential Manager asks for an ID token for the **web** client (its id is `BuildConfig.GOOGLE_WEB_CLIENT_ID`, public; override with the Gradle property or `local.properties` key `kursbul.googleWebClientId`), but Google checks that an **Android** client exists for the app's package and signing key.
 
 1. console.cloud.google.com → project **Kursbul** → APIs & Services → Credentials → **Create credentials → OAuth client ID**.
-2. Application type **Android**, name `Kursbul Android`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
-3. Later, add one Android client per other signing key: the **upload key** (step 4) and the **Play app signing key** (Play Console → Test and release → App integrity, after the first upload).
+2. ✅ Application type **Android**, name `Kursbul Android`, package name `com.kursbul.app`, SHA-1 of the debug key (see the values file kept outside the repo, or run the command below).
+3. ✅ 2026-12-26: one Android client per **Play app signing key**. Google signs a new app with **three** keys, and each needs its own client. They are public values, on Play Console › Google Play ile korunanlar › Google Play Store koruması › Google Play Uygulama İmzalama'yı yönet:
+
+   | Client | Used on | SHA-1 | SHA-256 |
+   |---|---|---|---|
+   | `Kursbul Android Play 3` | Android 16 and older (the first key, 2026-12-09) | `FE:FF:79:DF:F6:0A:59:89:8C:C4:E8:BE:27:F2:23:75:E9:8E:02:65` | `F5:98:5C:BA:DE:C0:BD:F6:0A:C7:A6:47:A5:51:5E:AC:B5:F5:D4:02:BE:94:42:1B:73:A1:99:96:2B:37:B3:BA` |
+   | `Kursbul Android Play 1` | Android 17 and newer, classic | `C3:63:BF:D0:D8:31:51:39:C3:2E:2B:BD:B7:D2:40:78:A3:7B:8C:E6` | `30:01:E0:CA:70:CB:21:B9:56:16:32:2D:30:4C:8E:E3:9F:C9:17:22:42:C3:BE:62:A2:95:41:9A:B8:AD:BC:E8` |
+   | `Kursbul Android Play 2` | Android 17 and newer, post-quantum | `2E:40:B7:E5:23:B8:04:65:8B:A6:09:94:B6:20:A0:D5:FE:24:92:A9` | `95:9B:4A:45:18:E2:2E:F4:35:7A:67:00:73:39:AD:7C:EE:85:DD:34:1D:71:D6:25:50:6A:96:91:7D:6D:45:CF` |
+
+   The **upload key** has no client: phones never get an app signed with it. A new client can take a few hours to work. The JSON files Google offers are not needed. Do not press "Anahtarı yükleyin" (upgrade key) there: a new key would have to be added here and in `assetlinks.json`.
 4. Nothing changes on Render: the ID token's audience is the web client ID, already in `GOOGLE_CLIENT_IDS`.
 
 Print a key's SHA-1 (debug key passwords are the public default `android`):
@@ -27,7 +35,7 @@ keytool -list -v -keystore %USERPROFILE%\.android\debug.keystore -alias androidd
 
 developer.apple.com → Certificates, Identifiers & Profiles → Identifiers → the Services ID `com.kursbul.web` → Sign in with Apple → **Configure**: add the domain `api.kursbul.app` and the Return URL `https://api.kursbul.app/api/v1/auth/apple/android-callback` next to the existing website ones. Save. Do this when the API route is built (step Android 2).
 
-The App Link file (`https://kursbul.app/.well-known/assetlinks.json`) needs the **SHA-256** of each signing key: debug (this PC), upload, and Play app signing.
+The App Link file (`https://kursbul.app/.well-known/assetlinks.json`) needs the **SHA-256** of each signing key: debug (this PC) and the three Play keys of section 2. ✅ 2026-12-26, live (kursbul-vue-ui `public/.well-known/assetlinks.json`); Google's checker confirms all three. Apple accepts the Return URL above (checked 2026-12-26).
 
 ## 3. Running the app
 
@@ -90,6 +98,17 @@ then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows 
 4. ✅ 2026-12-25: **License testing** (Play Console home › Hesabı yönetme › Google Play uygulama ayarları › Lisans testi) uses the `TestUsers` email list, response `RESPOND_NORMALLY`. They get Google's test cards; no money moves and test subscriptions renew every few minutes.
 5. Render: `GOOGLE_PLAY_ALLOW_TEST_PURCHASES=true` while testing, then back to `false`.
 6. Install the app from the internal testing link on a phone (or an emulator image with the Play Store) signed in with a tester account, and buy with a **test kurum**, not a live one.
+
+## 5a. The phone test (planned for 2026-12-27)
+
+The owner's order: test on the phone first, upload to Play after. The phone's Google account is on the `TestUsers` list.
+
+1. **Play version** (version 1, internal test link: Test etme ve yayınlama › Test › Dahili test): only Google and Apple sign-in, because only this version is signed by Google.
+2. **Latest version** as a debug APK: uninstall the Play version first (different signatures cannot replace each other), then install it. Test:
+   - pushes while signed in as a kurum: new application, withdrawn application, join request, message; a tap opens the right page
+   - creating a kurum, saving suggested stops, importing Malzeme from Excel (not tried against the live API yet)
+   - the membership with a **test kurum**: buy, upgrade, downgrade, cancel, restore. If Google refuses the purchase in a debug APK, test it after the upload.
+3. When all is fine: `versionCode` 2, a signed bundle, upload to internal testing; then `GOOGLE_PLAY_ALLOW_TEST_PURCHASES` back to `false` on Render.
 
 ## 6. Later
 

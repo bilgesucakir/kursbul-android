@@ -155,12 +155,12 @@ fun ProviderSettingsScreen(providerId: String, providerName: String, owner: Bool
         LaunchedEffect(state.deleted) { if (state.deleted) onDeleted() }
         state.error?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
         state.info?.let { if (!state.dialogOpen) MessageBox(kind = MessageKind.INFO, text = stringResource(it)) }
-        PanelGroupCard(title = stringResource(R.string.pset_title), tone = PanelTone.SPORTS) {
+        PanelGroupCard(title = stringResource(R.string.pset_title), tone = PanelTone.ART) {
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
                 Text(stringResource(R.string.pset_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
                 Text(stringResource(R.string.pset_goes), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
                 for (g in goes(state)) Text("– $g", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                DangerButton(text = stringResource(R.string.pset_open), onClick = vm::open, enabled = !state.busy, icon = R.drawable.ic_x_circle)
+                DangerButton(text = stringResource(R.string.pset_open), onClick = vm::open, enabled = !state.busy, icon = R.drawable.ic_x_circle, soft = true)
             }
         }
         if (state.dialogOpen) ConfirmDialog(vm, state, providerName)
@@ -184,10 +184,12 @@ private fun ConfirmDialog(vm: ProviderSettingsViewModel, state: SettingsState, n
     val password = vm.hasPassword
     AlertDialog(
         onDismissRequest = vm::dismiss,
-        containerColor = colors.surface,
+        containerColor = colors.raised,
         title = { Text(stringResource(R.string.pset_dialog_title, name), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                // What goes with the kurum is said once more, right before it goes (web `dialogText`)
+                Text(stringResource(R.string.pset_goes) + " " + goes(state).joinToString("; ") + ".", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 Text(
                     stringResource(if (password) R.string.pset_dialog_password else R.string.pset_dialog_code),
                     style = MaterialTheme.typography.bodyLarge,
@@ -213,7 +215,7 @@ private fun ConfirmDialog(vm: ProviderSettingsViewModel, state: SettingsState, n
         },
         confirmButton = {
             DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = vm::dismiss, cancelEnabled = !state.busy) { m ->
-                DangerButton(text = stringResource(R.string.pset_confirm), onClick = { vm.confirm(proof) }, modifier = m, enabled = !state.busy && proof.isNotBlank())
+                DangerButton(text = stringResource(R.string.pset_confirm), onClick = { vm.confirm(proof) }, modifier = m, enabled = !state.busy && proof.isNotBlank(), icon = R.drawable.ic_x_circle)
             }
         },
     )

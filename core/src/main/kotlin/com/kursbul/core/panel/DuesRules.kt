@@ -12,8 +12,10 @@ import java.time.ZoneId
 public object DuesRules {
     public const val NOTE_MAX: Int = 500
     public const val REASON_MAX: Int = 500
+    public const val LABEL_MAX: Int = 60
+    public const val MAX_PERIODS: Int = 36
     private const val MONTHS_AHEAD = 24L
-    private val EARLIEST: LocalDate = LocalDate.of(2000, 1, 1)
+    public val EARLIEST: LocalDate = LocalDate.of(2000, 1, 1)
     private val MAX_AMOUNT = BigDecimal(1_000_000)
 
     public enum class Picker { MONTH, YEAR, DATE, NONE }
@@ -52,6 +54,31 @@ public object DuesRules {
         val d = runCatching { LocalDate.parse(period) }.getOrNull() ?: return b == BillingPeriod.ONE_TIME
         val key = LocalDate.parse(normalize(b, d) ?: return b == BillingPeriod.ONE_TIME)
         return key >= EARLIEST && key <= today.plusMonths(MONTHS_AHEAD)
+    }
+
+    public fun latest(today: LocalDate): LocalDate = today.plusMonths(MONTHS_AHEAD)
+
+    /** The start a record is saved with: the student's own period (a yearly course differs per student), else the one on screen. */
+    public fun periodFor(b: BillingPeriod?, own: String?, shown: String?): String? = if (b == BillingPeriod.ONE_TIME) null else own ?: shown
+
+    /** Periods one after the other from [first]: months or years; a term or a lesson has no "next one". At most [MAX_PERIODS]. */
+    public fun run(b: BillingPeriod?, first: String, count: Int): List<String> {
+        val start = runCatching { LocalDate.parse(first) }.getOrNull()?.let { normalize(b, it) } ?: return emptyList()
+        val n = count.coerceIn(0, MAX_PERIODS)
+        if (n == 0) return emptyList()
+        if (!canStep(b)) return listOf(start)
+        return generateSequence(start) { step(b, it, 1) }.take(n).toList()
+    }
+
+    /** Adds periods without repeats, oldest first; what does not fit in [MAX_PERIODS] is left out and the second value says so. */
+    public fun merge(list: List<String>, more: List<String>): Pair<List<String>, Boolean> {
+        var cur = list
+        var full = false
+        for (p in more) {
+            val next = (cur + p).distinct().sorted()
+            if (next.size > MAX_PERIODS) full = true else cur = next
+        }
+        return cur to full
     }
 
     /**

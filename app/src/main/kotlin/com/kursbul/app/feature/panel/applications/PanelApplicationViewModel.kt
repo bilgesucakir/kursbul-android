@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.ProviderApplications
 import com.kursbul.core.api.Providers
@@ -37,12 +39,14 @@ data class AppForms(
     val confirmRemove: Boolean = false,
 )
 
-data class AppNotice(val success: Boolean, @StringRes val text: Int)
+data class AppNotice(val success: Boolean, val text: ErrorText) {
+    constructor(success: Boolean, @StringRes res: Int) : this(success, ErrorText.Plain(res))
+}
 
 sealed interface AppLoad {
     data object Loading : AppLoad
     data object NotFound : AppLoad
-    data object Failed : AppLoad
+    data class Failed(val error: ErrorText) : AppLoad
     data class Ready(val app: ApplicationDetail, val tryoutRequired: Boolean) : AppLoad
 }
 
@@ -93,13 +97,18 @@ class PanelApplicationViewModel(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (e: ApiError) {
-                    it.copy(load = if (e.status == 404) AppLoad.NotFound else AppLoad.Failed, refreshing = false)
-                } catch (_: Exception) {
-                    it.copy(load = AppLoad.Failed, refreshing = false)
+                    it.copy(load = if (e.status == 404) AppLoad.NotFound else AppLoad.Failed(e.toPanelErrorText()), refreshing = false)
+                } catch (e: Exception) {
+                    it.copy(load = AppLoad.Failed(e.toPanelErrorText()), refreshing = false)
                 }
             }
         }
     }
+
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    /** "Mesaj gönder" opened a conversation: the button now opens it. */
+    fun messaged(conversationId: String) = _state.update { s -> s.copy(load = s.ready?.let { it.copy(app = it.app.copy(conversationId = conversationId)) } ?: s.load) }
 
     fun toggle(form: AppForm) = _state.update { it.copy(forms = if (it.forms.open == form) AppForms() else AppForms(open = form), notice = null) }
 
@@ -155,8 +164,8 @@ class PanelApplicationViewModel(
                 throw e
             } catch (e: ApiError) {
                 failed(e, ready)
-            } catch (_: Exception) {
-                _state.update { it.copy(busy = false, notice = AppNotice(false, R.string.pap_action_failed)) }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = false, notice = AppNotice(false, e.toPanelErrorText())) }
             }
         }
     }
@@ -178,7 +187,7 @@ class PanelApplicationViewModel(
             "TRYOUT_DATE_IN_PAST" -> _state.update {
                 it.copy(forms = it.forms.copy(problems = setOf(TryoutProblem.PAST)), busy = false, notice = AppNotice(false, R.string.pap_fix_fields))
             }
-            else -> _state.update { it.copy(busy = false, notice = AppNotice(false, R.string.pap_action_failed)) }
+            else -> _state.update { it.copy(busy = false, notice = AppNotice(false, e.toPanelErrorText())) }
         }
     }
 }

@@ -14,7 +14,7 @@ Status words: **done** = changed in code, **to do** = decided, not changed yet, 
 |---|---|---|---|---|
 | L1 | Bildirimler, unread row | A grey row, easy to see | The "raised" colour, which is **white on white in light mode**: unread and read rows looked the same | done |
 | L2 | Dialogs: Engeli kaldır, Kurumu engelle, Başvuruyu geri çek | The raised colour | The card colour, so in dark mode they did not stand out | done |
-| L3 | Focus ring in dark mode | Light blue #5AA6FF | Dark action blue, hard to see | done |
+| L3 | Focus ring in dark mode | Light blue #5AA6FF | Dark action blue, hard to see | done; the ring around text fields came with KL3 in [comparison-investigation-kurum.md](comparison-investigation-kurum.md) |
 | L4 | Day label in a conversation | Soft blue | Yellow tint | done |
 
 The base palette (page, card, field, text, band and the five type colours) is the same in both apps, light and dark.

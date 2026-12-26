@@ -55,7 +55,7 @@ private fun CreateFields(state: CreateProviderState, vm: CreateProviderViewModel
     KursbulTextField(
         label = stringResource(R.string.pinfo_name),
         value = f.name,
-        onValueChange = { v -> vm.edit { it.copy(name = v) } },
+        onValueChange = { v -> vm.edit { it.copy(name = v.take(ProviderForms.Limits.NAME)) } },
         error = state.errors["name"]?.text(),
         enabled = !state.busy,
     )
@@ -63,7 +63,7 @@ private fun CreateFields(state: CreateProviderState, vm: CreateProviderViewModel
     KursbulTextField(
         label = stringResource(R.string.pinfo_phone),
         value = f.phone,
-        onValueChange = { v -> vm.edit { it.copy(phone = v) } },
+        onValueChange = { v -> vm.edit { it.copy(phone = v.take(ProviderForms.Limits.PHONE)) } },
         error = state.errors["phone"]?.text() ?: state.phoneError?.let { stringResource(it) },
         keyboardType = KeyboardType.Phone,
         enabled = !state.busy,
@@ -71,14 +71,14 @@ private fun CreateFields(state: CreateProviderState, vm: CreateProviderViewModel
     KursbulTextField(
         label = stringResource(R.string.pinfo_email),
         value = f.email,
-        onValueChange = { v -> vm.edit { it.copy(email = v) } },
+        onValueChange = { v -> vm.edit { it.copy(email = v.take(ProviderForms.Limits.EMAIL)) } },
         error = state.errors["email"]?.text(),
         keyboardType = KeyboardType.Email,
         imeAction = ImeAction.Done,
         enabled = !state.busy,
     )
     state.error?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
-    PrimaryButton(text = stringResource(R.string.pnew_submit), onClick = vm::create, busy = state.busy)
+    PrimaryButton(text = stringResource(R.string.pnew_submit), onClick = vm::create, busy = state.busy, icon = R.drawable.ic_check)
     QuietButton(text = stringResource(R.string.pnew_have_code), onClick = { vm.switchTo(true) }, enabled = !state.busy)
 }
 
@@ -94,6 +94,6 @@ private fun JoinFields(state: CreateProviderState, vm: CreateProviderViewModel) 
         imeAction = ImeAction.Done,
         enabled = !state.busy,
     )
-    PrimaryButton(text = stringResource(R.string.pnew_code_submit), onClick = vm::join, busy = state.busy)
+    PrimaryButton(text = stringResource(R.string.pnew_code_submit), onClick = vm::join, busy = state.busy, icon = R.drawable.ic_check)
     QuietButton(text = stringResource(R.string.pnew_back), onClick = { vm.switchTo(false) }, enabled = !state.busy)
 }

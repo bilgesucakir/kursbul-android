@@ -28,6 +28,7 @@ import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.ExcelFiles
 import com.kursbul.core.panel.DuesRules
 import com.kursbul.core.panel.ExcelRules
+import java.time.LocalDate
 
 /**
  * "Excel'e aktar" and its form (web ExportForm). [key] is one per page; [name] is the start of the file's name, [courseName] goes into it
@@ -68,7 +69,7 @@ fun ExportSection(
             Text(stringResource(R.string.pxl_export), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.ink)
             if (dated) {
                 DateField(label = stringResource(R.string.phis_from), value = state.choice.from, onChange = { v -> vm.choose { it.copy(from = v) } }, invalid = state.rangeError != null)
-                DateField(label = stringResource(R.string.phis_to), value = state.choice.to, onChange = { v -> vm.choose { it.copy(to = v) } }, invalid = state.rangeError != null)
+                DateField(label = stringResource(R.string.phis_to), value = state.choice.to, onChange = { v -> vm.choose { it.copy(to = v) } }, invalid = state.rangeError != null, min = runCatching { LocalDate.parse(state.choice.from) }.getOrNull())
                 state.rangeError?.let { Problem(it) }
             }
             if (courses.isNotEmpty()) {

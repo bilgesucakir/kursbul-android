@@ -2,6 +2,8 @@ package com.kursbul.app.feature.panel.courses
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.CourseCounts
 import com.kursbul.core.model.CourseSort
@@ -26,6 +28,7 @@ data class CoursesState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
 )
 
 /** The kurum's courses, newest first by default. Phone pages are 10 rows, as on the web (LIST_SIZE_PHONE). */
@@ -75,8 +78,8 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
                 }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, refreshing = false, failed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, refreshing = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }

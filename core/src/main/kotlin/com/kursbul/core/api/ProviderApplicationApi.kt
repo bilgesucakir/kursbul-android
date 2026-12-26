@@ -2,6 +2,7 @@ package com.kursbul.core.api
 
 import com.kursbul.core.model.ApplicationDetail
 import com.kursbul.core.model.ApplicationStatus
+import com.kursbul.core.model.Conversation
 import com.kursbul.core.model.Page
 import com.kursbul.core.panel.ApplicationSort
 import com.kursbul.core.panel.ProviderApplicationRow
@@ -9,6 +10,7 @@ import com.kursbul.core.panel.RejectRequest
 import com.kursbul.core.panel.RemoveRequest
 import com.kursbul.core.panel.TryoutInvitationRequest
 import com.kursbul.core.panel.VersionRequest
+import kotlinx.serialization.Serializable
 
 /** What a kurum's list asks for (doc 19): [courseId] only on the all-courses list; [unseen] true = only the new ones. */
 public data class ProviderApplicationQuery(
@@ -32,9 +34,18 @@ public interface ProviderApplications {
     public suspend fun accept(providerId: String, applicationId: String, version: Int): ApplicationDetail
     public suspend fun reject(providerId: String, applicationId: String, body: RejectRequest): ApplicationDetail
     public suspend fun remove(providerId: String, applicationId: String, body: RemoveRequest): ApplicationDetail
+
+    /** "Mesaj gönder" (doc 21): opens the conversation with the account that applied, or goes on with the one there is. */
+    public suspend fun message(providerId: String, applicationId: String, body: String): Conversation
 }
 
+@Serializable
+internal data class ApplicationMessageRequest(val body: String)
+
 public class ProviderApplicationApi(private val api: ApiClient) : ProviderApplications {
+    override suspend fun message(providerId: String, applicationId: String, body: String): Conversation =
+        api.post(listOf("providers", providerId, "applications", applicationId, "conversation"), ApplicationMessageRequest(body))
+
     private fun one(providerId: String, applicationId: String, vararg more: String): List<String> =
         listOf("providers", providerId, "applications", applicationId) + more
 

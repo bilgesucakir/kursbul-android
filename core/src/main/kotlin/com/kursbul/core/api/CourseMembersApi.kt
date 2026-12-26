@@ -52,7 +52,9 @@ public data class JoinSuggestedMatch(
     val linkedToAccount: Boolean = false,
     /** False for a student linked to another account or a PASSIVE one. */
     val matchable: Boolean = false,
-)
+) {
+    val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
+}
 
 /** A join request (`ProviderCourseJoinResponse`); [requesterName] is the profile name, never an email. */
 @Serializable
@@ -76,9 +78,9 @@ public data class CourseJoin(
     val studentName: String get() = listOf(studentFirstName, studentLastName).filter { it.isNotBlank() }.joinToString(" ")
 }
 
-/** Without [studentId] a new student is made (or the account's own is reused). */
+/** Without [studentId] a new student is made (or the account's own is reused). [keepDiscountedPrice] only while the course has an active İndirim. */
 @Serializable
-public data class AcceptJoinRequest(val studentId: String? = null)
+public data class AcceptJoinRequest(val studentId: String? = null, val keepDiscountedPrice: Boolean? = null)
 
 @Serializable
 public data class RejectJoinRequest(val reason: String? = null)

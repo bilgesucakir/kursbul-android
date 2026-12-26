@@ -7,23 +7,28 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -46,11 +51,13 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.panel.ApplicationSort
+import com.kursbul.core.panel.PanelApplicationRules
 import com.kursbul.core.panel.ProviderApplicationRow
 import com.kursbul.core.panel.StatusFilter
 import com.kursbul.app.feature.panel.excel.ExportSection
@@ -59,8 +66,9 @@ import java.time.format.DateTimeFormatter
 
 /** Kurum paneli › Başvurular (web ApplicationsView): every course's applications. */
 @Composable
-fun PanelApplicationsScreen(providerId: String, onBack: () -> Unit, onOpen: (String) -> Unit) {
-    val vm = appViewModel(key = "panel-apps-$providerId") { c, _ -> PanelApplicationsViewModel(providerId, null, c.providerApplications, c.providers) }
+fun PanelApplicationsScreen(providerId: String, onBack: () -> Unit, onOpen: (String) -> Unit, onOpenConversation: (String) -> Unit, startStatus: String? = null) {
+    val start = StatusFilter.OPTIONS.firstOrNull { it.key == startStatus } ?: PanelApplicationRules.DEFAULT_STATUS
+    val vm = appViewModel(key = "panel-apps-$providerId-${start.key}") { c, _ -> PanelApplicationsViewModel(providerId, null, c.providerApplications, c.providers, start) }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     PageFrame(
@@ -80,13 +88,13 @@ fun PanelApplicationsScreen(providerId: String, onBack: () -> Unit, onOpen: (Str
                 kvkk = R.string.pxl_kvkk_applicants,
             ) { c -> applicants(providerId, checkNotNull(c.courseId)) }
         }
-        ApplicationsList(state, vm, oneCourse = false, onOpen = onOpen)
+        ApplicationsList(providerId, state, vm, oneCourse = false, onOpen = onOpen, onOpenConversation = onOpenConversation)
     }
 }
 
 /** The course's Başvurular tab: the same list for that course only (web CourseApplicationsTab). Call inside the course page's column. */
 @Composable
-fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, courseName: String, onOpen: (String) -> Unit) {
+fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, courseName: String, onOpen: (String) -> Unit, onOpenConversation: (String) -> Unit) {
     val vm = appViewModel(key = "course-apps-$courseId") { c, _ -> PanelApplicationsViewModel(providerId, courseId, c.providerApplications, c.providers) }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
@@ -97,20 +105,34 @@ fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, cour
         dated = false,
         kvkk = R.string.pxl_kvkk_applicants,
     ) { applicants(providerId, courseId) }
-    ApplicationsList(state, vm, oneCourse = true, onOpen = onOpen)
+    ApplicationsList(providerId, state, vm, oneCourse = true, onOpen = onOpen, onOpenConversation = onOpenConversation)
 }
 
 @Composable
-private fun ColumnScope.ApplicationsList(state: ApplicationsListState, vm: PanelApplicationsViewModel, oneCourse: Boolean, onOpen: (String) -> Unit) {
+private fun ColumnScope.ApplicationsList(
+    providerId: String,
+    state: ApplicationsListState,
+    vm: PanelApplicationsViewModel,
+    oneCourse: Boolean,
+    onOpen: (String) -> Unit,
+    onOpenConversation: (String) -> Unit,
+) {
+    var messaging by rememberSaveable { mutableStateOf<String?>(null) }
+    messaging?.let { id ->
+        MessageApplicantDialog(providerId, id, onClose = { messaging = null }) { conversation ->
+            messaging = null
+            onOpenConversation(conversation)
+        }
+    }
     Filters(state, oneCourse, vm)
     when {
         state.loading -> LoadingBlock()
-        state.failed -> ErrorState(title = stringResource(R.string.pap_load_error), detail = "", onRetry = vm::retry)
+        state.failed -> ErrorState(title = stringResource(R.string.pap_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
         state.items.isEmpty() && state.narrowed -> EmptyState(title = stringResource(R.string.pap_empty_filter), text = null)
         state.items.isEmpty() -> EmptyState(title = stringResource(R.string.pap_empty_title), text = stringResource(R.string.pap_empty_text))
         else -> {
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
-                state.items.forEach { ApplicationRow(it, oneCourse, onOpen = { onOpen(it.id) }) }
+                state.items.forEach { ApplicationRow(it, oneCourse, onOpen = { onOpen(it.id) }, onMessage = { messaging = it.id }) }
             }
             if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
         }
@@ -164,8 +186,16 @@ fun <T> PillDropdown(options: List<Pair<T, String>>, selected: T, onSelect: (T) 
                 .clickable(role = Role.DropdownList, onClick = { open = true })
                 .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            options.forEach { (value, label) -> DropdownMenuItem(text = { Text(label) }, onClick = { open = false; onSelect(value) }) }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.raised) {
+            options.forEach { (value, label) ->
+                val on = value == selected
+                DropdownMenuItem(
+                    // The chosen row is soft blue, as in the web's lists
+                    modifier = if (on) Modifier.background(colors.primarySoft) else Modifier,
+                    text = { Text(label, color = if (on) colors.primaryText else colors.ink) },
+                    onClick = { open = false; onSelect(value) },
+                )
+            }
         }
     }
 }
@@ -174,7 +204,7 @@ private val PILL_MAX = 240.dp
 
 /** Name and date, then age and course, then the status. A row nobody has opened yet is tinted, with no dot (owner 2026-12-24). */
 @Composable
-private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen: () -> Unit) {
+private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen: () -> Unit, onMessage: () -> Unit) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     val resources = LocalResources.current
@@ -210,6 +240,14 @@ private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        QuietPill(text = stringResource(a.status.textRes()), kind = a.status.pillKind())
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            QuietPill(text = stringResource(a.status.textRes()), kind = a.status.pillKind())
+            if (a.status in PanelApplicationRules.MESSAGE_STATUSES) {
+                Spacer(Modifier.weight(1f))
+                IconButton(onClick = onMessage) {
+                    Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.pmsg_to, name), tint = colors.primaryText)
+                }
+            }
+        }
     }
 }

@@ -119,7 +119,7 @@ fun ContactButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifi
     Button(
         onClick = onClick,
         modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        shape = controlShape(),
         // Tighter sides than Material's 24dp so "Mesaj gönder" and its icon stay on one line beside Başvur (owner 2026-12-20)
         contentPadding = PaddingValues(horizontal = KursbulSpacing.s3),
         colors = ButtonDefaults.buttonColors(

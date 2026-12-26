@@ -97,7 +97,7 @@ enum class PanelPage(
  * without the Pro pages (web PanelLayout menu and planAccess). Quiet Design 3.0, as the web panel.
  */
 @Composable
-fun PanelScreen(onOpen: (PanelPage) -> Unit) {
+fun PanelScreen(onOpen: (PanelPage) -> Unit, onOpenCourse: (String) -> Unit, onOpenTryouts: () -> Unit) {
     val panel = LocalAppContainer.current.panel
     val state by panel.state.collectAsStateWithLifecycle()
     LaunchedEffect(state is PanelState.Ready) {
@@ -117,12 +117,19 @@ fun PanelScreen(onOpen: (PanelPage) -> Unit) {
                 )
             }
         }
-        is PanelState.Ready -> PanelHome(s.provider, s.membership, onOpen, onReload = panel::reload)
+        is PanelState.Ready -> PanelHome(s.provider, s.membership, onOpen, onLine = { line ->
+            when (line) {
+                is OverviewLine.DraftOne -> onOpenCourse(line.courseId)
+                is OverviewLine.NotAcceptingOne -> onOpenCourse(line.courseId)
+                is OverviewLine.Tryouts -> onOpenTryouts()
+                else -> onOpen(line.target.page)
+            }
+        }, onReload = panel::reload)
     }
 }
 
 @Composable
-private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen: (PanelPage) -> Unit, onReload: () -> Unit) {
+private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen: (PanelPage) -> Unit, onLine: (OverviewLine) -> Unit, onReload: () -> Unit) {
     val vm = appViewModel(key = "panel-home-${provider.id}") { c, _ -> PanelHomeViewModel(provider.id, c.providers) }
     val sources by vm.state.collectAsStateWithLifecycle()
     val refreshing by vm.refreshing.collectAsStateWithLifecycle()
@@ -137,10 +144,11 @@ private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen
     ) {
         val canSeeMembership = PanelPage.MEMBERSHIP.shownFor(membership, provider.myRole)
         ProviderCard(provider, membership, onMembership = if (canSeeMembership) ({ onOpen(PanelPage.MEMBERSHIP) }) else null)
-        Overview(sources, onOpen)
+        Overview(sources, onLine)
+        val fresh = sources.flatMap { it.lines.orEmpty() }.filterIsInstance<OverviewLine.NewApplications>().firstOrNull()?.count
         PanelGroupCard(title = stringResource(R.string.panel_pages), tone = PanelTone.EDUCATION) {
             PanelPage.MAIN.filter { it.shownFor(membership, provider.myRole) }.forEach { page ->
-                PanelMenuRow(stringResource(page.label), stringResource(page.text), page.icon, page.tone, onClick = { onOpen(page) })
+                PanelMenuRow(stringResource(page.label), stringResource(page.text), page.icon, page.tone, count = fresh?.takeIf { page == PanelPage.APPLICATIONS }?.toString(), onClick = { onOpen(page) })
             }
         }
         // web: the Kurum section has the flag icon in the crafts tone, its pages no icon of their own
@@ -202,7 +210,7 @@ private fun PlanBadge(text: String, pro: Boolean, onClick: (() -> Unit)?) {
 
 /** Genel bakış: a card per group that has a line (web OverviewView); "Bekleyen bir şey yok." when nothing is waiting. */
 @Composable
-private fun Overview(sources: List<OverviewSource>, onOpen: (PanelPage) -> Unit) {
+private fun Overview(sources: List<OverviewSource>, onLine: (OverviewLine) -> Unit) {
     val loading = sources.isEmpty() || sources.any { it.lines == null }
     val shown = OverviewGroup.entries.mapNotNull { group ->
         val mine = sources.filter { it.group == group }
@@ -223,7 +231,7 @@ private fun Overview(sources: List<OverviewSource>, onOpen: (PanelPage) -> Unit)
     }
     for ((group, lines, failed) in shown) {
         PanelGroupCard(title = stringResource(group.title), tone = group.tone, count = lines.size) {
-            lines.forEach { line -> OverviewRow(line, onOpen) }
+            lines.forEach { line -> OverviewRow(line, onLine) }
             if (failed) Text(text = stringResource(R.string.panel_home_failed), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
         }
     }
@@ -245,16 +253,16 @@ private val OverviewGroup.title: Int
     }
 
 @Composable
-private fun OverviewRow(line: OverviewLine, onOpen: (PanelPage) -> Unit) {
+private fun OverviewRow(line: OverviewLine, onLine: (OverviewLine) -> Unit) {
     val (text, action) = overviewTexts(line)
     // web: the text at the left, the soft button at the right of the same row; a long text wraps, the button stays
     Row(modifier = Modifier.fillMaxWidth().padding(vertical = KursbulSpacing.s1), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
         Text(text = text, style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.ink, modifier = Modifier.weight(1f))
-        SecondaryButton(text = action, onClick = { onOpen(line.target.page) }, fill = false)
+        SecondaryButton(text = action, onClick = { onLine(line) }, fill = false)
     }
 }
 
-/** Where a line's button goes; Seçme and a single course open their list for now (the filtered list and course pages come in 5b / 5c). */
+/** The page of a line's button; a single course and the seçme line go further (see [PanelScreen]). */
 private val OverviewTarget.page: PanelPage
     get() = when (this) {
         OverviewTarget.APPLICATIONS, OverviewTarget.TRYOUTS -> PanelPage.APPLICATIONS

@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.TeamAdmin
 import com.kursbul.core.api.TeamInvitation
@@ -11,6 +13,7 @@ import com.kursbul.core.api.TeamMember
 import com.kursbul.core.model.Membership
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,6 +28,7 @@ data class RoleChange(val member: TeamMember, val role: String)
 data class TeamState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val members: List<TeamMember> = emptyList(),
     val invitations: List<TeamInvitation> = emptyList(),
     val notice: TeamNotice? = null,
@@ -67,18 +71,22 @@ class TeamViewModel(
     init { if (owner) load() }
 
     fun retry() = load()
+    fun clearNotice() = _state.update { it.copy(notice = null) }
 
     private fun load() {
         _state.update { it.copy(loading = it.members.isEmpty(), failed = false) }
         viewModelScope.launch {
             try {
-                val m = async { api.members(providerId) }
-                val i = async { api.invitations(providerId) }
-                _state.update { it.copy(loading = false, members = m.await(), invitations = i.await()) }
+                // a scope of its own: a failed part lands in the catch below instead of ending the app
+                coroutineScope {
+                    val m = async { api.members(providerId) }
+                    val i = async { api.invitations(providerId) }
+                    _state.update { it.copy(loading = false, members = m.await(), invitations = i.await()) }
+                }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = it.members.isEmpty()) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = it.members.isEmpty(), loadError = e.toPanelErrorText()) }
             }
         }
     }

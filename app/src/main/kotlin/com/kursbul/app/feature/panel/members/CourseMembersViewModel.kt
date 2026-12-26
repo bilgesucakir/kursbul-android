@@ -2,6 +2,8 @@ package com.kursbul.app.feature.panel.members
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.AcceptJoinRequest
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.CourseJoin
@@ -13,16 +15,17 @@ import com.kursbul.core.api.StudentSummary
 import com.kursbul.core.panel.JoinCodeRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class MembersNotice { CREATED, SAVED, TURNED_ON, TURNED_OFF, RENEWED, ACCEPTED, REJECTED, FAILED }
+enum class MembersNotice { CREATED, SAVED, TURNED_ON, TURNED_OFF, RENEWED, ACCEPTED, REJECTED, COPIED }
 
 /** How a pending join is accepted: as a new student, or matched to one of the suggested ones. */
-data class AcceptChoice(val joinId: String, val studentId: String? = null)
+data class AcceptChoice(val joinId: String, val studentId: String? = null, val keepDiscount: Boolean = false)
 
 data class CourseMembersState(
     val students: List<StudentSummary> = emptyList(),
@@ -34,8 +37,11 @@ data class CourseMembersState(
     val pendingMore: Boolean = false,
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val busy: Boolean = false,
     val notice: MembersNotice? = null,
+    /** Why the last action did not work, in the API's reason. */
+    val error: ErrorText? = null,
     val accepting: AcceptChoice? = null,
     val rejecting: CourseJoin? = null,
     val rejectReason: String = "",
@@ -63,27 +69,30 @@ class CourseMembersViewModel(
         if (!quiet) _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
             try {
-                val s = async { api.students(providerId, courseId) }
-                val c = async {
-                    if (archived) null
-                    else try { api.code(providerId, courseId) } catch (e: ApiError) { if (e.status == 404) null else throw e }
-                }
-                val p = async { if (archived) null else api.pending(providerId, courseId) }
-                val students = s.await()
-                val code = c.await()
-                val pending = p.await()
-                _state.update {
-                    it.copy(
-                        students = students.items, studentsMore = students.totalPages > 1,
-                        code = code, expiry = JoinCodeRules.toField(code?.expiresAt).ifEmpty { it.expiry },
-                        pending = pending?.items.orEmpty(), pendingMore = (pending?.totalPages ?: 1) > 1,
-                        loading = false, failed = false,
-                    )
+                // a scope of its own: a failed part lands in the catch below instead of ending the app
+                coroutineScope {
+                    val s = async { api.students(providerId, courseId) }
+                    val c = async {
+                        if (archived) null
+                        else try { api.code(providerId, courseId) } catch (e: ApiError) { if (e.status == 404) null else throw e }
+                    }
+                    val p = async { if (archived) null else api.pending(providerId, courseId) }
+                    val students = s.await()
+                    val code = c.await()
+                    val pending = p.await()
+                    _state.update {
+                        it.copy(
+                            students = students.items, studentsMore = students.totalPages > 1,
+                            code = code, expiry = JoinCodeRules.toField(code?.expiresAt).ifEmpty { it.expiry },
+                            pending = pending?.items.orEmpty(), pendingMore = (pending?.totalPages ?: 1) > 1,
+                            loading = false, failed = false,
+                        )
+                    }
                 }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = !quiet) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = !quiet, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -121,13 +130,18 @@ class CourseMembersViewModel(
 
     // ---- pending joins ----
 
-    fun startAccept(j: CourseJoin) = _state.update { it.copy(accepting = AcceptChoice(j.id), notice = null) }
+    fun startAccept(j: CourseJoin) = _state.update { it.copy(accepting = AcceptChoice(j.id), notice = null, error = null) }
     fun chooseMatch(studentId: String?) = _state.update { s -> s.copy(accepting = s.accepting?.copy(studentId = studentId)) }
+    fun keepDiscount(on: Boolean) = _state.update { s -> s.copy(accepting = s.accepting?.copy(keepDiscount = on)) }
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+    fun clearError() = _state.update { it.copy(error = null) }
+    fun copied() = _state.update { it.copy(notice = MembersNotice.COPIED, error = null) }
     fun cancelAccept() = _state.update { it.copy(accepting = null) }
-    fun accept() {
+    /** [hasDiscount]: the kept price is only sent while the course has an active İndirim. */
+    fun accept(hasDiscount: Boolean) {
         val a = _state.value.accepting ?: return
         run(MembersNotice.ACCEPTED) {
-            api.accept(providerId, a.joinId, AcceptJoinRequest(a.studentId))
+            api.accept(providerId, a.joinId, AcceptJoinRequest(a.studentId, if (hasDiscount && a.keepDiscount) true else null))
             _state.update { it.copy(accepting = null) }
             load(quiet = true)
         }
@@ -148,15 +162,15 @@ class CourseMembersViewModel(
 
     private fun run(done: MembersNotice, call: suspend () -> Unit) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, notice = null) }
+        _state.update { it.copy(busy = true, notice = null, error = null) }
         viewModelScope.launch {
             try {
                 call()
                 _state.update { it.copy(busy = false, notice = done) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(busy = false, renewAsked = false, rejecting = null, notice = MembersNotice.FAILED) }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = false, renewAsked = false, rejecting = null, error = e.toPanelErrorText()) }
             }
         }
     }

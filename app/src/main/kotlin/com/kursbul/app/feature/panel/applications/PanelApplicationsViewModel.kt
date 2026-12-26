@@ -2,6 +2,8 @@ package com.kursbul.app.feature.panel.applications
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ProviderApplications
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.CourseSort
@@ -34,6 +36,7 @@ data class ApplicationsListState(
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
 ) {
     /** Anything but the first view: the empty text then says nothing matches instead of "no applications yet". */
     val narrowed: Boolean get() = filter != PanelApplicationRules.DEFAULT_STATUS || courseId != null
@@ -48,8 +51,10 @@ class PanelApplicationsViewModel(
     private val oneCourse: String?,
     private val applications: ProviderApplications,
     private val providers: Providers,
+    /** The status the list opens on (Genel bakış opens the waiting seçmeler). */
+    start: StatusFilter = PanelApplicationRules.DEFAULT_STATUS,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ApplicationsListState())
+    private val _state = MutableStateFlow(ApplicationsListState(filter = start, sort = PanelApplicationRules.defaultSort(start)))
     val state: StateFlow<ApplicationsListState> = _state.asStateFlow()
     private var job: Job? = null
 
@@ -103,8 +108,8 @@ class PanelApplicationsViewModel(
                 _state.update { it.copy(items = page.items, page = page.page, totalPages = page.totalPages, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, refreshing = false, failed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, refreshing = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }

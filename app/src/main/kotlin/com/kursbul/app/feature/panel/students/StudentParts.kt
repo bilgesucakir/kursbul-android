@@ -17,6 +17,7 @@ import com.kursbul.app.feature.panel.courses.LabeledDropdown
 import com.kursbul.app.feature.panel.courses.LabeledSwitch
 import com.kursbul.app.ui.components.BirthDateFields
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.optional
 import com.kursbul.app.ui.textRes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -110,7 +111,7 @@ internal fun StudentFormFields(
     @Composable
     fun err(field: String): String? = errors[field]?.text() ?: apiMsg.takeIf { apiField == field }
 
-    PanelGroupCard(title = stringResource(R.string.pstu_personal), tone = PanelTone.SPORTS) {
+    PanelGroupCard(title = stringResource(R.string.pstu_personal), tone = PanelTone.EDUCATION) {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
             KursbulTextField(stringResource(R.string.field_first_name), form.firstName, { onChange(form.copy(firstName = it.take(100))) }, error = err("firstName"), enabled = enabled)
             KursbulTextField(stringResource(R.string.field_last_name), form.lastName, { onChange(form.copy(lastName = it.take(100))) }, error = err("lastName"), enabled = enabled)
@@ -124,17 +125,17 @@ internal fun StudentFormFields(
                 error = err("birthDate"),
                 note = age?.let { stringResource(R.string.pstu_age, it) } ?: stringResource(R.string.pstu_birth_hint),
                 minAge = 0,
-                maxAge = 100,
+                maxAge = 110,
             )
             LabeledSwitch(
-                label = stringResource(R.string.apply_gender),
+                label = optional(stringResource(R.string.apply_gender)),
                 options = listOf("" to stringResource(R.string.pstu_none), "FEMALE" to stringResource(R.string.apply_gender_female), "MALE" to stringResource(R.string.apply_gender_male)),
                 selected = form.gender,
                 onSelect = { onChange(form.copy(gender = it)) },
             )
             err("gender")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
             LabeledDropdown(
-                label = stringResource(R.string.apply_grade),
+                label = optional(stringResource(R.string.apply_grade)),
                 options = listOf<Pair<Int?, String>>(null to stringResource(R.string.pstu_none)) + (1..13).map { it to gradeText(it, resources) },
                 selected = form.schoolGrade,
                 onSelect = { onChange(form.copy(schoolGrade = it)) },
@@ -142,21 +143,25 @@ internal fun StudentFormFields(
             err("schoolGrade")?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
         }
     }
-    PanelGroupCard(title = stringResource(R.string.pstu_guardian), tone = PanelTone.ART) {
+    // Under 18 the guardian is required, else every field of it is optional
+    @Composable
+    fun need(@StringRes label: Int): String = if (minor) stringResource(label) else optional(stringResource(label))
+    PanelGroupCard(title = stringResource(R.string.pstu_guardian), tone = PanelTone.EDUCATION) {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
-            Text(stringResource(if (minor) R.string.pstu_guardian_minor else R.string.pstu_guardian_adult), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-            KursbulTextField(stringResource(R.string.apply_guardian_first_name), form.guardianFirstName, { onChange(form.copy(guardianFirstName = it.take(100))) }, error = err("guardianFirstName"), enabled = enabled)
-            KursbulTextField(stringResource(R.string.apply_guardian_last_name), form.guardianLastName, { onChange(form.copy(guardianLastName = it.take(100))) }, error = err("guardianLastName"), enabled = enabled)
+            // Nothing is said about the age before the birth date is chosen, as on the web
+            if (age != null) Text(stringResource(if (minor) R.string.pstu_guardian_minor else R.string.pstu_guardian_adult), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            KursbulTextField(need(R.string.apply_guardian_first_name), form.guardianFirstName, { onChange(form.copy(guardianFirstName = it.take(100))) }, error = err("guardianFirstName"), enabled = enabled)
+            KursbulTextField(need(R.string.apply_guardian_last_name), form.guardianLastName, { onChange(form.copy(guardianLastName = it.take(100))) }, error = err("guardianLastName"), enabled = enabled)
             KursbulTextField(
-                stringResource(R.string.apply_guardian_phone), form.guardianPhone, { onChange(form.copy(guardianPhone = it.take(StudentForms.PHONE_MAX))) },
+                need(R.string.apply_guardian_phone), form.guardianPhone, { onChange(form.copy(guardianPhone = it.take(StudentForms.PHONE_MAX))) },
                 error = err("guardianPhone"), keyboardType = KeyboardType.Phone, enabled = enabled,
             )
             KursbulTextField(
-                stringResource(R.string.pstu_guardian_email), form.guardianEmail, { onChange(form.copy(guardianEmail = it.take(254))) },
+                optional(stringResource(R.string.pstu_guardian_email)), form.guardianEmail, { onChange(form.copy(guardianEmail = it.take(254))) },
                 error = err("guardianEmail"), keyboardType = KeyboardType.Email, enabled = enabled,
             )
             LabeledDropdown(
-                label = stringResource(R.string.apply_guardian_relationship),
+                label = optional(stringResource(R.string.apply_guardian_relationship)),
                 options = listOf(
                     "" to stringResource(R.string.pstu_none),
                     "MOTHER" to stringResource(R.string.apply_relationship_mother),
@@ -168,33 +173,38 @@ internal fun StudentFormFields(
             )
         }
     }
-    PanelGroupCard(title = stringResource(R.string.pstu_contact), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pstu_contact), tone = PanelTone.EDUCATION) {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
+            // Under 18 the student's own contact is not kept: one line instead of the fields, unless old values have to be cleared
             if (minor) Text(stringResource(R.string.pstu_v_adult_only), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-            KursbulTextField(
-                stringResource(R.string.pstu_student_phone), form.studentPhone, { onChange(form.copy(studentPhone = it.take(StudentForms.PHONE_MAX))) },
-                error = err("studentPhone"), keyboardType = KeyboardType.Phone, enabled = enabled && (!minor || form.studentPhone.isNotEmpty()),
+            if (!minor || form.studentPhone.isNotEmpty() || errors["studentPhone"] != null) KursbulTextField(
+                optional(stringResource(R.string.pstu_student_phone)), form.studentPhone, { onChange(form.copy(studentPhone = it.take(StudentForms.PHONE_MAX))) },
+                error = err("studentPhone"), keyboardType = KeyboardType.Phone, enabled = enabled,
+            )
+            if (!minor || form.studentEmail.isNotEmpty() || errors["studentEmail"] != null) KursbulTextField(
+                optional(stringResource(R.string.pstu_student_email)), form.studentEmail, { onChange(form.copy(studentEmail = it.take(254))) },
+                error = err("studentEmail"), keyboardType = KeyboardType.Email, enabled = enabled,
             )
             KursbulTextField(
-                stringResource(R.string.pstu_student_email), form.studentEmail, { onChange(form.copy(studentEmail = it.take(254))) },
-                error = err("studentEmail"), keyboardType = KeyboardType.Email, enabled = enabled && (!minor || form.studentEmail.isNotEmpty()),
-            )
-            KursbulTextField(
-                stringResource(R.string.pstu_note), form.note, { onChange(form.copy(note = it.take(StudentForms.NOTE_MAX))) },
+                optional(stringResource(R.string.pstu_note)), form.note, { onChange(form.copy(note = it.take(StudentForms.NOTE_MAX))) },
                 error = err("note"), singleLine = false, enabled = enabled,
             )
         }
     }
 }
 
+/** The days a course start may have (web `checkStartDate`). */
+internal val FIRST_START: LocalDate = LocalDate.of(2000, 1, 1)
+internal fun lastStart(): LocalDate = today().plusDays(366)
+
 /** "İndirimli fiyat bu öğrenciye kalsın", only for a course with a running discount (web StudentEnrolments, StudentCoursePicker). */
 @Composable
-internal fun KeepDiscountRow(c: com.kursbul.core.model.PanelCourse, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun KeepDiscountRow(discountedPrice: Double?, checked: Boolean, onChange: (Boolean) -> Unit) {
     val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
     com.kursbul.app.feature.panel.courses.CheckRow(
         text = stringResource(R.string.pstu_keep_discount),
         checked = checked,
         onChange = onChange,
-        hint = c.discountedPriceAmount?.let { stringResource(R.string.pstu_keep_discount_hint, com.kursbul.app.feature.search.PriceFormat.money(it, "TRY", locale)) },
+        hint = discountedPrice?.let { stringResource(R.string.pstu_keep_discount_hint, com.kursbul.app.feature.search.PriceFormat.money(it, "TRY", locale)) },
     )
 }

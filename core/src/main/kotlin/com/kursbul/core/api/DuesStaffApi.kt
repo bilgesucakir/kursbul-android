@@ -2,6 +2,8 @@ package com.kursbul.core.api
 
 import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.DuesReminder
+import com.kursbul.core.model.InstantSerializer
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 /** `DuesRecordResponse`: Kursbul only records, nothing is a debt or a charge. Dates are "yyyy-MM-dd". */
@@ -29,6 +31,9 @@ public data class DuesRecord(
     val cancelledByName: String? = null,
     val recordedByName: String? = null,
     val updatedByName: String? = null,
+    @Serializable(with = InstantSerializer::class) val createdAt: Instant? = null,
+    @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
+    @Serializable(with = InstantSerializer::class) val cancelledAt: Instant? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
     val cancelled: Boolean get() = status == "CANCELLED"
@@ -41,6 +46,8 @@ public data class DuesNotRecorded(
     val firstName: String = "",
     val lastName: String = "",
     val passive: Boolean = false,
+    /** The period of this student: a yearly course has its own twelve months for everyone. A record must carry this start. */
+    val periodStart: String? = null,
     val prefillAmount: Double? = null,
     val personalAmount: Double? = null,
 ) {
@@ -74,6 +81,17 @@ public data class DuesRecordRequest(
 @Serializable
 public data class DuesBulkRequest(val studentIds: List<String>, val period: String? = null, val periodLabel: String? = null, val paidOn: String? = null)
 
+/** One student, up to 36 periods, one record for each; all or nothing. [periodLabels] runs parallel to [periods] (PER_TERM only). */
+@Serializable
+public data class DuesMultiPeriodRequest(
+    val studentId: String,
+    val periods: List<String>,
+    val periodLabels: List<String>? = null,
+    val amount: Double? = null,
+    val paidOn: String? = null,
+    val note: String? = null,
+)
+
 @Serializable
 public data class DuesSkipped(val studentId: String = "", val firstName: String = "", val lastName: String = "", val reason: String = "")
 
@@ -95,8 +113,10 @@ public data class DuesReminderRequest(val startDay: Int, val endDay: Int)
  */
 public interface DuesStaff {
     public suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView
+    public suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord
     public suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord
     public suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult
+    public suspend fun multiPeriod(providerId: String, courseId: String, body: DuesMultiPeriodRequest): List<DuesRecord>
     public suspend fun correct(providerId: String, courseId: String, duesId: String, body: DuesCorrectRequest): DuesRecord
     public suspend fun cancel(providerId: String, courseId: String, duesId: String, body: DuesCancelRequest): DuesRecord
     public suspend fun saveReminder(providerId: String, courseId: String, body: DuesReminderRequest): DuesReminder
@@ -109,9 +129,14 @@ public class DuesStaffApi(private val api: ApiClient) : DuesStaff {
     override suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView =
         api.get(base(providerId, courseId), listOfNotNull(period?.let { "period" to it }))
 
+    override suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord = api.get(base(providerId, courseId, duesId))
+
     override suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord = api.post(base(providerId, courseId), body)
 
     override suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult = api.post(base(providerId, courseId, "bulk"), body)
+
+    override suspend fun multiPeriod(providerId: String, courseId: String, body: DuesMultiPeriodRequest): List<DuesRecord> =
+        api.post(base(providerId, courseId, "multi-period"), body)
 
     override suspend fun correct(providerId: String, courseId: String, duesId: String, body: DuesCorrectRequest): DuesRecord =
         api.put(base(providerId, courseId, duesId), body)

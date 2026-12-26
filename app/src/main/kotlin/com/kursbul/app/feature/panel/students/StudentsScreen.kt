@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,6 +16,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -23,6 +25,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.RemovableChip
 import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.profile.BackTitleRow
@@ -38,6 +41,7 @@ import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -59,6 +63,7 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
         }
         if (canWrite) PrimaryButton(text = stringResource(R.string.pstu_add), onClick = onAdd, icon = R.drawable.ic_plus)
         else MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pstu_plan_notice))
+        if (state.pendingJoins > 0) MessageBox(kind = MessageKind.INFO, text = pluralStringResource(R.plurals.pstu_pending_joins, state.pendingJoins, state.pendingJoins))
         state.counts?.let { c ->
             Text(stringResource(R.string.pstu_summary, c.total, c.byStatus["ACTIVE"] ?: 0), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
@@ -70,13 +75,20 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
             onImeAction = vm::search,
         )
         Filters(state, vm)
-        if (state.narrowed) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
+        if (state.narrowed) ActiveChips(state, vm)
         when {
             state.loading -> LoadingBlock()
-            state.failed -> ErrorState(title = stringResource(R.string.pstu_load_error), detail = "", onRetry = vm::retry)
+            state.failed -> ErrorState(title = stringResource(R.string.pstu_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             state.items.isEmpty() && (state.narrowed || state.query.status != null) && (state.counts?.total ?: 0) > 0 ->
-                EmptyState(title = stringResource(R.string.pstu_empty_filter_title), text = stringResource(R.string.pstu_empty_filter_text))
-            state.items.isEmpty() -> EmptyState(title = stringResource(R.string.pstu_empty_title), text = stringResource(R.string.pstu_empty_text))
+                EmptyState(title = stringResource(R.string.pstu_empty_filter_title), text = stringResource(R.string.pstu_empty_filter_text), actionText = stringResource(R.string.pstu_clear), onAction = vm::clear)
+            state.items.isEmpty() -> EmptyState(
+                title = stringResource(R.string.pstu_empty_title),
+                text = stringResource(R.string.pstu_empty_text),
+                actionText = if (canWrite) stringResource(R.string.pstu_add) else null,
+                onAction = onAdd,
+                actionIcon = R.drawable.ic_plus,
+                primary = true,
+            )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                     state.items.forEach { StudentRow(it, onOpen = { onOpen(it.id) }) }
@@ -112,7 +124,19 @@ private fun Filters(state: StudentsState, vm: StudentsViewModel) {
     }
 }
 
-/** Name and age, then the open courses, then where the student came from (plain text, no pill); a passive student says so. */
+/** One removable chip per filter that narrows the list, and one button that clears them all (web `.chips`). */
+@Composable
+private fun ActiveChips(state: StudentsState, vm: StudentsViewModel) {
+    val q = state.query
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        if (q.q.isNotBlank()) RemovableChip(q.q, onRemove = vm::clearSearch)
+        q.courseId?.let { id -> state.courses.firstOrNull { it.id == id }?.let { c -> RemovableChip(c.name, onRemove = { vm.course(null) }) } }
+        q.source?.let { RemovableChip(stringResource(sourceRes(it)), onRemove = { vm.source(null) }) }
+        QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear)
+    }
+}
+
+/** Name and age, then the open courses, where the student came from, whether an app account is linked, and Aktif or Pasif. */
 @Composable
 private fun StudentRow(s: StudentSummary, onOpen: () -> Unit) {
     val colors = KursbulTheme.colors
@@ -143,6 +167,8 @@ private fun StudentRow(s: StudentSummary, onOpen: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(stringResource(sourceRes(s.source)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-        if (s.status == "PASSIVE") QuietPill(text = stringResource(R.string.pstu_status_passive), kind = PillKind.WARNING)
+        Text(stringResource(if (s.linkedToAccount) R.string.pstu_app_yes else R.string.pstu_app_no), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        val passive = s.status == "PASSIVE"
+        QuietPill(text = stringResource(if (passive) R.string.pstu_status_passive else R.string.pstu_status_active), kind = if (passive) PillKind.WARNING else PillKind.SUCCESS)
     }
 }

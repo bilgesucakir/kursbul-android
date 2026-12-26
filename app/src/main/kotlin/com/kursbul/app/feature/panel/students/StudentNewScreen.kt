@@ -22,6 +22,7 @@ import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.panel.courses.DateField
+import com.kursbul.app.feature.panel.courses.FieldErrorText
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.MessageBox
@@ -29,6 +30,7 @@ import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.optional
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.ApiError
@@ -49,6 +51,8 @@ data class NewStudentState(
     val form: StudentForms.Form = StudentForms.Form(),
     val errors: Map<String, StudentFieldProblem> = emptyMap(),
     val apiField: String? = null,
+    /** The refusal is about the chosen courses, so it is said in that section. */
+    val courseError: Boolean = false,
     @StringRes val apiText: Int? = null,
     val courses: List<PanelCourse>? = null,
     val coursesFailed: Boolean = false,
@@ -60,6 +64,8 @@ data class NewStudentState(
 ) {
     val dirty: Boolean get() = form != StudentForms.Form() || chosen.isNotEmpty()
 }
+
+private val COURSE_CODES = setOf("AGE_OUT_OF_RANGE", "GENDER_MISMATCH", "GRADE_OUT_OF_RANGE", "INVALID_START_DATE", "COURSE_FULL", "DUPLICATE_COURSE", "TOO_MANY_COURSES", "COURSE_ARCHIVED", "ALREADY_ENROLLED")
 
 /** Öğrenci ekle (web StudentNewView): a MANUAL student, optionally with up to 20 courses, each with its own start date; all or nothing. */
 class NewStudentViewModel(private val providerId: String, private val api: StudentAdmin, private val providers: Providers) : ViewModel() {
@@ -87,7 +93,7 @@ class NewStudentViewModel(private val providerId: String, private val api: Stude
         } else {
             s.chosen.filterNot { it.courseId == c.id }
         }
-        s.copy(chosen = list, error = null)
+        s.copy(chosen = list, error = null, courseError = false)
     }
 
     fun start(id: String, v: String) = _state.update { s -> s.copy(chosen = s.chosen.map { if (it.courseId == id) it.copy(startDate = v) else it }, badStarts = s.badStarts - id) }
@@ -113,7 +119,7 @@ class NewStudentViewModel(private val providerId: String, private val api: Stude
                 throw c
             } catch (e: Exception) {
                 val code = (e as? ApiError)?.code
-                _state.update { it.copy(saving = false, error = studentErrorRes(e), apiField = code?.let { c -> StudentForms.fieldForCode(c, s.form) }, apiText = studentErrorRes(e)) }
+                _state.update { it.copy(saving = false, error = studentErrorRes(e), courseError = code in COURSE_CODES, apiField = code?.let { c -> StudentForms.fieldForCode(c, s.form) }, apiText = studentErrorRes(e)) }
             }
         }
     }
@@ -145,26 +151,25 @@ fun StudentNewScreen(providerId: String, onBack: () -> Unit, onCreated: (String)
                         D3Card {
                             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                                 DateField(
-                                    label = stringResource(R.string.pstu_start_date),
+                                    label = optional(stringResource(R.string.pstu_start_date)),
                                     value = choice.startDate,
                                     onChange = { vm.start(c.id, it) },
-                                    invalid = c.id in state.badStarts,
+                                    error = if (c.id in state.badStarts) stringResource(R.string.pstu_err_start) else null,
                                     clearable = true,
+                                    min = FIRST_START,
+                                    max = lastStart(),
                                 )
-                                Text(
-                                    stringResource(if (c.id in state.badStarts) R.string.pstu_err_start else R.string.pstu_start_hint),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = if (c.id in state.badStarts) colors.error else colors.muted,
-                                )
-                                if (c.hasActiveDiscount) KeepDiscountRow(c, choice.keepDiscount) { vm.keep(c.id, it) }
+                                Text(stringResource(R.string.pstu_start_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                                if (c.hasActiveDiscount) KeepDiscountRow(c.discountedPriceAmount, choice.keepDiscount) { vm.keep(c.id, it) }
                             }
                         }
                     }
                 }
             }
+            state.error?.takeIf { state.courseError }?.let { FieldErrorText(stringResource(it)) }
         }
-        state.error?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
-        PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = state.saving)
+        state.error?.takeIf { !state.courseError }?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
+        PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = state.saving, icon = R.drawable.ic_check)
         QuietButton(text = stringResource(R.string.pc_cancel), onClick = back, enabled = !state.saving)
     }
 

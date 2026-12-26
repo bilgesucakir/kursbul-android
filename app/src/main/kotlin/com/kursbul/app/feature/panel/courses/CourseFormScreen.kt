@@ -5,7 +5,10 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
@@ -20,11 +23,15 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
@@ -34,6 +41,7 @@ import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.search.EnumTexts
 import com.kursbul.app.feature.search.PriceFormat
 import com.kursbul.app.feature.search.currentLocale
+import com.kursbul.app.feature.search.priceUnits
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
@@ -46,6 +54,8 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.optional
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -81,10 +91,12 @@ fun CourseFormScreen(
     onBack: () -> Unit,
     onCreated: (String) -> Unit,
     onSaved: () -> Unit,
+    onLocations: () -> Unit,
 ) {
     val vm = appViewModel(key = "course-form-${courseId ?: "new"}") { c, _ -> CourseFormViewModel(providerId, courseId, c.providers, c.reference) }
     val state by vm.state.collectAsStateWithLifecycle()
     var leaving by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
 
     LaunchedEffect(state.createdId, state.saved) {
         state.createdId?.let { onCreated(it) }
@@ -98,12 +110,15 @@ fun CourseFormScreen(
         when {
             state.loading -> LoadingBlock()
             state.notFound -> EmptyState(title = stringResource(R.string.pc_not_found_title), text = stringResource(R.string.pc_not_found_text))
-            state.failed -> ErrorState(title = stringResource(R.string.pc_load_error), detail = "", onRetry = vm::retry)
+            state.failed -> ErrorState(title = stringResource(R.string.pc_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             else -> {
+                // The chips would sit on the band's stripe
+                Spacer(Modifier.size(KursbulSpacing.s5))
                 FormTabs(state, vm::selectTab)
-                if (state.tab == CourseFormTab.INFO) InfoTab(state, vm, providerType) else ScheduleTab(state, vm)
+                if (state.tab == CourseFormTab.INFO) InfoTab(state, vm, providerType, onLocations) else ScheduleTab(state, vm)
                 Notices(state, vm)
-                PrimaryButton(text = stringResource(R.string.pcf_save), onClick = vm::save, busy = state.busy)
+                if (state.dirty) UnsavedBar(state.busy, vm::discard, vm::save)
+                else PrimaryButton(text = stringResource(R.string.pcf_save), onClick = vm::save, busy = state.busy, icon = R.drawable.ic_check)
             }
         }
     }
@@ -112,7 +127,7 @@ fun CourseFormScreen(
         val colors = KursbulTheme.colors
         AlertDialog(
             onDismissRequest = { leaving = false },
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = { Text(stringResource(R.string.pcf_unsaved_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
             text = { Text(stringResource(R.string.pcf_unsaved_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
             confirmButton = {
@@ -121,6 +136,22 @@ fun CourseFormScreen(
                 }
             },
         )
+    }
+}
+
+/** "Kaydedilmemiş değişiklikler var" on soft yellow with Vazgeç and Kaydet (web `.save-bar`). */
+@Composable
+private fun UnsavedBar(busy: Boolean, onDiscard: () -> Unit, onSave: () -> Unit) {
+    val colors = KursbulTheme.colors
+    Column(
+        modifier = Modifier.fillMaxWidth().background(colors.typeMusic.copy(alpha = 0.2f).compositeOver(colors.raised), KursbulShapes.card).padding(KursbulSpacing.s4),
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        Text(stringResource(R.string.pcf_unsaved_title), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
+            PrimaryButton(text = stringResource(R.string.pcf_save), onClick = onSave, busy = busy, enabled = !busy, icon = R.drawable.ic_check, modifier = Modifier.weight(1f))
+            QuietButton(text = stringResource(R.string.pc_cancel), onClick = onDiscard, enabled = !busy)
+        }
     }
 }
 
@@ -142,7 +173,7 @@ private fun FormTabs(state: CourseFormState, onSelect: (CourseFormTab) -> Unit) 
                 Text(
                     text = stringResource(t.label()),
                     style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (on) colors.onPrimary else colors.ink,
+                    color = if (on) colors.onPrimary else colors.muted,
                 )
                 // a red dot on a tab with fields to fix
                 if (t in wrong) Text("●", color = if (on) colors.onPrimary else colors.error, style = MaterialTheme.typography.labelSmall)
@@ -175,13 +206,13 @@ private fun Notices(state: CourseFormState, vm: CourseFormViewModel) {
 private fun Map<String, FormProblem>.at(key: String): FormProblem? = this[key]
 
 @Composable
-private fun InfoTab(state: CourseFormState, vm: CourseFormViewModel, providerType: ProviderType) {
+private fun InfoTab(state: CourseFormState, vm: CourseFormViewModel, providerType: ProviderType, onLocations: () -> Unit) {
     val f = state.form
     val e = state.errors
     val gap = Arrangement.spacedBy(KursbulSpacing.s4)
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_basics), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_basics), tone = PanelTone.EDUCATION) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) {
-            KursbulTextField(label = stringResource(R.string.pcf_name), value = f.name, onValueChange = { v -> vm.edit { it.copy(name = v) } }, error = e.at("name")?.text())
+            KursbulTextField(label = stringResource(R.string.pcf_name), value = f.name, onValueChange = { v -> vm.edit { it.copy(name = v.take(CourseLimits.NAME)) } }, error = e.at("name")?.text())
             LabeledDropdown(
                 label = stringResource(R.string.pcf_type),
                 options = TYPES.map { it to stringResource(EnumTexts.type(it) ?: R.string.pcf_choose) },
@@ -197,9 +228,9 @@ private fun InfoTab(state: CourseFormState, vm: CourseFormViewModel, providerTyp
                 problem = e.at("lessonFormat"),
             )
             KursbulTextField(
-                label = stringResource(R.string.pcf_description),
+                label = optional(stringResource(R.string.pcf_description)),
                 value = f.description,
-                onValueChange = { v -> vm.edit { it.copy(description = v) } },
+                onValueChange = { v -> vm.edit { it.copy(description = v.take(CourseLimits.DESCRIPTION)) } },
                 error = e.at("description")?.text(),
                 singleLine = false,
             )
@@ -209,27 +240,27 @@ private fun InfoTab(state: CourseFormState, vm: CourseFormViewModel, providerTyp
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { BranchFields(state, vm) }
     }
     PanelGroupCard(title = stringResource(R.string.pcf_sec_place), tone = PanelTone.CRAFTS) {
-        Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { PlaceFields(state, vm, providerType) }
+        Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { PlaceFields(state, vm, providerType, onLocations) }
     }
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_who), tone = PanelTone.EDUCATION) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_who), tone = PanelTone.MUSIC) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { WhoFields(f, e, vm) }
     }
     PanelGroupCard(title = stringResource(R.string.pcf_sec_access), tone = PanelTone.ART) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { AccessFields(f, e, vm) }
     }
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_instructors), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_instructors), tone = PanelTone.EDUCATION) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) {
             KursbulTextField(
-                label = stringResource(R.string.pcf_instructor_count),
+                label = optional(stringResource(R.string.pcf_instructor_count)),
                 value = f.instructorCount,
-                onValueChange = { v -> vm.edit { it.copy(instructorCount = v) } },
+                onValueChange = { v -> vm.edit { it.copy(instructorCount = v.take(3)) } },
                 error = e.at("instructorCount")?.text(),
                 keyboardType = KeyboardType.Number,
             )
             KursbulTextField(
-                label = stringResource(R.string.pcf_instructor_names),
+                label = optional(stringResource(R.string.pcf_instructor_names)),
                 value = f.instructorNames,
-                onValueChange = { v -> vm.edit { it.copy(instructorNames = v) } },
+                onValueChange = { v -> vm.edit { it.copy(instructorNames = v.take(CourseLimits.INSTRUCTOR_NAMES)) } },
                 error = e.at("instructorNames")?.text(),
                 hint = stringResource(R.string.pcf_instructor_names_hint),
             )
@@ -251,10 +282,14 @@ private fun BranchFields(state: CourseFormState, vm: CourseFormViewModel) {
     }
     when (state.branchLoad) {
         ListLoad.LOADING, ListLoad.IDLE -> LoadingBlock()
-        ListLoad.FAILED -> ErrorState(title = stringResource(R.string.pcf_branch_load_failed), detail = "", onRetry = vm::retryBranches)
+        ListLoad.FAILED -> ErrorState(title = stringResource(R.string.pcf_branch_load_failed), detail = state.branchError?.text().orEmpty(), onRetry = vm::retryBranches)
         ListLoad.READY -> {
             fun name(tr: String, en: String) = if (locale.language == "en") en.ifBlank { tr } else tr.ifBlank { en }
-            val options = state.branches.sortedBy { name(it.nameTr, it.nameEn).lowercase(locale) }.map { it.id.toString() to name(it.nameTr, it.nameEn) } +
+            // Under their category, in the web's order; a branch without a known one comes after them
+            val order = state.branchCategories.withIndex().associate { (i, c) -> c.id to i }
+            val headings = state.branchCategories.associate { it.id to name(it.nameTr, it.nameEn) }
+            val headingOf = state.branches.associate { it.id.toString() to headings[it.categoryId] }
+            val options = state.branches.sortedBy { order[it.categoryId] ?: Int.MAX_VALUE }.map { it.id.toString() to name(it.nameTr, it.nameEn) } +
                 (CourseForm.OTHER_BRANCH to stringResource(R.string.pcf_branch_other))
             LabeledDropdown(
                 label = stringResource(R.string.pcf_branch),
@@ -262,12 +297,13 @@ private fun BranchFields(state: CourseFormState, vm: CourseFormViewModel) {
                 selected = f.branch.ifEmpty { null },
                 onSelect = { v -> vm.edit { CourseFormRules.changeBranch(it, v) } },
                 problem = e.at("branch"),
+                group = { headingOf[it] },
             )
             if (f.branch == CourseForm.OTHER_BRANCH) {
                 KursbulTextField(
                     label = stringResource(R.string.pcf_custom_branch),
                     value = f.customBranchName,
-                    onValueChange = { v -> vm.edit { it.copy(customBranchName = v) } },
+                    onValueChange = { v -> vm.edit { it.copy(customBranchName = v.take(CourseLimits.CUSTOM_BRANCH)) } },
                     error = e.at("customBranchName")?.text(),
                 )
             }
@@ -281,7 +317,8 @@ private fun BranchFields(state: CourseFormState, vm: CourseFormViewModel) {
                         CheckRow(
                             text = name(sub.nameTr, sub.nameEn),
                             checked = on,
-                            onChange = { c -> vm.edit { it.copy(subBranchIds = if (c) it.subBranchIds + sub.id else it.subBranchIds - sub.id) } },
+                            // The eleventh cannot be ticked
+                            onChange = { c -> if (!c || f.subBranchIds.size < CourseLimits.SUB_BRANCHES) vm.edit { it.copy(subBranchIds = if (c) it.subBranchIds + sub.id else it.subBranchIds - sub.id) } },
                         )
                     }
                     ProblemLine(e.at("subBranchIds"))
@@ -292,15 +329,25 @@ private fun BranchFields(state: CourseFormState, vm: CourseFormViewModel) {
 }
 
 @Composable
-private fun PlaceFields(state: CourseFormState, vm: CourseFormViewModel, providerType: ProviderType) {
+private fun PlaceFields(state: CourseFormState, vm: CourseFormViewModel, providerType: ProviderType, onLocations: () -> Unit) {
     val f = state.form
     val e = state.errors
     val allowed = CourseFormRules.allowedLocationModes(providerType).let { m -> if (f.locationMode != null && f.locationMode !in m) m + f.locationMode!! else m }
-    LabeledDropdown(
+    // A club, school or municipality has only these two: Yüz yüze or Online
+    val twoWay = allowed == listOf(LocationMode.VENUE, LocationMode.ONLINE)
+    if (twoWay) {
+        LabeledSwitch(
+            label = stringResource(R.string.pcf_delivery),
+            options = listOf(LocationMode.VENUE to stringResource(R.string.pcf_delivery_in_person), LocationMode.ONLINE to stringResource(R.string.pcf_place_online)),
+            selected = f.locationMode,
+            onSelect = { v -> vm.edit { if (it.locationMode == v) it else it.copy(locationMode = v, locationId = "") } },
+            problem = e.at("locationMode"),
+        )
+    } else LabeledDropdown(
         label = stringResource(R.string.pcf_place),
         options = allowed.map { it to stringResource(it.formText()) },
         selected = f.locationMode,
-        onSelect = { v -> vm.edit { it.copy(locationMode = v) } },
+        onSelect = { v -> vm.edit { it.copy(locationMode = v, locationId = if (v == it.locationMode) it.locationId else "") } },
         problem = e.at("locationMode"),
     )
     if (f.locationMode == LocationMode.VENUE) {
@@ -308,12 +355,14 @@ private fun PlaceFields(state: CourseFormState, vm: CourseFormViewModel, provide
             ListLoad.LOADING, ListLoad.IDLE -> LoadingBlock()
             ListLoad.FAILED -> MessageBox(kind = MessageKind.ERROR, text = stringResource(R.string.pcf_venue_load_failed))
             ListLoad.READY -> if (state.locations.isEmpty()) {
-                MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pcf_venue_none))
+                Text(stringResource(R.string.pcf_venue_none), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
+                SecondaryButton(text = stringResource(R.string.pcf_venue_add), onClick = onLocations, icon = R.drawable.ic_pin)
+                ProblemLine(e.at("location"))
             } else {
                 LabeledDropdown(
-                    label = stringResource(R.string.pcf_venue),
+                    label = stringResource(if (twoWay) R.string.pcf_place else R.string.pcf_venue),
                     options = state.locations.map { l ->
-                        l.id to listOfNotNull(l.label?.ifBlank { null }, l.addressLine?.ifBlank { null }, l.districtName.ifBlank { null }).joinToString(" · ")
+                        l.id to listOfNotNull(l.label?.ifBlank { null } ?: stringResource(R.string.ploc_unnamed), l.districtName.ifBlank { null }).joinToString(" · ")
                     },
                     selected = f.locationId.ifEmpty { null },
                     onSelect = { v -> vm.edit { it.copy(locationId = v) } },
@@ -321,6 +370,8 @@ private fun PlaceFields(state: CourseFormState, vm: CourseFormViewModel, provide
                 )
             }
         }
+    } else {
+        ProblemLine(e.at("location"))
     }
 }
 
@@ -353,26 +404,30 @@ private fun WhoFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseForm
             val grades = (1..CourseLimits.UNIVERSITY_GRADE).map { g ->
                 g to if (g == CourseLimits.UNIVERSITY_GRADE) stringResource(R.string.grade_university) else stringResource(R.string.grade_number, g)
             }
-            LabeledDropdown(stringResource(R.string.pcf_grade_min), grades, f.gradeMin, { v -> vm.edit { it.copy(gradeMin = v) } })
-            LabeledDropdown(stringResource(R.string.pcf_grade_max), grades, f.gradeMax, { v -> vm.edit { it.copy(gradeMax = v) } }, e.at("grades"))
+            LabeledDropdown(stringResource(R.string.pcf_grade_min), grades, f.gradeMin, { v -> vm.edit { it.copy(gradeMin = v) } }, e.at("grades"))
+            LabeledDropdown(stringResource(R.string.pcf_grade_max), grades, f.gradeMax, { v -> vm.edit { it.copy(gradeMax = v) } })
+        } else {
+            ProblemLine(e.at("grades"))
         }
     } else if (f.type != null) {
         KursbulTextField(
             label = stringResource(R.string.pcf_age_min),
             value = f.ageMin,
-            onValueChange = { v -> vm.edit { it.copy(ageMin = v) } },
-            keyboardType = KeyboardType.Number,
-        )
-        KursbulTextField(
-            label = stringResource(R.string.pcf_age_max),
-            value = f.ageMax,
-            onValueChange = { v -> vm.edit { it.copy(ageMax = v) } },
+            onValueChange = { v -> vm.edit { it.copy(ageMin = v.take(3)) } },
             keyboardType = KeyboardType.Number,
             error = e.at("age")?.text(),
         )
+        KursbulTextField(
+            label = optional(stringResource(R.string.pcf_age_max)),
+            value = f.ageMax,
+            onValueChange = { v -> vm.edit { it.copy(ageMax = v.take(3)) } },
+            keyboardType = KeyboardType.Number,
+            // Both are marked when the order is wrong
+            invalid = e.at("age") != null && e.at("age")?.code != FormProblem.Code.AGE_MIN_REQUIRED,
+        )
     }
     LabeledDropdown(
-        label = stringResource(R.string.pcf_level),
+        label = optional(stringResource(R.string.pcf_level)),
         options = listOf<Pair<CourseLevel?, String>>(null to stringResource(R.string.pcf_level_none)) +
             listOf(CourseLevel.BEGINNER, CourseLevel.INTERMEDIATE, CourseLevel.ADVANCED).map { it to stringResource(EnumTexts.level(it) ?: R.string.pcf_choose) },
         selected = f.level,
@@ -381,7 +436,16 @@ private fun WhoFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseForm
     CheckRow(stringResource(R.string.pcf_free_trial), f.freeTrial, { c -> vm.edit { it.copy(freeTrial = c) } })
     if (f.sports) {
         CheckRow(stringResource(R.string.pcf_tryout), f.tryoutRequired, { c -> vm.edit { it.copy(tryoutRequired = c) } })
+        ProblemLine(e.at("tryoutRequired"))
         CheckRow(stringResource(R.string.pcf_para), f.para, { c -> vm.edit { it.copy(para = c) } })
+        ProblemLine(e.at("para"))
+        CheckRow(
+            text = stringResource(R.string.pcf_health_report),
+            checked = f.healthReportRequired,
+            onChange = { c -> vm.edit { it.copy(healthReportRequired = c) } },
+            hint = stringResource(R.string.pcf_health_report_hint),
+        )
+        ProblemLine(e.at("healthReportRequired"))
     }
 }
 
@@ -414,35 +478,30 @@ private fun AccessFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseF
             KursbulTextField(
                 label = stringResource(R.string.pcf_disability_other),
                 value = f.disabilityOtherText,
-                onValueChange = { v -> vm.edit { it.copy(disabilityOtherText = v) } },
+                onValueChange = { v -> vm.edit { it.copy(disabilityOtherText = v.take(CourseLimits.DISABILITY_OTHER)) } },
                 error = e.at("disabilityOtherText")?.text(),
             )
         }
-        KursbulTextField(
-            label = stringResource(R.string.pcf_adaptations),
-            value = f.adaptationsText,
-            onValueChange = { v -> vm.edit { it.copy(adaptationsText = v) } },
-            error = e.at("adaptationsText")?.text(),
-            singleLine = false,
-        )
-        CheckRow(stringResource(R.string.pcf_companion), f.companionAllowed, { c -> vm.edit { it.copy(companionAllowed = c) } })
+    } else {
+        ProblemLine(e.at("disabilityTypes"))
     }
+    // For every course, a standard one too
     KursbulTextField(
-        label = stringResource(R.string.pcf_health_warnings),
+        label = optional(stringResource(R.string.pcf_adaptations)),
+        value = f.adaptationsText,
+        onValueChange = { v -> vm.edit { it.copy(adaptationsText = v.take(CourseLimits.ADAPTATIONS)) } },
+        error = e.at("adaptationsText")?.text(),
+        singleLine = false,
+    )
+    CheckRow(stringResource(R.string.pcf_companion), f.companionAllowed, { c -> vm.edit { it.copy(companionAllowed = c) } })
+    KursbulTextField(
+        label = optional(stringResource(R.string.pcf_health_warnings)),
         value = f.healthWarnings,
-        onValueChange = { v -> vm.edit { it.copy(healthWarnings = v) } },
+        onValueChange = { v -> vm.edit { it.copy(healthWarnings = v.take(CourseLimits.HEALTH_WARNINGS)) } },
         error = e.at("healthWarnings")?.text(),
         hint = stringResource(R.string.pcf_health_warnings_hint),
         singleLine = false,
     )
-    if (f.sports) {
-        CheckRow(
-            text = stringResource(R.string.pcf_health_report),
-            checked = f.healthReportRequired,
-            onChange = { c -> vm.edit { it.copy(healthReportRequired = c) } },
-            hint = stringResource(R.string.pcf_health_report_hint),
-        )
-    }
 }
 
 private val DISABILITIES = listOf(
@@ -469,7 +528,9 @@ private fun ScheduleTab(state: CourseFormState, vm: CourseFormViewModel) {
             )
             if (f.periodType != null && f.periodType != PeriodType.ALL_YEAR) {
                 DateField(stringResource(R.string.pcf_start_date), f.startDate, { v -> vm.edit { it.copy(startDate = v) } }, invalid = e.at("dates") != null)
-                DateField(stringResource(R.string.pcf_end_date), f.endDate, { v -> vm.edit { it.copy(endDate = v) } }, invalid = e.at("dates") != null)
+                DateField(stringResource(R.string.pcf_end_date), f.endDate, { v -> vm.edit { it.copy(endDate = v) } }, invalid = e.at("dates") != null, min = runCatching { LocalDate.parse(f.startDate) }.getOrNull())
+                ProblemLine(e.at("dates"))
+            } else {
                 ProblemLine(e.at("dates"))
             }
         }
@@ -477,13 +538,13 @@ private fun ScheduleTab(state: CourseFormState, vm: CourseFormViewModel) {
     PanelGroupCard(title = stringResource(R.string.pcf_sec_schedule), tone = PanelTone.SPORTS) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { SlotRows(f, e, vm) }
     }
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_price), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_price), tone = PanelTone.CRAFTS) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { PriceFields(f, e, vm) }
     }
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_discount), tone = PanelTone.ART) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_discount), tone = PanelTone.MUSIC) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { DiscountFields(f, e, vm) }
     }
-    PanelGroupCard(title = stringResource(R.string.pcf_sec_equipment), tone = PanelTone.CRAFTS) {
+    PanelGroupCard(title = stringResource(R.string.pcf_sec_equipment), tone = PanelTone.ART) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) { EquipmentFields(f, e, vm) }
     }
     PanelGroupCard(title = stringResource(R.string.pcf_sec_fees), tone = PanelTone.EDUCATION) {
@@ -519,14 +580,14 @@ private fun SlotRows(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFormV
     if (f.slots.size < CourseLimits.SLOTS) {
         SecondaryButton(
             text = stringResource(R.string.pcf_add_slot),
-            onClick = { vm.edit { it.copy(slots = it.slots + SlotForm(day = it.slots.lastOrNull()?.day ?: 1)) } },
+            onClick = { vm.edit { it.copy(slots = it.slots + SlotForm(day = it.slots.lastOrNull()?.let { last -> last.day % 7 + 1 } ?: 1)) } },
             icon = R.drawable.ic_plus,
         )
     }
     KursbulTextField(
-        label = stringResource(R.string.pcf_capacity),
+        label = optional(stringResource(R.string.pcf_capacity)),
         value = f.capacity,
-        onValueChange = { v -> vm.edit { it.copy(capacity = v) } },
+        onValueChange = { v -> vm.edit { it.copy(capacity = v.take(6)) } },
         error = e.at("capacity")?.text(),
         hint = stringResource(R.string.pcf_capacity_hint),
         keyboardType = KeyboardType.Number,
@@ -537,7 +598,7 @@ private fun SlotRows(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFormV
 private fun PriceFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFormViewModel) {
     LabeledSwitch(
         label = stringResource(R.string.pcf_is_free),
-        options = listOf(false to stringResource(R.string.pcf_free_no), true to stringResource(R.string.pcf_free_yes)),
+        options = listOf(true to stringResource(R.string.pcf_free_yes), false to stringResource(R.string.pcf_free_no)),
         selected = f.free,
         onSelect = { v -> vm.edit { CourseFormRules.changeFree(it, v) } },
         problem = e.at("free"),
@@ -557,11 +618,13 @@ private fun PriceFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFo
             onSelect = { v -> vm.edit { it.copy(billingPeriod = v) } },
             problem = e.at("billingPeriod"),
         )
+    } else {
+        ProblemLine(e.at("price"))
     }
     KursbulTextField(
-        label = stringResource(R.string.pcf_price_notes),
+        label = optional(stringResource(R.string.pcf_price_notes)),
         value = f.priceNotes,
-        onValueChange = { v -> vm.edit { it.copy(priceNotes = v) } },
+        onValueChange = { v -> vm.edit { it.copy(priceNotes = v.take(CourseLimits.PRICE_NOTES)) } },
         error = e.at("priceNotes")?.text(),
         hint = stringResource(R.string.pcf_price_notes_hint),
     )
@@ -600,19 +663,18 @@ private fun DiscountFields(f: CourseForm, e: Map<String, FormProblem>, vm: Cours
                     error = e.at("discountValue")?.text(),
                     keyboardType = KeyboardType.Decimal,
                 )
-                DateField(stringResource(R.string.pcf_discount_ends), f.discountEndsAt, { v -> vm.edit { it.copy(discountEndsAt = v) } }, clearable = true)
+                DateField(optional(stringResource(R.string.pcf_discount_ends)), f.discountEndsAt, { v -> vm.edit { it.copy(discountEndsAt = v) } }, clearable = true)
                 val ended = CourseFormRules.discountEnded(f.discountEndsAt, LocalDate.now().toString())
-                Text(
-                    stringResource(if (ended) R.string.pcf_discount_ended else R.string.pcf_discount_ends_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (ended) KursbulTheme.colors.error else muted,
-                )
+                Text(stringResource(R.string.pcf_discount_ends_hint), style = MaterialTheme.typography.bodySmall, color = muted)
+                if (ended) MessageBox(kind = MessageKind.WARNING, text = stringResource(R.string.pcf_discount_ended))
                 CourseFormRules.pricePreview(f)?.let { p ->
                     val locale = currentLocale()
-                    MessageBox(
-                        kind = MessageKind.INFO,
-                        text = stringResource(R.string.pcf_preview, PriceFormat.money(p.old, "TRY", locale), PriceFormat.money(p.now, "TRY", locale)),
-                    )
+                    val colors = KursbulTheme.colors
+                    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
+                        Text(stringResource(R.string.pcf_preview), style = MaterialTheme.typography.bodyMedium, color = colors.ink)
+                        Text(PriceFormat.money(p.old, "TRY", locale), style = MaterialTheme.typography.bodyMedium.copy(textDecoration = TextDecoration.LineThrough), color = colors.muted)
+                        Text(PriceFormat.withPeriod(p.now, "TRY", f.billingPeriod, locale, priceUnits()), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+                    }
                 }
             }
         }
@@ -640,15 +702,15 @@ private fun EquipmentFields(f: CourseForm, e: Map<String, FormProblem>, vm: Cour
             KursbulTextField(
                 label = stringResource(R.string.pcf_equipment_description),
                 value = f.equipmentDescription,
-                onValueChange = { v -> vm.edit { it.copy(equipmentDescription = v) } },
+                onValueChange = { v -> vm.edit { it.copy(equipmentDescription = v.take(CourseLimits.EQUIPMENT_DESCRIPTION)) } },
                 error = e.at("equipmentDescription")?.text(),
                 hint = stringResource(R.string.pcf_equipment_description_hint),
             )
         }
         KursbulTextField(
-            label = stringResource(R.string.pcf_equipment_cost),
+            label = optional(stringResource(R.string.pcf_equipment_cost)),
             value = f.equipmentCostNote,
-            onValueChange = { v -> vm.edit { it.copy(equipmentCostNote = v) } },
+            onValueChange = { v -> vm.edit { it.copy(equipmentCostNote = v.take(CourseLimits.EQUIPMENT_COST_NOTE)) } },
             error = e.at("equipmentCostNote")?.text(),
             hint = stringResource(R.string.pcf_equipment_cost_hint),
         )
@@ -670,9 +732,9 @@ private fun FeeFields(f: CourseForm, e: Map<String, FormProblem>, vm: CourseForm
             KursbulTextField(
                 label = stringResource(R.string.pcf_fee_name, i + 1),
                 value = fee,
-                onValueChange = { v -> vm.edit { it.copy(otherFees = it.otherFees.mapIndexed { j, x -> if (j == i) v else x }) } },
+                onValueChange = { v -> vm.edit { it.copy(otherFees = it.otherFees.mapIndexed { j, x -> if (j == i) v.take(CourseLimits.OTHER_FEE_NAME) else x }) } },
             )
-            QuietButton(text = stringResource(R.string.pcf_remove_fee, i + 1), onClick = { vm.edit { it.copy(otherFees = it.otherFees.filterIndexed { j, _ -> j != i }) } })
+            QuietButton(text = stringResource(R.string.pcf_remove_fee, i + 1), onClick = { vm.edit { it.copy(otherFees = it.otherFees.filterIndexed { j, _ -> j != i }) } }, icon = R.drawable.ic_x_circle, danger = true)
         }
         ProblemLine(e.at("otherFees"))
         if (f.otherFees.size < CourseLimits.OTHER_FEES) {

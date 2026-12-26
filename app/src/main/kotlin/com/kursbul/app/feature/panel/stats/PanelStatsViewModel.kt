@@ -2,6 +2,8 @@ package com.kursbul.app.feature.panel.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.Providers
 import com.kursbul.core.api.Stats
@@ -47,6 +49,8 @@ data class StatsState(
     val who: Part<WhoApplies> = Part.Loading,
     val demand: Part<DemandStats> = Part.Loading,
     val refreshing: Boolean = false,
+    /** Why the last part that failed did not load. */
+    val loadError: ErrorText? = null,
 )
 
 /**
@@ -124,12 +128,17 @@ class PanelStatsViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                if (e.status == 403 && e.code == "PLAN_FEATURE_NOT_INCLUDED") Part.Locked else Part.Failed
-            } catch (_: Exception) {
-                Part.Failed
+                if (e.status == 403 && e.code == "PLAN_FEATURE_NOT_INCLUDED") Part.Locked else failed(e)
+            } catch (e: Exception) {
+                failed(e)
             }
             _state.update { it.set(result).copy(refreshing = false) }
         }
+    }
+
+    private fun failed(e: Exception): Part<Nothing> {
+        _state.update { it.copy(loadError = e.toPanelErrorText()) }
+        return Part.Failed
     }
 
     private suspend fun <T> guard(block: suspend () -> T): T? = try {

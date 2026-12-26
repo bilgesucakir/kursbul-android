@@ -77,7 +77,7 @@ fun LocationPinMap(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, co
     )
     Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
         QuietButton(text = stringResource(if (lat == null) R.string.ploc_pin_place else R.string.ploc_pin_move), onClick = { open = true })
-        if (lat != null) QuietButton(text = stringResource(R.string.ploc_pin_remove), onClick = { onPin(null, null) }, danger = true)
+        if (lat != null) QuietButton(text = stringResource(R.string.ploc_pin_remove), onClick = { onPin(null, null) }, icon = R.drawable.ic_x_circle, danger = true)
     }
     if (open) {
         Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {

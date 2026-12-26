@@ -51,3 +51,15 @@ fun webAddress(raw: String?): String? {
     val upgraded = if (full.startsWith("http://", ignoreCase = true)) "https://" + full.substring(7) else full
     return if (upgraded.startsWith("https://", ignoreCase = true) && upgraded.length > 8 && !upgraded.any { it.isWhitespace() }) upgraded else null
 }
+
+/** Opens a link the kurum wrote in an event. It may be http or https; anything else is refused. False when nothing could open it. */
+fun openLink(context: Context, url: String): Boolean {
+    val uri = url.toUri()
+    if (uri.scheme != "https" && uri.scheme != "http") return false
+    return try {
+        context.startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+}

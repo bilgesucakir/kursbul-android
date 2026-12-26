@@ -30,9 +30,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.border
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.PANEL_ERROR_TEXTS
 import com.kursbul.app.ui.components.ConsentRow
 import com.kursbul.app.ui.components.DropdownField
 import com.kursbul.app.ui.components.SegmentedSwitch
@@ -107,35 +110,37 @@ fun FormProblem.text(): String = when (code) {
     FormProblem.Code.ADDRESS_FOR_EXACT -> stringResource(R.string.ploc_v_address_exact)
     FormProblem.Code.PIN_FOR_EXACT -> stringResource(R.string.ploc_v_pin_exact)
     FormProblem.Code.ACCESSIBILITY_INCOMPLETE -> stringResource(R.string.ploc_v_access)
-    FormProblem.Code.SERVER -> stringResource(R.string.pcf_v_server)
+    FormProblem.Code.SERVER -> stringResource(PANEL_ERROR_TEXTS[apiCode] ?: R.string.pcf_v_server)
 }
 
 /** A label, a list that opens, and the problem under it. */
 @Composable
-fun <T> LabeledDropdown(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null) {
+fun <T> LabeledDropdown(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null, error: String? = null, group: ((T) -> String?)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         FieldLabel(label)
-        DropdownField(placeholder = stringResource(R.string.pcf_choose), options = options, selected = selected, onSelect = onSelect, invalid = problem != null)
+        DropdownField(group = group, placeholder = stringResource(R.string.pcf_choose), options = options, selected = selected, onSelect = onSelect, invalid = problem != null || error != null)
         ProblemLine(problem)
+        if (error != null) FieldErrorText(error)
     }
 }
 
 /** A labelled choice of two or three short answers; nothing is chosen while [selected] is null (web radio Tri ''). */
 @Composable
-fun <T> LabeledSwitch(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null) {
+fun <T> LabeledSwitch(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null, error: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         FieldLabel(label)
         @Suppress("UNCHECKED_CAST")
         SegmentedSwitch(options = options as List<Pair<T?, String>>, selected = selected, onSelect = { v -> if (v != null) onSelect(v) })
         ProblemLine(problem)
+        if (error != null) FieldErrorText(error)
     }
 }
 
 /** A tick box row with its sentence and an optional grey line under it. */
 @Composable
-fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, hint: String? = null) {
+fun CheckRow(text: String, checked: Boolean, onChange: (Boolean) -> Unit, hint: String? = null, enabled: Boolean = true) {
     Column {
-        ConsentRow(checked = checked, onCheckedChange = onChange, text = text, linkText = null, onLinkClick = {})
+        ConsentRow(checked = checked, onCheckedChange = onChange, text = text, linkText = null, onLinkClick = {}, enabled = enabled)
         if (hint != null) {
             Text(text = hint, style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted, modifier = Modifier.padding(start = KursbulSpacing.s6))
         }
@@ -150,8 +155,8 @@ private fun PickerBox(shown: String?, placeholder: String, invalid: Boolean, onO
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = KursbulSpacing.target)
-            .background(colors.field, KursbulShapes.control)
-            .then(if (invalid) Modifier.border(1.dp, colors.error, KursbulShapes.control) else Modifier)
+            .background(colors.field, KursbulShapes.quiet)
+            .then(if (invalid) Modifier.border(1.dp, colors.error, KursbulShapes.quiet) else Modifier)
             .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = KursbulSpacing.s3),
         verticalAlignment = Alignment.CenterVertically,
@@ -171,15 +176,35 @@ private val SHOWN_DATE = DateTimeFormatter.ofPattern("dd.MM.yyyy")
 /** A date ("yyyy-MM-dd" or "") chosen in the calendar; [clearable] adds Temizle. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DateField(label: String, value: String, onChange: (String) -> Unit, invalid: Boolean = false, clearable: Boolean = false) {
+fun DateField(
+    label: String,
+    value: String,
+    onChange: (String) -> Unit,
+    invalid: Boolean = false,
+    clearable: Boolean = false,
+    /** Days before [min] and after [max] are grey, as on the web. */
+    min: LocalDate? = null,
+    max: LocalDate? = null,
+    error: String? = null,
+) {
     var open by remember { mutableStateOf(false) }
     val date = runCatching { LocalDate.parse(value) }.getOrNull()
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         FieldLabel(label)
-        PickerBox(shown = date?.format(SHOWN_DATE), placeholder = stringResource(R.string.pcf_pick_date), invalid = invalid, onOpen = { open = true })
+        PickerBox(shown = date?.format(SHOWN_DATE), placeholder = stringResource(R.string.pcf_pick_date), invalid = invalid || error != null, onOpen = { open = true })
+        if (error != null) FieldErrorText(error)
     }
     if (open) {
-        val picker = rememberDatePickerState(initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli())
+        val picker = rememberDatePickerState(
+            initialSelectedDateMillis = date?.atStartOfDay(ZoneOffset.UTC)?.toInstant()?.toEpochMilli(),
+            selectableDates = object : androidx.compose.material3.SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                    val d = Instant.ofEpochMilli(utcTimeMillis).atZone(ZoneOffset.UTC).toLocalDate()
+                    return (min == null || d >= min) && (max == null || d <= max)
+                }
+                override fun isSelectableYear(year: Int): Boolean = (min == null || year >= min.year) && (max == null || year <= max.year)
+            },
+        )
         DatePickerDialog(
             onDismissRequest = { open = false },
             confirmButton = {
@@ -200,10 +225,21 @@ fun DateField(label: String, value: String, onChange: (String) -> Unit, invalid:
     }
 }
 
+/** The line under a field that says what is wrong. */
+@Composable
+internal fun FieldErrorText(text: String) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelMedium,
+        color = KursbulTheme.colors.error,
+        modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite },
+    )
+}
+
 /** A time ("HH:mm" or "") chosen on the 24-hour clock. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TimeField(label: String, value: String, onChange: (String) -> Unit, invalid: Boolean, modifier: Modifier = Modifier) {
+fun TimeField(label: String, value: String, onChange: (String) -> Unit, invalid: Boolean, modifier: Modifier = Modifier, clearable: Boolean = false) {
     var open by remember { mutableStateOf(false) }
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         FieldLabel(label)
@@ -218,7 +254,7 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit, invalid:
         )
         AlertDialog(
             onDismissRequest = { open = false },
-            containerColor = KursbulTheme.colors.surface,
+            containerColor = KursbulTheme.colors.raised,
             confirmButton = {
                 TextButton(onClick = {
                     onChange(String.format(java.util.Locale.ROOT, "%02d:%02d", picker.hour, picker.minute))
@@ -226,7 +262,10 @@ fun TimeField(label: String, value: String, onChange: (String) -> Unit, invalid:
                 }) { Text(stringResource(R.string.pcf_ok)) }
             },
             dismissButton = {
-                TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
+                Row {
+                    if (clearable && value.isNotEmpty()) TextButton(onClick = { onChange(""); open = false }) { Text(stringResource(R.string.pcf_clear)) }
+                    TextButton(onClick = { open = false }) { Text(stringResource(R.string.action_cancel)) }
+                }
             },
             text = { TimePicker(state = picker) },
         )

@@ -2,7 +2,8 @@ package com.kursbul.app.feature.panel.space
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.kursbul.core.api.ApiError
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.SpaceStaff
 import com.kursbul.core.model.Announcement
 import com.kursbul.core.model.CourseEvent
@@ -23,7 +24,10 @@ enum class EventWhen { ALL, UPCOMING, PAST }
 /** The open form: a new one (`id` null) or one item being edited in place. */
 data class SpaceForm(val view: SpaceView, val id: String?)
 
-enum class SpaceNotice { ANNOUNCEMENT_SAVED, ANNOUNCEMENT_DELETED, EVENT_SAVED, EVENT_DELETED, ARCHIVED, PLAN, FAILED }
+/** The item the "silinsin mi?" question is about. */
+data class SpaceDelete(val view: SpaceView, val id: String, val title: String)
+
+enum class SpaceNotice { ANNOUNCEMENT_SAVED, ANNOUNCEMENT_DELETED, EVENT_SAVED, EVENT_DELETED }
 
 data class CourseSpaceState(
     val view: SpaceView = SpaceView.ANNOUNCEMENTS,
@@ -35,6 +39,7 @@ data class CourseSpaceState(
     val loading: Boolean = true,
     val loadingMore: Boolean = false,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val form: SpaceForm? = null,
     val announcementForm: SpaceForms.AnnouncementValues = SpaceForms.AnnouncementValues(),
     val announcementErrors: Set<SpaceForms.AnnouncementField> = emptySet(),
@@ -42,8 +47,10 @@ data class CourseSpaceState(
     val eventErrors: Map<SpaceForms.EventField, SpaceForms.EventProblem> = emptyMap(),
     val busy: Boolean = false,
     val notice: SpaceNotice? = null,
+    /** Why the last action did not work; shown in the open form, or above the list. */
+    val error: ErrorText? = null,
     /** The item waiting for "Sil" in the dialog. */
-    val deleting: Pair<SpaceView, String>? = null,
+    val deleting: SpaceDelete? = null,
 ) {
     val hasMore: Boolean get() = page + 1 < totalPages
 }
@@ -68,12 +75,12 @@ class CourseSpaceViewModel(
 
     fun show(view: SpaceView) {
         if (view == SpaceView.EVENTS && !eventsShown) return
-        _state.update { it.copy(view = view, form = null, notice = null) }
+        _state.update { it.copy(view = view, form = null, notice = null, error = null) }
         load()
     }
 
     fun showWhen(w: EventWhen) {
-        _state.update { it.copy(whenFilter = w, form = null, notice = null) }
+        _state.update { it.copy(whenFilter = w, form = null, notice = null, error = null) }
         load()
     }
 
@@ -105,8 +112,8 @@ class CourseSpaceViewModel(
                 _state.update { it.copy(announcements = a, events = e, page = pages.first, totalPages = pages.second, loading = false, failed = false) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = !quiet || it.failed) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = !quiet || it.failed, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -121,8 +128,8 @@ class CourseSpaceViewModel(
                 _state.update { it.copy(announcements = it.announcements + a, events = it.events + e, page = pages.first, totalPages = pages.second, loadingMore = false) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loadingMore = false, notice = SpaceNotice.FAILED) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loadingMore = false, error = e.toPanelErrorText()) }
             }
         }
     }
@@ -133,7 +140,7 @@ class CourseSpaceViewModel(
         val v = _state.value.view
         _state.update {
             it.copy(
-                form = SpaceForm(v, null), notice = null,
+                form = SpaceForm(v, null), notice = null, error = null,
                 announcementForm = SpaceForms.AnnouncementValues(), announcementErrors = emptySet(),
                 eventForm = SpaceForms.EventValues(), eventErrors = emptyMap(),
             )
@@ -141,7 +148,7 @@ class CourseSpaceViewModel(
     }
 
     fun editAnnouncement(a: Announcement) = _state.update {
-        it.copy(form = SpaceForm(SpaceView.ANNOUNCEMENTS, a.id), notice = null, announcementErrors = emptySet(),
+        it.copy(form = SpaceForm(SpaceView.ANNOUNCEMENTS, a.id), notice = null, error = null, announcementErrors = emptySet(),
             announcementForm = SpaceForms.AnnouncementValues(a.title, a.body, a.pinned))
     }
 
@@ -150,7 +157,7 @@ class CourseSpaceViewModel(
         val end = e.endsAt?.let(SpaceForms::fromInstant)
         _state.update {
             it.copy(
-                form = SpaceForm(SpaceView.EVENTS, e.id), notice = null, eventErrors = emptyMap(),
+                form = SpaceForm(SpaceView.EVENTS, e.id), notice = null, error = null, eventErrors = emptyMap(),
                 eventForm = SpaceForms.EventValues(
                     title = e.title, startDate = start?.first.orEmpty(), startTime = start?.second.orEmpty(),
                     endDate = end?.first.orEmpty(), endTime = end?.second.orEmpty(),
@@ -160,7 +167,9 @@ class CourseSpaceViewModel(
         }
     }
 
-    fun closeForm() = _state.update { it.copy(form = null) }
+    fun closeForm() = _state.update { it.copy(form = null, error = null) }
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+    fun clearError() = _state.update { it.copy(error = null) }
     fun editAnnouncementForm(f: SpaceForms.AnnouncementValues) = _state.update { it.copy(announcementForm = f, announcementErrors = emptySet()) }
     fun editEventForm(f: SpaceForms.EventValues) = _state.update { it.copy(eventForm = f, eventErrors = emptyMap()) }
 
@@ -186,7 +195,7 @@ class CourseSpaceViewModel(
         }
     }
 
-    fun askDelete(view: SpaceView, id: String) = _state.update { it.copy(deleting = view to id) }
+    fun askDelete(view: SpaceView, id: String, title: String) = _state.update { it.copy(deleting = SpaceDelete(view, id, title)) }
     fun cancelDelete() = _state.update { it.copy(deleting = null) }
 
     fun confirmDelete() {
@@ -198,7 +207,7 @@ class CourseSpaceViewModel(
 
     private fun write(done: SpaceNotice, call: suspend () -> Unit) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, notice = null) }
+        _state.update { it.copy(busy = true, notice = null, error = null) }
         viewModelScope.launch {
             try {
                 call()
@@ -206,15 +215,8 @@ class CourseSpaceViewModel(
                 load(quiet = true)
             } catch (c: CancellationException) {
                 throw c
-            } catch (e: ApiError) {
-                val n = when (e.code) {
-                    "COURSE_ARCHIVED" -> SpaceNotice.ARCHIVED
-                    "PLAN_FEATURE_NOT_INCLUDED" -> SpaceNotice.PLAN
-                    else -> SpaceNotice.FAILED
-                }
-                _state.update { it.copy(busy = false, deleting = null, notice = n) }
-            } catch (_: Exception) {
-                _state.update { it.copy(busy = false, deleting = null, notice = SpaceNotice.FAILED) }
+            } catch (e: Exception) {
+                _state.update { it.copy(busy = false, deleting = null, error = e.toPanelErrorText()) }
             }
         }
     }

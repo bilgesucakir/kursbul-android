@@ -30,7 +30,9 @@ import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.dues.day
+import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
@@ -40,9 +42,14 @@ import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
+import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.ExcelButton
+import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.optional
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -56,6 +63,7 @@ import com.kursbul.core.panel.EquipmentRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -103,7 +111,9 @@ data class EquipmentListState(
     val failed: Boolean = false,
     val items: List<EquipmentItem> = emptyList(),
     val pages: Int = 0,
-    val overdue: List<EquipmentLoan> = emptyList(),
+    val loadError: ErrorText? = null,
+    /** The item that already has the typed name: offered to increase instead (web EquipmentNewView). */
+    val existing: EquipmentItem? = null,
     val overdueTotal: Long = 0,
     val adding: Boolean = false,
     val name: String = "",
@@ -136,21 +146,24 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
         _state.update { it.copy(loading = it.items.isEmpty(), failed = false) }
         job = viewModelScope.launch {
             try {
-                val list = async { api.list(providerId, s.q, s.page) }
-                val late = async { runCatching { api.overdue(providerId, 0) }.getOrNull() }
-                val l = list.await()
-                val o = late.await()
-                _state.update { it.copy(loading = false, items = l.items, pages = l.pages, overdue = o?.items.orEmpty(), overdueTotal = o?.totalElements ?: 0) }
+                // a scope of its own: a failed part lands in the catch below instead of ending the app
+                coroutineScope {
+                    val list = async { api.list(providerId, s.q, s.page) }
+                    val late = async { runCatching { api.overdue(providerId, 0) }.getOrNull() }
+                    val l = list.await()
+                    val o = late.await()
+                    _state.update { it.copy(loading = false, items = l.items, pages = l.pages, overdueTotal = o?.totalElements ?: 0) }
+                }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }
 
-    fun openAdd(open: Boolean) = _state.update { it.copy(adding = open, name = "", quantity = "", note = "", nameError = null, quantityError = null, error = null) }
-    fun name(v: String) = _state.update { it.copy(name = v.take(EquipmentRules.NAME_MAX), nameError = null) }
+    fun openAdd(open: Boolean) = _state.update { it.copy(adding = open, name = "", quantity = "", note = "", nameError = null, quantityError = null, error = null, existing = null) }
+    fun name(v: String) = _state.update { it.copy(name = v.take(EquipmentRules.NAME_MAX), nameError = null, existing = null) }
     fun quantity(v: String) = _state.update { it.copy(quantity = v.take(12), quantityError = null) }
     fun note(v: String) = _state.update { it.copy(note = v.take(EquipmentRules.NOTE_MAX)) }
 
@@ -164,7 +177,7 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
             _state.update { it.copy(nameError = nameErr, quantityError = qErr) }
             return
         }
-        _state.update { it.copy(saving = true, error = null) }
+        _state.update { it.copy(saving = true, error = null, existing = null) }
         viewModelScope.launch {
             try {
                 val item = api.create(providerId, EquipmentCreate(s.name.trim(), (q as Result.Ok).value, s.note.trim().ifEmpty { null }))
@@ -172,17 +185,34 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                _state.update { it.copy(saving = false, error = equipmentErrorRes(e)) }
+                val same = if ((e as? ApiError)?.code == "EQUIPMENT_ALREADY_EXISTS") sameName(s.name) else null
+                _state.update { it.copy(saving = false, existing = same, error = if (same == null) equipmentErrorRes(e) else null) }
             }
         }
+    }
+
+    private suspend fun sameName(name: String): EquipmentItem? {
+        val key = name.trim().lowercase(TR)
+        return runCatching { api.list(providerId, name.trim(), 0).items }.getOrNull()?.firstOrNull { it.name.trim().lowercase(TR) == key }
     }
 
     fun createdShown() = _state.update { it.copy(createdId = null) }
 }
 
+private val TR = java.util.Locale.forLanguageTag("tr")
+
 /** [canWrite] is the EQUIPMENT plan feature; [refreshKey] goes up when an item page changed something. */
 @Composable
-fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBack: () -> Unit, onOpen: (String) -> Unit, onImport: () -> Unit) {
+fun EquipmentScreen(
+    providerId: String,
+    canWrite: Boolean,
+    refreshKey: Int,
+    onBack: () -> Unit,
+    onOpen: (String) -> Unit,
+    onAction: (String, ItemAction) -> Unit,
+    onOverdue: () -> Unit,
+    onImport: () -> Unit,
+) {
     val vm = appViewModel(key = "equipment-$providerId") { c, _ -> EquipmentListViewModel(providerId, c.equipmentAdmin) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
@@ -191,38 +221,27 @@ fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBa
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_equipment), onBack) }, quiet = true) {
         if (canWrite && !state.adding) ExcelButton(text = stringResource(R.string.pxl_import), onClick = onImport, icon = R.drawable.ic_upload)
         if (!canWrite) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.peq_plan_notice))
-        else if (state.adding) AddCard(state, vm)
+        else if (state.adding) AddCard(state, vm, onIncrease = { id -> vm.openAdd(false); onAction(id, ItemAction.INCREASE) })
         else PrimaryButton(text = stringResource(R.string.peq_add), onClick = { vm.openAdd(true) }, icon = R.drawable.ic_plus)
+        if (state.overdueTotal > 0) {
+            QuietPill(
+                text = stringResource(R.string.peq_overdue_count, state.overdueTotal.toInt()),
+                kind = PillKind.DANGER,
+                modifier = Modifier.clickable(role = Role.Button, onClick = onOverdue),
+            )
+        }
         KursbulTextField(label = stringResource(R.string.peq_search), value = state.search, onValueChange = vm::typing, imeAction = ImeAction.Search, onImeAction = vm::search)
         if (state.q.isNotEmpty()) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
         when {
             state.loading -> LoadingBlock()
-            state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = "", onRetry = vm::refresh)
+            state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::refresh)
             state.items.isEmpty() && state.q.isNotEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_filter_title), text = stringResource(R.string.peq_empty_filter_text))
             state.items.isEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_title), text = stringResource(R.string.peq_empty_text))
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
-                    state.items.forEach { ItemRow(it, onOpen = { onOpen(it.id) }) }
+                    state.items.forEach { ItemRow(it, canWrite, onOpen = { onOpen(it.id) }, onAction = { a -> onAction(it.id, a) }) }
                 }
                 if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
-            }
-        }
-        if (state.overdue.isNotEmpty()) {
-            PanelGroupCard(title = stringResource(R.string.peq_overdue_title), tone = PanelTone.ART, count = state.overdueTotal.toInt()) {
-                for (l in state.overdue) {
-                    Column(
-                        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(colors.field, KursbulShapes.card)
-                            .clickable(role = Role.Button, onClick = { onOpen(l.itemId) })
-                            .padding(KursbulSpacing.s4),
-                    ) {
-                        Text(l.name.ifBlank { stringResource(R.string.pstu_unnamed) }, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-                        Text(stringResource(R.string.peq_overdue_line, l.itemName, l.outstandingQuantity), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-                        l.expectedBackOn?.let { Text(stringResource(R.string.peq_expected, day(it)), style = MaterialTheme.typography.bodyMedium, color = colors.error) }
-                    }
-                }
             }
         }
         ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false) { equipment(providerId) }
@@ -230,7 +249,7 @@ fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBa
 }
 
 @Composable
-private fun AddCard(state: EquipmentListState, vm: EquipmentListViewModel) {
+private fun AddCard(state: EquipmentListState, vm: EquipmentListViewModel, onIncrease: (String) -> Unit) {
     D3Card {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
             Text(stringResource(R.string.peq_add), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.ink)
@@ -242,17 +261,23 @@ private fun AddCard(state: EquipmentListState, vm: EquipmentListViewModel) {
                 error = state.quantityError?.let { stringResource(it) },
                 keyboardType = KeyboardType.Number,
             )
-            KursbulTextField(label = stringResource(R.string.peq_note), value = state.note, onValueChange = vm::note, hint = stringResource(R.string.peq_note_hint), singleLine = false)
+            KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.note, onValueChange = vm::note, hint = stringResource(R.string.peq_note_hint), singleLine = false)
             state.error?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
-            PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::create, busy = state.saving)
+            state.existing?.let { x ->
+                MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.peq_exists, x.name, x.totalQuantity)) {
+                    SecondaryButton(text = stringResource(R.string.peq_increase), onClick = { onIncrease(x.id) }, icon = R.drawable.ic_plus, fill = false)
+                }
+            }
+            PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::create, busy = state.saving, icon = R.drawable.ic_check)
             QuietButton(text = stringResource(R.string.pc_cancel), onClick = { vm.openAdd(false) }, enabled = !state.saving)
         }
     }
 }
 
-/** The name, then Toplam · Öğrencilerde · Depoda; "Depoda yok" when none is left in storage. */
+/** The name, the three numbers in their colours (out orange, in storage green, none left red) and the actions (web EquipmentView row). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-private fun ItemRow(i: EquipmentItem, onOpen: () -> Unit) {
+private fun ItemRow(i: EquipmentItem, canWrite: Boolean, onOpen: () -> Unit, onAction: (ItemAction) -> Unit) {
     val colors = KursbulTheme.colors
     Column(
         verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
@@ -265,7 +290,28 @@ private fun ItemRow(i: EquipmentItem, onOpen: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(i.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.primaryText, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
         }
-        Text(stringResource(R.string.peq_numbers, i.totalQuantity, i.outQuantity, i.availableQuantity), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+            Count(stringResource(R.string.peq_total), i.totalQuantity, colors.ink)
+            Count(stringResource(R.string.peq_out), i.outQuantity, if (i.outQuantity > 0) colors.warning else colors.muted)
+            Count(stringResource(R.string.peq_available), i.availableQuantity, if (i.availableQuantity > 0) colors.success else colors.error)
+        }
+        if (canWrite) {
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                if (i.availableQuantity > 0) SecondaryButton(text = stringResource(R.string.peq_give), onClick = { onAction(ItemAction.GIVE) }, icon = R.drawable.ic_apply, fill = false, compact = true)
+                // Who has it is on the item page, with Geri al on every row
+                if (i.outQuantity > 0) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = onOpen, icon = R.drawable.ic_undo, fill = false, compact = true)
+                SecondaryButton(text = stringResource(R.string.peq_increase), onClick = { onAction(ItemAction.INCREASE) }, icon = R.drawable.ic_plus, fill = false, compact = true)
+            }
+        }
         if (i.availableQuantity == 0) Text(stringResource(R.string.peq_none_in_storage), style = MaterialTheme.typography.bodySmall, color = colors.error)
+    }
+}
+
+/** "Depoda 12": the label grey, the number in its colour. */
+@Composable
+private fun Count(label: String, n: Int, color: androidx.compose.ui.graphics.Color) {
+    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
+        Text(n.toString(), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = color)
     }
 }

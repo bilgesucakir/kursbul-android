@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.DuesRecord
 import com.kursbul.core.api.EquipmentLoan
 import com.kursbul.core.api.StudentAdmin
@@ -20,7 +22,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 /** One section: [data] null while it loads the first time. */
-data class Section<T>(val data: T? = null, val failed: Boolean = false)
+data class Section<T>(val data: T? = null, val failed: Boolean = false, val error: ErrorText? = null)
 
 data class HeldEquipment(val held: Int, val open: List<EquipmentLoan>, val past: List<EquipmentLoan>, val page: Int, val hasMore: Boolean)
 
@@ -54,20 +56,20 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
     }
 
     /** Runs [block]; a failure goes to [failed], a cancelled run changes nothing. */
-    private fun read(failed: () -> Unit, block: suspend () -> Unit): Job = viewModelScope.launch {
+    private fun read(failed: (ErrorText) -> Unit, block: suspend () -> Unit): Job = viewModelScope.launch {
         try {
             block()
         } catch (c: CancellationException) {
             throw c
-        } catch (_: Exception) {
-            failed()
+        } catch (e: Exception) {
+            failed(e.toPanelErrorText())
         }
     }
 
     fun attendancePage(page: Int) {
         val f = _state.value.applied
         attendanceJob?.cancel()
-        attendanceJob = read({ _state.update { it.copy(attendance = it.attendance.copy(failed = true)) } }) {
+        attendanceJob = read({ why -> _state.update { it.copy(attendance = it.attendance.copy(failed = true, error = why)) } }) {
             val res = api.attendance(providerId, studentId, f.courseId, f.from.ifEmpty { null }, f.to.ifEmpty { null }, page)
             _state.update { it.copy(attendance = Section(res)) }
         }
@@ -86,7 +88,7 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
 
     fun duesPage(page: Int) {
         duesJob?.cancel()
-        duesJob = read({ _state.update { it.copy(dues = it.dues.copy(failed = true)) } }) {
+        duesJob = read({ why -> _state.update { it.copy(dues = it.dues.copy(failed = true, error = why)) } }) {
             val res = api.dues(providerId, studentId, page)
             _state.update { it.copy(dues = Section(res)) }
         }
@@ -94,7 +96,7 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
 
     fun loadEquipment() {
         equipmentJob?.cancel()
-        equipmentJob = read({ _state.update { it.copy(equipment = it.equipment.copy(failed = true), moreBusy = false) } }) {
+        equipmentJob = read({ why -> _state.update { it.copy(equipment = it.equipment.copy(failed = true, error = why), moreBusy = false) } }) {
             coroutineScope {
                 val open = async { api.equipment(providerId, studentId, "OPEN", 0, OPEN_SIZE) }
                 val past = async { api.equipment(providerId, studentId, "CLOSED", 0) }
@@ -109,7 +111,7 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
         val e = _state.value.equipment.data ?: return
         if (_state.value.moreBusy) return
         _state.update { it.copy(moreBusy = true) }
-        equipmentJob = read({ _state.update { it.copy(equipment = it.equipment.copy(failed = true), moreBusy = false) } }) {
+        equipmentJob = read({ why -> _state.update { it.copy(equipment = it.equipment.copy(failed = true, error = why), moreBusy = false) } }) {
             val next = e.page + 1
             val p = api.equipment(providerId, studentId, "CLOSED", next).loans
             _state.update { it.copy(equipment = Section(e.copy(past = e.past + p.items, page = next, hasMore = next + 1 < p.pages)), moreBusy = false) }

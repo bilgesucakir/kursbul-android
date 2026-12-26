@@ -52,6 +52,7 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.panel.excel.StatsExport
+import com.kursbul.app.ui.components.text
 import com.kursbul.core.panel.DuesRules
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.ErrorState
@@ -89,15 +90,23 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
         StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null)
         Filters(state, onPeriod = vm::period, onCourse = vm::course)
         if (allFailed(state)) {
-            ErrorState(title = stringResource(R.string.st_load_error), detail = "", onRetry = vm::retry)
+            ErrorState(title = stringResource(R.string.st_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             return@PageFrame
         }
+        androidx.compose.runtime.CompositionLocalProvider(LocalLoadError provides state.loadError) { StatsCardsColumn(state, locale, funnelHidden, demandHidden, vm::retry) }
+    }
+}
+
+@Composable
+private fun StatsCardsColumn(state: StatsState, locale: Locale, funnelHidden: Boolean, demandHidden: Boolean, onRetry: () -> Unit) {
+    val colors = KursbulTheme.colors
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
         Tiles(state, locale)
 
         val funnel = state.funnel.data
         val accepted = state.applications.data?.total?.acceptedEver
         if (!funnelHidden) {
-            StatCard(stringResource(R.string.st_funnel_title), stringResource(R.string.st_funnel_sub), colors.typeEducation, state.funnel, empty = funnel == null || funnel.total.impressions == 0, onRetry = vm::retry) {
+            StatCard(stringResource(R.string.st_funnel_title), stringResource(R.string.st_funnel_sub), colors.typeEducation, state.funnel, empty = funnel == null || funnel.total.impressions == 0, onRetry = onRetry) {
                 FunnelSteps(StatsCards.steps(funnel!!.total, accepted), locale)
             }
             val monthly = funnel?.granularity == "MONTH"
@@ -108,25 +117,25 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
                 colors.typeMusic,
                 state.funnel,
                 empty = points.sumOf { it.second } == 0,
-                onRetry = vm::retry,
+                onRetry = onRetry,
             ) { WeeklyBars(points, monthly, locale) }
         }
 
         val rows = StatsCards.courseRows(if (funnelHidden) null else funnel?.courses, state.overview.data?.courses)
-        StatCard(stringResource(R.string.st_courses_title), stringResource(R.string.st_courses_sub), colors.typeCrafts, state.overview, empty = rows.isEmpty(), onRetry = vm::retry) {
+        StatCard(stringResource(R.string.st_courses_title), stringResource(R.string.st_courses_sub), colors.typeCrafts, state.overview, empty = rows.isEmpty(), onRetry = onRetry) {
             CourseList(rows, showViews = funnel != null, locale)
         }
 
         val apps = state.applications.data?.total
         val statusSlices = StatsCards.statusSlices(apps?.byStatus.orEmpty())
-        StatCard(stringResource(R.string.st_status_title), stringResource(R.string.st_status_sub), colors.typeSports, state.applications, empty = statusSlices.isEmpty(), onRetry = vm::retry) {
+        StatCard(stringResource(R.string.st_status_title), stringResource(R.string.st_status_sub), colors.typeSports, state.applications, empty = statusSlices.isEmpty(), onRetry = onRetry) {
             Donut(statusSlices.map { DonutPiece(statusLabel(it.key), it.count, it.share, statusColor(it.key)) }, stringResource(R.string.st_status_unit), locale)
             apps?.acceptanceRate?.let {
                 Text(stringResource(R.string.st_acceptance, StatsCards.percent(it, locale)), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(top = KursbulSpacing.s3))
             }
         }
 
-        WhoCard(state, locale, onRetry = vm::retry)
+        WhoCard(state, locale, onRetry = onRetry)
 
         if (!demandHidden) {
             val d = state.demand.data
@@ -138,7 +147,7 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
                 colors.typeEducation,
                 state.demand,
                 empty = StatsCards.nothingToShow(branches),
-                onRetry = vm::retry,
+                onRetry = onRetry,
             ) {
                 BarList(branches.map { BarItem(it.range, it.value) }, colors.typeEducation, locale)
                 val a = d?.accessibility
@@ -168,7 +177,7 @@ private fun Filters(state: StatsState, onPeriod: (Int) -> Unit, onCourse: (Strin
             Text(
                 text = stringResource(periodLabel(days)),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (on) colors.onPrimary else colors.ink,
+                color = if (on) colors.onPrimary else colors.muted,
                 modifier = Modifier
                     .background(if (on) colors.primary else colors.field, KursbulShapes.pill)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onPeriod(days) })
@@ -188,13 +197,24 @@ private fun Filters(state: StatsState, onPeriod: (Int) -> Unit, onCourse: (Strin
                         .clickable(role = Role.DropdownList, onClick = { open = true })
                         .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
                 )
-                DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-                    DropdownMenuItem(text = { Text(stringResource(R.string.st_all_courses)) }, onClick = { open = false; onCourse(null) })
-                    state.courses.forEach { c -> DropdownMenuItem(text = { Text(c.name) }, onClick = { open = false; onCourse(c.id) }) }
+                DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.raised) {
+                    CourseOption(stringResource(R.string.st_all_courses), state.courseId == null) { open = false; onCourse(null) }
+                    state.courses.forEach { c -> CourseOption(c.name, c.id == state.courseId) { open = false; onCourse(c.id) } }
                 }
             }
         }
     }
+}
+
+/** The chosen row is soft blue, as in the web's lists. */
+@Composable
+private fun CourseOption(name: String, on: Boolean, onClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    DropdownMenuItem(
+        modifier = if (on) Modifier.background(colors.primarySoft) else Modifier,
+        text = { Text(name, color = if (on) colors.primaryText else colors.ink) },
+        onClick = onClick,
+    )
 }
 
 private fun periodLabel(days: Int): Int = when (days) {
@@ -237,12 +257,15 @@ private fun TileCard(t: Tile, locale: Locale, modifier: Modifier) {
         Text(stringResource(t.label), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         Text(StatsCards.count(t.value, locale), style = MaterialTheme.typography.headlineMedium.copy(fontWeight = FontWeight.Black), color = colors.ink)
         t.change?.let {
-            Text(stringResource(R.string.st_vs_previous, it.text), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (it.down) colors.error else colors.typeSports)
+            Text(stringResource(R.string.st_vs_previous, it.text), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = if (it.down) colors.error else colors.success)
         }
     }
 }
 
 // ---- the card
+
+/** Why a part did not load, for the cards under it. */
+private val LocalLoadError = androidx.compose.runtime.staticCompositionLocalOf<com.kursbul.app.ui.ErrorText?> { null }
 
 /** A titled card: the section dot and title, the line under it, then the chart, or the state of its part. */
 @Composable
@@ -256,7 +279,7 @@ private fun <T> StatCard(title: String, sub: String, accent: Color, part: Part<T
         Text(sub, style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(top = KursbulSpacing.s1, bottom = KursbulSpacing.s3))
         when {
             part == Part.Loading -> LoadingBlock()
-            part == Part.Failed -> ErrorState(title = stringResource(R.string.st_load_error), detail = "", onRetry = onRetry)
+            part == Part.Failed -> ErrorState(title = stringResource(R.string.st_load_error), detail = LocalLoadError.current?.text().orEmpty(), onRetry = onRetry)
             part == Part.Locked -> Note(stringResource(R.string.st_locked))
             empty -> Note(stringResource(R.string.st_not_enough))
             else -> content()

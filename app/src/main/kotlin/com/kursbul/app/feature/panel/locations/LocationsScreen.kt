@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,6 +49,7 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -89,11 +89,11 @@ fun LocationsScreen(providerId: String, locationLimit: Int?, onBack: () -> Unit)
         },
     )
     PageFrame(header = { BackTitleRow(title, back) }, quiet = true) {
-        state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+        state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearNotice) }
         when {
-            edit != null -> LocationFormBody(edit, vm)
+            edit != null -> LocationFormBody(edit, state.areaError, vm, onCancel = back)
             state.loading -> LoadingBlock()
-            state.failed -> ErrorState(title = stringResource(R.string.ploc_load_error), detail = "", onRetry = vm::retry)
+            state.failed -> ErrorState(title = stringResource(R.string.ploc_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             else -> ListBody(state, locationLimit, vm)
         }
     }
@@ -102,12 +102,12 @@ fun LocationsScreen(providerId: String, locationLimit: Int?, onBack: () -> Unit)
         val colors = KursbulTheme.colors
         AlertDialog(
             onDismissRequest = { if (!state.deleting) vm.askDelete(null) },
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = { Text(stringResource(R.string.ploc_delete_title, l.label ?: stringResource(R.string.ploc_unnamed)), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
-            text = { Text(stringResource(R.string.ploc_delete_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
+            text = { Text(stringResource(R.string.ploc_delete_text) + " " + stringResource(R.string.cannot_undo), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
             confirmButton = {
                 DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = { vm.askDelete(null) }, cancelEnabled = !state.deleting) { m ->
-                    DangerButton(text = stringResource(R.string.ploc_delete), onClick = vm::confirmDelete, modifier = m, enabled = !state.deleting)
+                    DangerButton(text = stringResource(R.string.ploc_delete), onClick = vm::confirmDelete, modifier = m, enabled = !state.deleting, icon = R.drawable.ic_x_circle)
                 }
             },
         )
@@ -116,12 +116,12 @@ fun LocationsScreen(providerId: String, locationLimit: Int?, onBack: () -> Unit)
         val colors = KursbulTheme.colors
         AlertDialog(
             onDismissRequest = { leaving = false },
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = { Text(stringResource(R.string.pcf_unsaved_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
             text = { Text(stringResource(R.string.pcf_unsaved_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
             confirmButton = {
                 DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = { leaving = false }) { m ->
-                    DangerButton(text = stringResource(R.string.pcf_leave), onClick = { leaving = false; vm.close() }, modifier = m)
+                    DangerButton(text = stringResource(R.string.pcf_leave), onClick = { leaving = false; vm.close() }, modifier = m, icon = R.drawable.ic_x_circle)
                 }
             },
         )
@@ -191,6 +191,16 @@ private fun featureLabel(k: String): String = stringResource(
     },
 )
 
+/** The vehicle of a stop, drawn as on the web (`transitIcon.ts`). */
+private fun transitIcon(mode: String): Int = when (mode) {
+    "METRO" -> R.drawable.ic_transit_metro
+    "TRAM" -> R.drawable.ic_transit_tram
+    "BUS" -> R.drawable.ic_transit_bus
+    "TRAIN" -> R.drawable.ic_transit_train
+    "FERRY" -> R.drawable.ic_transit_ferry
+    else -> R.drawable.ic_pin
+}
+
 @Composable
 private fun modeName(mode: String): String =
     stringResource(TransitTexts.mode(com.kursbul.core.model.TransitMode.entries.firstOrNull { it.name == mode } ?: com.kursbul.core.model.TransitMode.OTHER))
@@ -206,6 +216,7 @@ private fun StopSuggestions(edit: LocationEdit, saved: AdminLocation, map: MapCo
         text = stringResource(if (s.searching) R.string.ploc_stops_searching else R.string.ploc_stops_suggest),
         onClick = { scope.launch { vm.suggestStops(map::stopsAround) } },
         enabled = !s.searching && !s.saving,
+        icon = R.drawable.ic_pin,
     )
     s.note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.ink) }
     val found = s.found ?: return
@@ -224,13 +235,13 @@ private fun StopSuggestions(edit: LocationEdit, saved: AdminLocation, map: MapCo
         }
         val pages = (found.size + STOPS_PER_PAGE - 1) / STOPS_PER_PAGE
         if (pages > 1) PagerNav(current = s.page + 1, total = pages, onPage = { vm.stopPage(it - 1) })
-        PrimaryButton(text = stringResource(R.string.ploc_stops_keep), onClick = vm::keepStops, enabled = s.ticked.isNotEmpty(), busy = s.saving)
+        PrimaryButton(text = stringResource(R.string.ploc_stops_keep), onClick = vm::keepStops, enabled = s.ticked.isNotEmpty(), busy = s.saving, icon = R.drawable.ic_check)
     }
     Text(stringResource(R.string.ploc_stops_credit), style = MaterialTheme.typography.bodySmall, color = colors.muted)
 }
 
 @Composable
-private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
+private fun LocationFormBody(edit: LocationEdit, areaError: com.kursbul.app.ui.ErrorText?, vm: LocationsViewModel, onCancel: () -> Unit) {
     val f = edit.form
     val e = edit.errors
     val colors = KursbulTheme.colors
@@ -239,7 +250,11 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
     val cities = vm.state.collectAsStateWithLifecycle().value.cities
     PanelGroupCard(title = stringResource(R.string.ploc_sec_place), tone = PanelTone.CRAFTS) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) {
-            KursbulTextField(label = stringResource(R.string.ploc_name), value = f.label, onValueChange = { v -> vm.edit { it.copy(label = v) } }, error = e["label"]?.text())
+            KursbulTextField(label = stringResource(R.string.ploc_name), value = f.label, onValueChange = { v -> vm.edit { it.copy(label = v.take(LocationForms.LABEL_MAX)) } }, error = e["label"]?.text())
+            areaError?.let {
+                MessageBox(kind = MessageKind.ERROR, text = it.text())
+                SecondaryButton(text = stringResource(R.string.action_retry), onClick = vm::retryAreas)
+            }
             LabeledDropdown(label = stringResource(R.string.ploc_city), options = cities.map { it.id to it.name }, selected = f.cityId, onSelect = vm::pickCity)
             if (f.cityId != null) {
                 LabeledDropdown(label = stringResource(R.string.ploc_district), options = edit.districts.map { it.id to it.name }, selected = f.districtId, onSelect = vm::pickDistrict, problem = e["districtId"])
@@ -257,8 +272,8 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
             } else {
                 ProblemLine(e["neighborhoodId"])
             }
-            KursbulTextField(label = stringResource(R.string.ploc_address), value = f.addressLine, onValueChange = { v -> vm.edit { it.copy(addressLine = v) } }, error = e["addressLine"]?.text())
-            SecondaryButton(text = stringResource(if (edit.finding) R.string.ploc_finding else R.string.ploc_find), onClick = vm::findOnMap, enabled = !edit.finding)
+            KursbulTextField(label = stringResource(R.string.ploc_address), value = f.addressLine, onValueChange = { v -> vm.edit { it.copy(addressLine = v.take(LocationForms.ADDRESS_MAX)) } }, error = e["addressLine"]?.text())
+            SecondaryButton(text = stringResource(if (edit.finding) R.string.ploc_finding else R.string.ploc_find), onClick = vm::findOnMap, enabled = !edit.finding, icon = R.drawable.ic_pin)
             edit.geoMessage?.let { m ->
                 Text(if (m == R.string.ploc_found_more) stringResource(m, edit.geoCount) else stringResource(m), style = MaterialTheme.typography.bodyMedium, color = colors.ink)
             }
@@ -271,7 +286,8 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
             CheckRow(
                 text = stringResource(R.string.ploc_show_exact),
                 checked = f.showExactAddress,
-                onChange = { on -> if (f.hasPin) vm.edit { it.copy(showExactAddress = on) } },
+                onChange = { on -> vm.edit { it.copy(showExactAddress = on) } },
+                enabled = f.hasPin,
                 hint = stringResource(R.string.ploc_show_exact_hint) + if (!f.hasPin) " " + stringResource(R.string.ploc_show_exact_needs_pin) else "",
             )
             ProblemLine(e["showExactAddress"])
@@ -293,7 +309,7 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
             KursbulTextField(
                 label = stringResource(R.string.ploc_other_access),
                 value = f.otherAccessibilityText,
-                onValueChange = { v -> vm.edit { it.copy(otherAccessibilityText = v) } },
+                onValueChange = { v -> vm.edit { it.copy(otherAccessibilityText = v.take(LocationForms.OTHER_MAX)) } },
                 error = e["otherAccessibilityText"]?.text(),
                 singleLine = false,
             )
@@ -302,32 +318,43 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
     edit.saved?.let { saved ->
         PanelGroupCard(title = stringResource(R.string.ploc_sec_transit), tone = PanelTone.EDUCATION, count = saved.transitStops.size) {
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.padding(top = KursbulSpacing.s3)) {
+                Text(stringResource(R.string.ploc_transit_intro), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 if (saved.transitStops.isEmpty()) Text(stringResource(R.string.ploc_transit_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 for (s in saved.transitStops) {
                     Row(
                         Modifier.fillMaxWidth().background(colors.field, KursbulShapes.quiet).padding(start = KursbulSpacing.s3),
                         verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
                     ) {
+                        Icon(painterResource(transitIcon(s.mode)), contentDescription = null, tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
                         Column(Modifier.weight(1f).padding(vertical = KursbulSpacing.s2)) {
                             Text(s.stopName, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
                             val line = listOfNotNull(
                                 stringResource(TransitTexts.mode(com.kursbul.core.model.TransitMode.entries.firstOrNull { it.name == s.mode } ?: com.kursbul.core.model.TransitMode.OTHER)),
                                 s.distanceM?.let { stringResource(R.string.ploc_meters, it) },
-                                s.lineRefs.takeIf { it.isNotEmpty() }?.joinToString(", "),
+                                s.lineRefs.takeIf { it.isNotEmpty() }?.let { stringResource(R.string.ploc_lines, it.joinToString(", ")) },
+                                stringResource(
+                                    when (s.wheelchair) {
+                                        "YES" -> R.string.course_transit_wheelchair_yes
+                                        "NO" -> R.string.course_transit_wheelchair_no
+                                        else -> R.string.ploc_wheelchair_unknown
+                                    },
+                                ),
                             ).joinToString(" · ")
                             if (line.isNotEmpty()) Text(line, style = MaterialTheme.typography.bodySmall, color = colors.muted)
                         }
-                        IconButton(onClick = { vm.removeStop(s.id) }) {
-                            Icon(painterResource(R.drawable.ic_x_circle), stringResource(R.string.ploc_stop_remove, s.stopName), tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
-                        }
+                        com.kursbul.app.feature.panel.info.RemoveButton(stringResource(R.string.ploc_stop_remove, s.stopName)) { vm.removeStop(s.id) }
                     }
                 }
                 StopSuggestions(edit, saved, pinMap, vm)
             }
         }
     }
-    edit.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+    if (edit.saved == null) PanelGroupCard(title = stringResource(R.string.ploc_sec_transit), tone = PanelTone.EDUCATION) {
+        Text(stringResource(R.string.ploc_transit_needs_save), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+    }
+    edit.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearEditNotice) }
     if (edit.stale) SecondaryButton(text = stringResource(R.string.pinfo_reload), onClick = vm::reloadLatest)
-    PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = edit.busy)
-    QuietButton(text = stringResource(R.string.pc_cancel), onClick = vm::close)
+    PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = edit.busy, icon = R.drawable.ic_check)
+    QuietButton(text = stringResource(R.string.pc_cancel), onClick = onCancel)
 }

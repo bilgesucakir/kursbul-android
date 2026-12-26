@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -66,11 +65,13 @@ import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
+import com.kursbul.app.ui.components.LocalQuietPanel
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.controlShape
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -105,7 +106,7 @@ fun ConversationScreen(
     val vm = appViewModel(key = "conversation-${kurumId.orEmpty()}-$conversationId") { c, _ ->
         ConversationViewModel(kurumId ?: accountId, conversationId, if (kurumId != null) c.providerChat else c.chat, onSent = { c.push.offerPermission(accountId) })
     }
-    androidx.compose.runtime.CompositionLocalProvider(LocalKurumSide provides (kurumId != null)) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalKurumSide provides (kurumId != null), LocalQuietPanel provides (kurumId != null)) {
         ConversationContent(vm, accountId, onBack, onOpenCourse, onOpenProvider, onOpenApplication)
     }
 }
@@ -196,6 +197,10 @@ private fun ThreadHead(
     val colors = KursbulTheme.colors
     val kurum = LocalKurumSide.current
     val name = if (kurum) conversation.userName else conversation.providerName
+    if (kurum) {
+        KurumThreadHead(conversation, busy, onBack, onBlock, onOpenCourse)
+        return
+    }
     Band(bottom = KursbulSpacing.s4, stripe = false) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             IconButton(onClick = onBack) {
@@ -265,6 +270,49 @@ private fun ThreadHead(
 }
 
 /**
+ * The head on the kurum's side (web `.thread.quiet .head`): plain, a shade apart from the messages, no logo; the course opens in the panel
+ * and "Engelle" is a soft red button with its word. The navy strip stays behind the white status bar icons.
+ */
+@Composable
+private fun KurumThreadHead(conversation: Conversation, busy: Boolean, onBack: () -> Unit, onBlock: () -> Unit, onOpenCourse: (String) -> Unit) {
+    val colors = KursbulTheme.colors
+    com.kursbul.app.ui.components.StatusBarScrim()
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(colors.field.copy(alpha = colors.field.alpha * 0.55f).compositeOver(colors.surface))
+            .padding(horizontal = KursbulSpacing.s2, vertical = KursbulSpacing.s2),
+    ) {
+        IconButton(onClick = onBack) {
+            Icon(painterResource(R.drawable.ic_arrow_back), contentDescription = stringResource(R.string.action_back), tint = colors.ink)
+        }
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = conversation.userName,
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                color = colors.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            conversation.courseName?.let { course ->
+                val id = conversation.courseId
+                Text(
+                    text = course,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (id != null) colors.primaryText else colors.muted,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = if (id != null) Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.msg_open_course_cd, course)) { onOpenCourse(id) } else Modifier,
+                )
+            }
+        }
+        if (!conversation.blockedByMe) DangerButton(text = stringResource(R.string.msg_block), onClick = onBlock, enabled = !busy, icon = R.drawable.ic_x_circle, soft = true, compact = true)
+    }
+}
+
+/**
  * The messages, newest at the bottom. The list is drawn reversed (newest first) so it opens at the bottom and older pages are added above
  * without a jump. A new message scrolls to the bottom when the reader was already there, and always after our own send.
  */
@@ -286,7 +334,7 @@ private fun Messages(
         lastSize = items.size
         if (items.isNotEmpty() && (listState.firstVisibleItemIndex <= added || state.scrollTick <= 1)) listState.scrollToItem(0)
     }
-    BoxWithConstraints(modifier = modifier.fillMaxWidth().background(colors.field)) {
+    BoxWithConstraints(modifier = modifier.fillMaxWidth().background(if (LocalKurumSide.current) colors.surface else colors.field)) {
         val maxBubble = maxWidth * BUBBLE_SHARE
         if (state.messages.isEmpty()) {
             Text(
@@ -332,14 +380,21 @@ private fun Messages(
 @Composable
 private fun DayPill(day: ThreadItem.Day) {
     val colors = KursbulTheme.colors
+    val kurum = LocalKurumSide.current
+    val today = day.date == com.kursbul.core.chat.ChatLogic.dayOf(java.time.Instant.now())
+    val (fill, ink) = when {
+        !kurum -> colors.primarySoft.compositeOver(colors.surface) to colors.primaryText
+        today -> colors.primarySoft.compositeOver(colors.surface) to colors.ink
+        else -> colors.field to colors.muted
+    }
     Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
         Text(
             text = dayLabel(day.date),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = colors.primaryText,
+            color = ink,
             modifier = Modifier
                 .padding(top = KursbulSpacing.s2)
-                .background(colors.primarySoft.compositeOver(colors.surface), KursbulShapes.pill)
+                .background(fill, KursbulShapes.pill)
                 .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
         )
     }
@@ -372,11 +427,13 @@ private fun StepLine(message: ChatMessage, onOpenApplication: (String) -> Unit) 
 private fun Bubble(message: ChatMessage, hue: Color, maxWidth: androidx.compose.ui.unit.Dp, onReport: (String) -> Unit) {
     val colors = KursbulTheme.colors
     val own = message.own
+    val kurum = LocalKurumSide.current
+    val corner = if (kurum) 12.dp else 16.dp
     val shape = RoundedCornerShape(
-        topStart = 16.dp,
-        topEnd = 16.dp,
-        bottomStart = if (own) 16.dp else BubbleCorner,
-        bottomEnd = if (own) BubbleCorner else 16.dp,
+        topStart = corner,
+        topEnd = corner,
+        bottomStart = if (own) corner else BubbleCorner,
+        bottomEnd = if (own) BubbleCorner else corner,
     )
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = if (own) Arrangement.End else Arrangement.Start) {
         Row(
@@ -384,9 +441,9 @@ private fun Bubble(message: ChatMessage, hue: Color, maxWidth: androidx.compose.
                 .widthIn(max = maxWidth)
                 .height(IntrinsicSize.Min)
                 .clip(shape)
-                .background(if (own) colors.primary else colors.surface),
+                .background(if (own) colors.primary else if (kurum) colors.field else colors.surface),
         ) {
-            if (!own) Box(Modifier.width(4.dp).fillMaxHeight().background(hue))
+            if (!own && !kurum) Box(Modifier.width(4.dp).fillMaxHeight().background(hue))
             // IntrinsicSize.Max: the footer row can span the bubble (flag at the left, time at the right) without widening it.
             Column(
                 modifier = Modifier
@@ -468,6 +525,10 @@ private fun ThreadFooter(
 private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSend: () -> Unit) {
     val colors = KursbulTheme.colors
     val left = ChatLogic.charsLeft(state.draft)
+    // The kurum's send button is a bare blue icon (owner 2026-12-26), the user's a sports green circle (web `.composer.quiet .send`)
+    val kurum = LocalKurumSide.current
+    val sendFill = if (kurum) Color.Transparent else colors.typeSports
+    val sendInk = if (kurum) colors.primaryText else colors.onType
     val problem = when (val p = state.problem) {
         SendProblem.Empty -> stringResource(R.string.msg_required)
         SendProblem.TooLong -> pluralStringResource(R.plurals.msg_too_long, Chat.MESSAGE_MAX, Chat.MESSAGE_MAX)
@@ -476,22 +537,25 @@ private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSe
     }
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         problem?.let { MessageBox(MessageKind.ERROR, it) }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        // The send button sits inside the field, at its right, as on the web
+        Box {
             OutlinedTextField(
                 value = state.draft,
                 onValueChange = onDraft,
-                modifier = Modifier.weight(1f).heightIn(min = KursbulSpacing.target),
+                modifier = Modifier.fillMaxWidth(),
                 enabled = !state.sending,
                 maxLines = 5,
+                // Keeps the text clear of the button
+                trailingIcon = { Spacer(Modifier.size(KursbulSpacing.target)) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
-                shape = KursbulShapes.control,
+                shape = controlShape(),
                 placeholder = { Text(stringResource(R.string.msg_composer_hint), style = MaterialTheme.typography.bodyLarge, color = colors.faint) },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedContainerColor = colors.field,
                     unfocusedContainerColor = colors.field,
                     disabledContainerColor = colors.field,
-                    focusedBorderColor = colors.primary,
+                    focusedBorderColor = colors.focus,
                     unfocusedBorderColor = Color.Transparent,
                     disabledBorderColor = Color.Transparent,
                     focusedTextColor = colors.ink,
@@ -502,13 +566,14 @@ private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSe
             FilledIconButton(
                 onClick = onSend,
                 enabled = !state.sending,
-                modifier = Modifier.size(KursbulSpacing.target),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = KursbulSpacing.s1).size(KursbulSpacing.target),
+                shape = if (kurum) KursbulShapes.quiet else KursbulShapes.pill,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     // Green send (owner 2026-12-20): the sports green is a type colour, so the icon is onType (dark), never white.
-                    containerColor = colors.typeSports,
-                    contentColor = colors.onType,
-                    disabledContainerColor = colors.typeSports.copy(alpha = 0.5f),
-                    disabledContentColor = colors.onType,
+                    containerColor = sendFill,
+                    contentColor = sendInk,
+                    disabledContainerColor = if (kurum) Color.Transparent else sendFill.copy(alpha = 0.5f),
+                    disabledContentColor = if (kurum) colors.faint else sendInk,
                 ),
             ) {
                 Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.msg_send))

@@ -36,10 +36,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -51,6 +54,7 @@ import com.kursbul.core.model.ProviderCourse
 import com.kursbul.core.panel.CourseCalendar
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -72,6 +76,7 @@ data class CalendarState(
     val reminder: DuesReminder? = null,
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
 )
 
 /** Loads what Takvim shows once (the newest 100 of each); the week moves on the phone only. */
@@ -95,16 +100,19 @@ class CourseCalendarViewModel(
         _state.update { it.copy(loading = true, failed = false) }
         viewModelScope.launch {
             try {
-                val a = async { api.announcements(providerId, courseId, 0, MAX).items }
-                val soon = async { if (eventsShown) api.events(providerId, courseId, false, 0, MAX).items else emptyList() }
-                val past = async { if (eventsShown) api.events(providerId, courseId, true, 0, MAX).items else emptyList() }
-                val r = async { if (duesShown) runCatching { api.duesReminder(providerId, courseId) }.getOrNull() else null }
-                val events = soon.await() + past.await()
-                _state.update { it.copy(announcements = a.await(), events = events, reminder = r.await(), loading = false) }
+                // a scope of its own: a failed part lands in the catch below instead of ending the app
+                coroutineScope {
+                    val a = async { api.announcements(providerId, courseId, 0, MAX).items }
+                    val soon = async { if (eventsShown) api.events(providerId, courseId, false, 0, MAX).items else emptyList() }
+                    val past = async { if (eventsShown) api.events(providerId, courseId, true, 0, MAX).items else emptyList() }
+                    val r = async { if (duesShown) runCatching { api.duesReminder(providerId, courseId) }.getOrNull() else null }
+                    val events = soon.await() + past.await()
+                    _state.update { it.copy(announcements = a.await(), events = events, reminder = r.await(), loading = false) }
+                }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -168,7 +176,7 @@ fun ColumnScope.CourseCalendarTab(providerId: String, course: ProviderCourse, ev
 
     when {
         state.loading -> LoadingBlock()
-        state.failed -> ErrorState(title = stringResource(R.string.pcal_load_error), detail = "", onRetry = vm::retry)
+        state.failed -> ErrorState(title = stringResource(R.string.pcal_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
         else -> {
             val months = listOf(YearMonth.from(state.week), YearMonth.from(end)).distinct()
             val items = CourseCalendar.byDay(

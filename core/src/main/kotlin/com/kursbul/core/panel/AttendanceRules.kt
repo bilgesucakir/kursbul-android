@@ -20,7 +20,11 @@ import java.time.temporal.ChronoUnit
 public object AttendanceRules {
     public const val NOTE_MAX: Int = 500
     private val TURKEY: ZoneId = ZoneId.of("Europe/Istanbul")
-    private val EARLIEST: Instant = LocalDate.of(2000, 1, 1).atStartOfDay(TURKEY).toInstant()
+    public val FIRST_DAY: LocalDate = LocalDate.of(2000, 1, 1)
+    private val EARLIEST: Instant = FIRST_DAY.atStartOfDay(TURKEY).toInstant()
+
+    /** A yoklama can be taken up to one day ahead. */
+    public fun lastDay(now: Instant = Instant.now()): LocalDate = now.atZone(TURKEY).toLocalDate().plusDays(1)
 
     public data class Row(val studentId: String, val firstName: String, val lastName: String, val passive: Boolean, val present: Boolean = false, val note: String = "") {
         val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")

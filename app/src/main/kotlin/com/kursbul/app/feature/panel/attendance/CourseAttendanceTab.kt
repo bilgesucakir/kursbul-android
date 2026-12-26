@@ -3,6 +3,7 @@ package com.kursbul.app.feature.panel.attendance
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -25,11 +27,14 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.PanelTone
+import com.kursbul.app.feature.panel.ToneTile
 import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.courses.TimeField
+import com.kursbul.app.feature.panel.leftBar
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
@@ -44,6 +49,7 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -63,21 +69,28 @@ private fun day(iso: String): String = runCatching { LocalDate.parse(iso).format
  * 10 a page, with a student filter (then each row says whether that student came, and a summary shows). "Yoklama al" opens the form in
  * place: date and time (with the course's lesson times as quick picks), the roster of that day with a tick and a note per student.
  * A row opens the same form to fix or delete it. The whole tab is hidden on plans without Yoklama; an archived course is read only.
- * The Excel export stays on the web.
  */
 @Composable
-fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, courseName: String, slots: List<ScheduleSlot>, canWrite: Boolean) {
+fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, courseName: String, slots: List<ScheduleSlot>, canWrite: Boolean, openSession: String? = null, onOpenMembers: () -> Unit = {}) {
     val vm = appViewModel(key = "course-att-$courseId-$canWrite") { c, _ ->
-        CourseAttendanceViewModel(providerId, courseId, c.attendance, c.courseMembers, slots, canWrite)
+        CourseAttendanceViewModel(providerId, courseId, c.attendance, c.courseMembers, slots, canWrite, openSession)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
 
-    state.notice?.let { n -> MessageBox(kind = if (n == AttendanceNotice.SAVED || n == AttendanceNotice.DELETED) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(n.text)) }
+    state.notice?.let { n ->
+        val kind = when (n) {
+            AttendanceNotice.SAVED, AttendanceNotice.DELETED -> MessageKind.SUCCESS
+            AttendanceNotice.STALE -> MessageKind.WARNING
+            AttendanceNotice.NOT_FOUND -> MessageKind.ERROR
+        }
+        MessageBox(kind = kind, text = stringResource(n.text), onClose = vm::clearNotice)
+    }
+    state.error?.let { MessageBox(kind = MessageKind.ERROR, text = it.text(), onClose = vm::clearError) }
 
     val form = state.form
     if (form != null) {
-        AttendanceFormView(state, form, vm)
+        AttendanceFormView(state, form, vm, onOpenMembers)
         return
     }
 
@@ -91,24 +104,33 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, course
             )
         }
     }
+    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        val from = runCatching { LocalDate.parse(state.from) }.getOrNull()
+        val to = runCatching { LocalDate.parse(state.to) }.getOrNull()
+        Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_from), value = state.from, onChange = { vm.pickDates(it, state.to) }, clearable = true, max = to) }
+        Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_to), value = state.to, onChange = { vm.pickDates(state.from, it) }, clearable = true, min = from) }
+    }
     ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = courseName) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
     if (canWrite) {
-        PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_plus, modifier = Modifier.fillMaxWidth())
+        PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_check_double, modifier = Modifier.fillMaxWidth())
     }
     state.summary?.let { s ->
-        Text(
-            stringResource(R.string.pat_summary, s.sessionCount, s.presentCount, s.absentCount),
-            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = KursbulTheme.colors.ink,
-        )
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            ToneTile(stringResource(R.string.pat_sessions), s.sessionCount.toString(), PanelTone.EDUCATION, Modifier.weight(1f))
+            ToneTile(stringResource(R.string.pat_came), s.presentCount.toString(), PanelTone.SPORTS, Modifier.weight(1f))
+            ToneTile(stringResource(R.string.pat_missed), s.absentCount.toString(), PanelTone.ART, Modifier.weight(1f))
+        }
     }
     when {
         state.loading -> LoadingBlock()
-        state.failed -> ErrorState(title = stringResource(R.string.pat_load_error), detail = "", onRetry = vm::retry)
-        state.items.isEmpty() -> EmptyState(
-            title = stringResource(if (state.student != null) R.string.pat_empty_filter_title else R.string.pat_empty_title),
-            text = stringResource(if (state.student != null) R.string.pat_empty_filter_text else if (canWrite) R.string.pat_empty_text else R.string.pat_empty_read_only),
-        )
+        state.failed -> ErrorState(title = stringResource(R.string.pat_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
+        state.items.isEmpty() -> {
+            EmptyState(
+                title = stringResource(if (state.filtered) R.string.pat_empty_filter_title else R.string.pat_empty_title),
+                text = stringResource(if (state.filtered) R.string.pat_empty_filter_text else if (canWrite) R.string.pat_empty_text else R.string.pat_empty_read_only),
+            )
+            if (state.filtered) SecondaryButton(text = stringResource(R.string.pstu_clear), onClick = vm::clearFilters)
+        }
         else -> {
             for (item in state.items) AttendanceRow(item, state.student != null) { vm.open(item) }
             if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
@@ -119,10 +141,7 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, course
 private val AttendanceNotice.text: Int get() = when (this) {
     AttendanceNotice.SAVED -> R.string.pat_saved
     AttendanceNotice.DELETED -> R.string.pat_deleted
-    AttendanceNotice.FAILED -> R.string.pat_failed
     AttendanceNotice.STALE -> R.string.pat_stale
-    AttendanceNotice.EXISTS -> R.string.pat_exists
-    AttendanceNotice.PLAN -> R.string.pat_plan
     AttendanceNotice.NOT_FOUND -> R.string.pat_not_found
 }
 
@@ -145,17 +164,33 @@ private fun AttendanceRow(item: AttendanceSummary, withStudent: Boolean, onOpen:
                 modifier = Modifier.weight(1f),
             )
             if (withStudent) item.studentPresent?.let {
-                QuietPill(stringResource(if (it) R.string.pat_came else R.string.pat_missed), if (it) PillKind.SUCCESS else PillKind.NEUTRAL)
+                QuietPill(stringResource(if (it) R.string.pat_came else R.string.pat_missed), if (it) PillKind.SUCCESS else PillKind.DANGER)
             }
         }
-        Text(stringResource(R.string.pat_counts, item.presentCount, item.absentCount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-        item.createdByName?.let { Text(stringResource(R.string.pat_created_by, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+        Counts(item.presentCount, item.absentCount)
+        val gone = stringResource(R.string.pdu_deleted_account)
+        Text(stringResource(R.string.pat_created_by, item.createdByName ?: gone), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        if (item.edited) Text(stringResource(R.string.pat_updated_by, item.updatedByName ?: gone), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+    }
+}
+
+/** "Gelen 12 · Gelmeyen 3" with a green and a red dot: the colours say which count is which (web `.cnt .tdot`). */
+@Composable
+private fun Counts(present: Int, absent: Int) {
+    val colors = KursbulTheme.colors
+    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
+        for ((text, tone) in listOf(stringResource(R.string.pat_present_n, present) to colors.typeSports, stringResource(R.string.pat_absent_n, absent) to colors.typeArt)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                Box(Modifier.size(KursbulSpacing.s2).background(tone, KursbulShapes.pill))
+                Text(text, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceForm, vm: CourseAttendanceViewModel) {
+private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceForm, vm: CourseAttendanceViewModel, onOpenMembers: () -> Unit) {
     val colors = KursbulTheme.colors
     val editable = vm.canWrite
     QuietButton(text = stringResource(R.string.pat_back), onClick = vm::close, icon = R.drawable.ic_chevron_left)
@@ -169,7 +204,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
         Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
         verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
     ) {
-        DateField(label = stringResource(R.string.pat_date), value = form.date, onChange = vm::editDate, invalid = form.timeProblem != null)
+        DateField(label = stringResource(R.string.pat_date), value = form.date, onChange = vm::editDate, invalid = form.timeProblem != null, min = AttendanceRules.FIRST_DAY, max = AttendanceRules.lastDay())
         TimeField(label = stringResource(R.string.pat_time), value = form.time, onChange = vm::editTime, invalid = form.timeProblem != null || form.timeTaken)
         val problem = form.timeProblem
         if (problem != null || form.timeTaken) {
@@ -178,6 +213,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                 style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                 color = colors.error,
             )
+            form.existing?.let { there -> QuietButton(text = stringResource(R.string.pat_open_existing), onClick = { vm.open(there) }) }
         }
         if (form.session == null && editable) {
             val picks = AttendanceRules.suggestions(vm.slots)
@@ -198,19 +234,22 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
     Text(stringResource(R.string.pat_roster), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
     when {
         form.loading -> LoadingBlock()
-        form.rosterFailed -> ErrorState(title = stringResource(R.string.pat_roster_error), detail = "", onRetry = vm::retryRoster)
-        form.rows.isEmpty() -> EmptyState(title = stringResource(R.string.pat_roster_empty_title), text = stringResource(R.string.pat_roster_empty_text))
+        form.rosterError != null -> ErrorState(title = stringResource(R.string.pat_roster_error), detail = form.rosterError.text(), onRetry = vm::retryRoster)
+        form.rows.isEmpty() -> {
+            EmptyState(title = stringResource(R.string.pat_roster_empty_title), text = stringResource(R.string.pat_roster_empty_text))
+            SecondaryButton(text = stringResource(R.string.pdu_members_link), onClick = onOpenMembers, icon = R.drawable.ic_user)
+        }
         else -> {
             if (editable) {
                 Text(stringResource(R.string.pat_tick_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    SecondaryButton(text = stringResource(R.string.pat_mark_all), onClick = { vm.setAll(true) }, fill = false)
-                    QuietButton(text = stringResource(R.string.pat_mark_none), onClick = { vm.setAll(false) })
+                    SecondaryButton(text = stringResource(R.string.pat_mark_all), onClick = { vm.setAll(true) }, fill = false, icon = R.drawable.ic_check_double)
+                    QuietButton(text = stringResource(R.string.pat_mark_none), onClick = { vm.setAll(false) }, icon = R.drawable.ic_x_circle)
                 }
             }
             for (r in form.rows) {
                 Column(
-                    Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s3),
+                    Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).leftBar(colors.typeSports.takeIf { r.present }).padding(KursbulSpacing.s3),
                     verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
                 ) {
                     if (editable) {
@@ -218,7 +257,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
-                            QuietPill(stringResource(if (r.present) R.string.pat_came else R.string.pat_missed), if (r.present) PillKind.SUCCESS else PillKind.NEUTRAL)
+                            QuietPill(stringResource(if (r.present) R.string.pat_came else R.string.pat_missed), if (r.present) PillKind.SUCCESS else PillKind.DANGER)
                         }
                     }
                     if (r.passive) Text(stringResource(R.string.pat_passive), style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -237,16 +276,12 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                 }
             }
             val present = form.rows.count { it.present }
-            Text(
-                stringResource(R.string.pat_counts, present, form.rows.size - present),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.ink,
-            )
+            Counts(present, form.rows.size - present)
         }
     }
     form.session?.let { s ->
         listOfNotNull(
-            s.createdByName?.let { stringResource(R.string.pat_created_by, it) },
+            stringResource(R.string.pat_created_by, s.createdByName ?: stringResource(R.string.pdu_deleted_account)),
             s.updatedByName?.let { stringResource(R.string.pat_updated_by, it) },
         ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
     }
@@ -259,16 +294,16 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
             icon = R.drawable.ic_check,
             modifier = Modifier.fillMaxWidth(),
         )
-        if (form.session != null) QuietButton(text = stringResource(R.string.pat_delete), onClick = vm::askDelete, enabled = !state.busy, icon = R.drawable.ic_x_circle, danger = true)
+        if (form.session != null) DangerButton(text = stringResource(R.string.pat_delete), onClick = vm::askDelete, enabled = !state.busy, icon = R.drawable.ic_x_circle, soft = true, wide = false)
     }
 
     if (form.askDelete && form.session != null) {
         val s = form.session
         AlertDialog(
             onDismissRequest = vm::cancelDelete,
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = { Text(stringResource(R.string.pat_delete_title)) },
-            text = { Text(stringResource(R.string.pat_delete_text, "${day(s.heldDate)} ${AttendanceRules.shortTime(s.heldTime)}")) },
+            text = { Text(stringResource(R.string.pat_delete_text, "${day(s.heldDate)} ${AttendanceRules.shortTime(s.heldTime)}") + " " + stringResource(R.string.cannot_undo)) },
             confirmButton = {
                 DialogButtons(
                     cancelText = stringResource(R.string.pm_cancel),

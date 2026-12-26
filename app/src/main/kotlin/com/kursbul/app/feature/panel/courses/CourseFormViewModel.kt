@@ -4,8 +4,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.Branch
+import com.kursbul.core.api.BranchCategory
 import com.kursbul.core.api.Providers
 import com.kursbul.core.api.ReferenceCatalog
 import com.kursbul.core.model.CourseType
@@ -16,6 +19,8 @@ import com.kursbul.core.panel.CourseFormTab
 import com.kursbul.core.panel.FormProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -30,6 +35,7 @@ data class FormNotice(@StringRes val text: Int, val ok: Boolean = false, @String
 data class CourseFormState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val notFound: Boolean = false,
     val form: CourseForm = CourseForm(),
     /** The saved answers (version left out); the form is dirty while it differs. */
@@ -44,7 +50,9 @@ data class CourseFormState(
     /** After loading the latest: what the person had typed, to bring back. */
     val mine: CourseForm? = null,
     val branches: List<Branch> = emptyList(),
+    val branchCategories: List<BranchCategory> = emptyList(),
     val branchLoad: ListLoad = ListLoad.IDLE,
+    val branchError: ErrorText? = null,
     val locations: List<PanelLocation> = emptyList(),
     val locationLoad: ListLoad = ListLoad.LOADING,
     /** Set once: the new course's id (open it) or true for a saved edit (go back). */
@@ -76,6 +84,16 @@ class CourseFormViewModel(
 
     fun retry() = load()
 
+    /** Back from Konumlar: a location added there can be chosen now. */
+    fun onResumed() { if (_state.value.locationLoad != ListLoad.LOADING && _state.value.locations.isEmpty()) loadLocations() }
+
+    /** "Vazgeç" on the unsaved changes bar: everything as it was saved. */
+    fun discard() {
+        val before = _state.value.form.type
+        _state.update { it.copy(form = it.baseline.copy(version = it.form.version), errors = emptyMap(), attempted = false, notice = null) }
+        if (_state.value.form.type != before) loadBranches(_state.value.form.type)
+    }
+
     private fun load() {
         val id = courseId ?: return
         _state.update { it.copy(loading = true, failed = false) }
@@ -87,9 +105,9 @@ class CourseFormViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                _state.update { it.copy(loading = false, notFound = e.status == 404, failed = e.status != 404) }
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+                _state.update { it.copy(loading = false, notFound = e.status == 404, failed = e.status != 404, loadError = e.toPanelErrorText()) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -116,12 +134,17 @@ class CourseFormViewModel(
         _state.update { it.copy(branchLoad = ListLoad.LOADING) }
         branchJob = viewModelScope.launch {
             try {
-                val list = reference.branches(type)
-                _state.update { it.copy(branches = list, branchLoad = ListLoad.READY) }
+                // a scope of its own: a failed part lands in the catch below instead of ending the app
+                coroutineScope {
+                    val groups = async { reference.branchCategories(type) }
+                    val list = reference.branches(type)
+                    val categories = groups.await()
+                    _state.update { it.copy(branches = list, branchCategories = categories, branchLoad = ListLoad.READY) }
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(branchLoad = ListLoad.FAILED) }
+            } catch (e: Exception) {
+                _state.update { it.copy(branchLoad = ListLoad.FAILED, branchError = e.toPanelErrorText()) }
             }
         }
     }

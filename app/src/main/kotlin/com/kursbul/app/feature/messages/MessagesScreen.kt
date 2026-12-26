@@ -127,7 +127,8 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
     ).joinToString(". ")
     D3Card(modifier = modifier.clickable(onClick = onOpen, role = Role.Button).semantics(mergeDescendants = true) { contentDescription = spoken }) {
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.Top) {
-            ProviderLogo(url = if (kurum) null else row.providerLogo?.urls?.small?.takeIf { it.isNotBlank() }, name = name, size = KursbulSpacing.logo, typeColor = hueOf(row.otherKey(kurum)))
+            // The kurum's list is the quieter one (web): no badge for the person, the course as plain grey text
+            if (!kurum) ProviderLogo(url = row.providerLogo?.urls?.small?.takeIf { it.isNotBlank() }, name = name, size = KursbulSpacing.logo, typeColor = hueOf(row.otherKey(kurum)))
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(
@@ -141,7 +142,7 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
                     Text(text = time, style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal), color = if (unread) colors.ink else colors.muted, maxLines = 1)
                 }
                 row.courseName?.takeIf { it.isNotBlank() }?.let {
-                    SoftPill(it)
+                    if (kurum) Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) else SoftPill(it)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(

@@ -13,8 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,7 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -37,7 +38,6 @@ import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.panel.courses.LabeledDropdown
-import com.kursbul.app.feature.panel.courses.LabeledSwitch
 import com.kursbul.app.feature.panel.courses.ProblemLine
 import com.kursbul.app.feature.panel.courses.TimeField
 import com.kursbul.app.feature.panel.courses.text
@@ -54,6 +54,8 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.optional
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -76,6 +78,7 @@ fun ProviderInfoScreen(
     onBack: () -> Unit,
     onLocations: () -> Unit,
     onProviderChanged: () -> Unit,
+    onPublicPage: () -> Unit,
 ) {
     val vm = appViewModel(key = "provider-info-$providerId") { c, _ -> ProviderInfoViewModel(providerId, role, c.providerAdmin, c.reference, onProviderChanged, c.panel.takeWelcome()) }
     val state by vm.state.collectAsStateWithLifecycle()
@@ -87,9 +90,10 @@ fun ProviderInfoScreen(
         val p = state.provider
         when {
             state.loading -> LoadingBlock()
-            state.failed || p == null -> ErrorState(title = stringResource(R.string.pinfo_load_error), detail = "", onRetry = vm::retry)
+            state.failed || p == null -> ErrorState(title = stringResource(R.string.pinfo_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             else -> {
                 state.welcome?.let { MessageBox(kind = MessageKind.SUCCESS, text = stringResource(it)) }
+                SecondaryButton(text = stringResource(R.string.pinfo_public_page), onClick = onPublicPage, icon = R.drawable.ic_external)
                 if (!p.completeness.complete) Incomplete(p.completeness.missing, onLocations)
                 BasicsCard(state, vm)
                 LogoCard(state, vm)
@@ -97,9 +101,9 @@ fun ProviderInfoScreen(
                 if (ProviderForms.allowsKeyPeople(state.form.providerType)) PeopleCard(state, vm)
                 DisabilityCard(state, vm)
                 if (!summaryHidden) SummaryCard(state, vm, role == "OWNER")
-                state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+                state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearNotice) }
                 if (state.stale) SecondaryButton(text = stringResource(R.string.pinfo_reload), onClick = vm::reloadLatest)
-                PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = state.busy)
+                PrimaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, busy = state.busy, icon = R.drawable.ic_check)
                 if (state.form.providerType == ProviderType.INDIVIDUAL && p.providerType == ProviderType.INDIVIDUAL) AreasCard(state, vm)
             }
         }
@@ -109,12 +113,12 @@ fun ProviderInfoScreen(
         val colors = KursbulTheme.colors
         AlertDialog(
             onDismissRequest = { leaving = false },
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = { Text(stringResource(R.string.pcf_unsaved_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
             text = { Text(stringResource(R.string.pcf_unsaved_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
             confirmButton = {
                 DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = { leaving = false }) { m ->
-                    DangerButton(text = stringResource(R.string.pcf_leave), onClick = { leaving = false; onBack() }, modifier = m)
+                    DangerButton(text = stringResource(R.string.pcf_leave), onClick = { leaving = false; onBack() }, modifier = m, icon = R.drawable.ic_x_circle)
                 }
             },
         )
@@ -155,7 +159,7 @@ internal fun typeLabel(t: ProviderType): String = stringResource(
 private fun BasicsCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
     val f = state.form
     val e = state.errors
-    PanelGroupCard(title = stringResource(R.string.pinfo_sec_basics), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pinfo_sec_basics), tone = PanelTone.EDUCATION) {
         Fields {
             LabeledDropdown(
                 label = stringResource(R.string.pinfo_type),
@@ -163,20 +167,20 @@ private fun BasicsCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                 selected = f.providerType,
                 onSelect = { v -> vm.edit { it.copy(providerType = v) } },
             )
-            KursbulTextField(label = stringResource(R.string.pinfo_name), value = f.name, onValueChange = { v -> vm.edit { it.copy(name = v) } }, error = e["name"]?.text())
+            KursbulTextField(label = stringResource(R.string.pinfo_name), value = f.name, onValueChange = { v -> vm.edit { it.copy(name = v.take(ProviderForms.Limits.NAME)) } }, error = e["name"]?.text())
             KursbulTextField(
                 label = stringResource(R.string.pinfo_description),
                 value = f.description,
-                onValueChange = { v -> vm.edit { it.copy(description = v) } },
+                onValueChange = { v -> vm.edit { it.copy(description = v.take(ProviderForms.Limits.DESCRIPTION)) } },
                 error = e["description"]?.text(),
                 singleLine = false,
             )
             HoursFields(state, vm)
-            KursbulTextField(label = stringResource(R.string.pinfo_hours_note), value = f.hoursText, onValueChange = { v -> vm.edit { it.copy(hoursText = v) } }, error = e["hoursText"]?.text())
+            KursbulTextField(label = stringResource(R.string.pinfo_hours_note), value = f.hoursText, onValueChange = { v -> vm.edit { it.copy(hoursText = v.take(ProviderForms.Limits.HOURS_TEXT)) } }, error = e["hoursText"]?.text())
             KursbulTextField(
                 label = stringResource(R.string.pinfo_activities),
                 value = f.activities,
-                onValueChange = { v -> vm.edit { it.copy(activities = v) } },
+                onValueChange = { v -> vm.edit { it.copy(activities = v.take(ProviderForms.Limits.ACTIVITIES)) } },
                 error = e["activities"]?.text(),
                 singleLine = false,
             )
@@ -185,7 +189,7 @@ private fun BasicsCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                 KursbulTextField(
                     label = stringResource(R.string.pinfo_age_min),
                     value = f.ageMin,
-                    onValueChange = { v -> vm.edit { it.copy(ageMin = v) } },
+                    onValueChange = { v -> vm.edit { it.copy(ageMin = v.take(3)) } },
                     error = e["ageMin"]?.text(),
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f),
@@ -193,7 +197,7 @@ private fun BasicsCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                 KursbulTextField(
                     label = stringResource(R.string.pinfo_age_max),
                     value = f.ageMax,
-                    onValueChange = { v -> vm.edit { it.copy(ageMax = v) } },
+                    onValueChange = { v -> vm.edit { it.copy(ageMax = v.take(3)) } },
                     error = e["ageMax"]?.text(),
                     keyboardType = KeyboardType.Number,
                     modifier = Modifier.weight(1f),
@@ -203,7 +207,7 @@ private fun BasicsCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                 KursbulTextField(
                     label = stringResource(R.string.pinfo_athletes),
                     value = f.athletes,
-                    onValueChange = { v -> vm.edit { it.copy(athletes = v) } },
+                    onValueChange = { v -> vm.edit { it.copy(athletes = v.take(7)) } },
                     error = e["athletes"]?.text(),
                     keyboardType = KeyboardType.Number,
                 )
@@ -283,7 +287,38 @@ private fun HoursFields(state: ProviderInfoState, vm: ProviderInfoViewModel) {
         }
     }
     CheckRow(text = stringResource(R.string.pinfo_hours_holidays), checked = h.publicHolidaysClosed, onChange = { on -> vm.editHours { it.copy(publicHolidaysClosed = on) } })
+    HoursPreview(h)
     if (!state.baseline.hours.enabled) QuietButton(text = stringResource(R.string.pinfo_hours_cancel), onClick = { vm.editHours { Hours.Form() } })
+}
+
+/** How the hours will read, one line for each run of days with the same times (web `hoursSummary`); nothing while a time is wrong. */
+@Composable
+private fun HoursPreview(h: Hours.Form) {
+    if (Hours.validate(h).isNotEmpty()) return
+    val names = stringArrayResource(R.array.days_long)
+    val closed = stringResource(R.string.pinfo_hours_closed_word)
+    val times = Hours.days(h).map { d -> if (d.open) "${d.opensAt}–${d.closesAt}" else closed }
+    val lines = mutableListOf<String>()
+    var start = 0
+    for (i in 1..times.size) {
+        if (i < times.size && times[i] == times[start]) continue
+        val last = i - 1
+        val days = when {
+            start == 0 && last == 6 -> stringResource(R.string.pinfo_mode_every_day)
+            start == 0 && last == 4 -> stringResource(R.string.pinfo_mode_weekdays)
+            start == 5 && last == 6 -> stringResource(R.string.pinfo_mode_weekend)
+            start == last -> names[start]
+            else -> "${names[start]}–${names[last]}"
+        }
+        lines += "$days ${times[start]}"
+        start = i
+    }
+    lines += stringResource(if (h.publicHolidaysClosed) R.string.pinfo_hours_holidays else R.string.pinfo_hours_holidays_open)
+    val colors = KursbulTheme.colors
+    Text(stringResource(R.string.pinfo_hours_preview), style = MaterialTheme.typography.labelMedium, color = colors.muted)
+    Column(Modifier.fillMaxWidth().background(colors.field, KursbulShapes.quiet).padding(KursbulSpacing.s3)) {
+        for (line in lines) Text(line, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
+    }
 }
 
 private fun modeLabel(m: Hours.Mode): Int = when (m) {
@@ -322,11 +357,11 @@ private fun LogoCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                         enabled = !state.logoBusy,
                         fill = false,
                     )
-                    if (state.logo != null) QuietButton(text = stringResource(R.string.pinfo_logo_remove), onClick = vm::removeLogo, danger = true)
+                    if (state.logo != null) DangerButton(text = stringResource(R.string.pinfo_logo_remove), onClick = vm::removeLogo, enabled = !state.logoBusy, icon = R.drawable.ic_x_circle, soft = true, wide = false)
                 }
             }
             if (state.logoBusy) Text(stringResource(R.string.pinfo_logo_uploading), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
-            state.logoNotice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+            state.logoNotice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearLogoNotice) }
         }
     }
 }
@@ -337,25 +372,25 @@ private fun ContactCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
     val e = state.errors
     PanelGroupCard(title = stringResource(R.string.pinfo_sec_contact), tone = PanelTone.EDUCATION) {
         Fields {
-            Text(stringResource(R.string.pinfo_contact_public), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
+            MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pinfo_contact_public))
             KursbulTextField(
                 label = stringResource(R.string.pinfo_phone),
                 value = f.phone,
-                onValueChange = { v -> vm.edit { it.copy(phone = v) } },
+                onValueChange = { v -> vm.edit { it.copy(phone = v.take(ProviderForms.Limits.PHONE)) } },
                 error = e["phone"]?.text(),
                 keyboardType = KeyboardType.Phone,
             )
             KursbulTextField(
                 label = stringResource(R.string.pinfo_email),
                 value = f.email,
-                onValueChange = { v -> vm.edit { it.copy(email = v) } },
+                onValueChange = { v -> vm.edit { it.copy(email = v.take(ProviderForms.Limits.EMAIL)) } },
                 error = e["email"]?.text(),
                 keyboardType = KeyboardType.Email,
             )
             KursbulTextField(
                 label = stringResource(R.string.pinfo_website),
                 value = f.website,
-                onValueChange = { v -> vm.edit { it.copy(website = v) } },
+                onValueChange = { v -> vm.edit { it.copy(website = v.take(ProviderForms.Limits.URL)) } },
                 error = e["website"]?.text(),
                 keyboardType = KeyboardType.Uri,
             )
@@ -365,7 +400,7 @@ private fun ContactCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                 KursbulTextField(
                     label = labels.getValue(k),
                     value = f.social[k].orEmpty(),
-                    onValueChange = { v -> vm.edit { it.copy(social = it.social + (k to v)) } },
+                    onValueChange = { v -> vm.edit { it.copy(social = it.social + (k to v.take(ProviderForms.Limits.URL))) } },
                     error = e["social.$k"]?.text(),
                     keyboardType = KeyboardType.Uri,
                 )
@@ -378,7 +413,7 @@ private fun ContactCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
 private fun PeopleCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
     val e = state.errors
     val colors = KursbulTheme.colors
-    PanelGroupCard(title = stringResource(R.string.pinfo_sec_people), tone = PanelTone.SPORTS, count = state.form.keyPeople.size) {
+    PanelGroupCard(title = stringResource(R.string.pinfo_sec_people), tone = PanelTone.CRAFTS, count = state.form.keyPeople.size) {
         Fields {
             Text(stringResource(R.string.pinfo_people_intro), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             state.form.keyPeople.forEachIndexed { i, k ->
@@ -393,23 +428,21 @@ private fun PeopleCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                             color = colors.ink,
                             modifier = Modifier.weight(1f),
                         )
-                        IconButton(onClick = { vm.removePerson(i) }) {
-                            Icon(painterResource(R.drawable.ic_x_circle), stringResource(R.string.pinfo_person_remove, i + 1), tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
-                        }
+                        RemoveButton(stringResource(R.string.pinfo_person_remove, i + 1)) { vm.removePerson(i) }
                     }
-                    KursbulTextField(label = stringResource(R.string.pinfo_person_name), value = k.name, onValueChange = { v -> vm.editPerson(i) { it.copy(name = v) } }, error = e["keyPeople.$i.name"]?.text())
-                    KursbulTextField(label = stringResource(R.string.pinfo_person_title), value = k.title, onValueChange = { v -> vm.editPerson(i) { it.copy(title = v) } }, error = e["keyPeople.$i.title"]?.text())
+                    KursbulTextField(label = stringResource(R.string.pinfo_person_name), value = k.name, onValueChange = { v -> vm.editPerson(i) { it.copy(name = v.take(ProviderForms.Limits.KEY_PERSON_NAME)) } }, error = e["keyPeople.$i.name"]?.text())
+                    KursbulTextField(label = stringResource(R.string.pinfo_person_title), value = k.title, onValueChange = { v -> vm.editPerson(i) { it.copy(title = v.take(ProviderForms.Limits.KEY_PERSON_TITLE)) } }, error = e["keyPeople.$i.title"]?.text())
                     KursbulTextField(
                         label = stringResource(R.string.pinfo_person_phone),
                         value = k.phone,
-                        onValueChange = { v -> vm.editPerson(i) { it.copy(phone = v) } },
+                        onValueChange = { v -> vm.editPerson(i) { it.copy(phone = v.take(ProviderForms.Limits.PHONE)) } },
                         error = e["keyPeople.$i.phone"]?.text(),
                         keyboardType = KeyboardType.Phone,
                     )
                     KursbulTextField(
                         label = stringResource(R.string.pinfo_person_email),
                         value = k.email,
-                        onValueChange = { v -> vm.editPerson(i) { it.copy(email = v) } },
+                        onValueChange = { v -> vm.editPerson(i) { it.copy(email = v.take(ProviderForms.Limits.EMAIL)) } },
                         error = e["keyPeople.$i.email"]?.text(),
                         keyboardType = KeyboardType.Email,
                     )
@@ -448,11 +481,12 @@ private fun disabilityLabel(t: String): String = stringResource(
 private fun DisabilityCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
     val f = state.form
     val e = state.errors
-    PanelGroupCard(title = stringResource(R.string.pinfo_sec_disability), tone = PanelTone.CRAFTS) {
+    PanelGroupCard(title = stringResource(R.string.pinfo_sec_disability), tone = PanelTone.SPORTS) {
         Fields {
-            LabeledSwitch(
-                label = stringResource(R.string.pinfo_works),
-                options = listOf(true to stringResource(R.string.pinfo_yes), false to stringResource(R.string.pinfo_no)),
+            // A list, not two buttons: the answer can go back to "Seçin", as on the web
+            LabeledDropdown(
+                label = optional(stringResource(R.string.pinfo_works)),
+                options = listOf(null to stringResource(R.string.pcf_choose), true to stringResource(R.string.pinfo_yes), false to stringResource(R.string.pinfo_no)),
                 selected = f.works,
                 onSelect = { v -> vm.edit { it.copy(works = v) } },
             )
@@ -477,7 +511,7 @@ private fun DisabilityCard(state: ProviderInfoState, vm: ProviderInfoViewModel) 
                     KursbulTextField(
                         label = stringResource(R.string.pinfo_dis_other_text),
                         value = f.disabilityOther,
-                        onValueChange = { v -> vm.edit { it.copy(disabilityOther = v) } },
+                        onValueChange = { v -> vm.edit { it.copy(disabilityOther = v.take(ProviderForms.Limits.DISABILITY_OTHER)) } },
                         error = e["disabilityOther"]?.text(),
                     )
                 }
@@ -485,14 +519,14 @@ private fun DisabilityCard(state: ProviderInfoState, vm: ProviderInfoViewModel) 
             KursbulTextField(
                 label = stringResource(R.string.pinfo_staff_experience),
                 value = f.staffExperience,
-                onValueChange = { v -> vm.edit { it.copy(staffExperience = v) } },
+                onValueChange = { v -> vm.edit { it.copy(staffExperience = v.take(ProviderForms.Limits.STAFF_EXPERIENCE)) } },
                 error = e["staffExperience"]?.text(),
                 singleLine = false,
             )
             KursbulTextField(
                 label = stringResource(R.string.pinfo_dis_notes),
                 value = f.disabilityNotes,
-                onValueChange = { v -> vm.edit { it.copy(disabilityNotes = v) } },
+                onValueChange = { v -> vm.edit { it.copy(disabilityNotes = v.take(ProviderForms.Limits.DISABILITY_NOTES)) } },
                 error = e["disabilityNotes"]?.text(),
                 singleLine = false,
             )
@@ -502,7 +536,7 @@ private fun DisabilityCard(state: ProviderInfoState, vm: ProviderInfoViewModel) 
 
 @Composable
 private fun SummaryCard(state: ProviderInfoState, vm: ProviderInfoViewModel, owner: Boolean) {
-    PanelGroupCard(title = stringResource(R.string.pinfo_sec_summary), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pinfo_sec_summary), tone = PanelTone.ART) {
         Fields {
             if (owner) {
                 CheckRow(
@@ -523,12 +557,22 @@ private fun SummaryCard(state: ProviderInfoState, vm: ProviderInfoViewModel, own
     }
 }
 
+/** "Kaldır" in coral words (web `.btn.quiet.rm`); [what] says for a screen reader whose row it is. */
+@Composable
+internal fun RemoveButton(what: String, enabled: Boolean = true, onClick: () -> Unit) =
+    QuietButton(text = stringResource(R.string.pinfo_logo_remove), onClick = onClick, enabled = enabled, icon = R.drawable.ic_x_circle, danger = true, modifier = Modifier.semantics { contentDescription = what })
+
 @Composable
 private fun AreasCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
     val colors = KursbulTheme.colors
-    PanelGroupCard(title = stringResource(R.string.pinfo_sec_areas), tone = PanelTone.SPORTS, count = state.areas.size) {
+    PanelGroupCard(title = stringResource(R.string.pinfo_sec_areas), tone = PanelTone.EDUCATION, count = state.areas.size) {
         Fields {
             Text(stringResource(R.string.pinfo_areas_intro), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            state.areasLoadError?.let { e ->
+                MessageBox(kind = MessageKind.ERROR, text = e.text())
+                SecondaryButton(text = stringResource(R.string.action_retry), onClick = vm::retryAreas)
+                return@Fields
+            }
             if (state.areas.isEmpty()) Text(stringResource(R.string.pinfo_areas_empty), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             for (a in state.areas) {
                 Row(
@@ -536,9 +580,7 @@ private fun AreasCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(listOfNotNull(a.districtName, a.cityName).joinToString(", "), style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
-                    IconButton(onClick = { vm.removeArea(a.districtId) }) {
-                        Icon(painterResource(R.drawable.ic_x_circle), stringResource(R.string.pinfo_area_remove, a.districtName), tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
-                    }
+                    RemoveButton(stringResource(R.string.pinfo_area_remove, a.districtName)) { vm.removeArea(a.districtId) }
                 }
             }
             LabeledDropdown(label = stringResource(R.string.pinfo_city), options = state.cities.map { it.id to it.name }, selected = state.cityId, onSelect = vm::pickCity)
@@ -550,10 +592,11 @@ private fun AreasCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
                     onSelect = vm::addArea,
                 )
             }
-            state.areasNotice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+            state.areasNotice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearAreasNotice) }
             SecondaryButton(
                 text = stringResource(R.string.pinfo_areas_save),
                 onClick = vm::saveAreas,
+                icon = R.drawable.ic_check,
                 enabled = !state.areasBusy && state.areas.map { it.districtId } != state.areasBaseline.map { it.districtId },
             )
         }

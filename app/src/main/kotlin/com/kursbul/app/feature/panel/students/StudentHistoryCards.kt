@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
+import com.kursbul.app.feature.panel.ToneTile
 import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.courses.LabeledDropdown
 import com.kursbul.app.feature.panel.dues.day
@@ -31,6 +32,7 @@ import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -38,8 +40,9 @@ import com.kursbul.core.api.EquipmentLoan
 
 /** Where a row of the student's history leads. */
 class StudentLinks(
-    val onAttendance: (courseId: String) -> Unit,
-    val onDues: (courseId: String) -> Unit,
+    val onCourse: (courseId: String) -> Unit,
+    val onAttendance: (courseId: String, sessionId: String) -> Unit,
+    val onDues: (courseId: String, recordId: String) -> Unit,
     /** [loanId] opens Geri al for that loan. */
     val onEquipment: (itemId: String, loanId: String?) -> Unit,
 )
@@ -76,7 +79,7 @@ private fun TitleWithPill(title: String, pill: String, kind: PillKind) = Row(
 private fun <T> SectionBody(section: Section<T>, onRetry: () -> Unit, content: @Composable (T) -> Unit) {
     val data = section.data
     when {
-        section.failed -> ErrorState(title = stringResource(R.string.phis_load_error), detail = "", onRetry = onRetry)
+        section.failed -> ErrorState(title = stringResource(R.string.phis_load_error), detail = section.error?.text().orEmpty(), onRetry = onRetry)
         data == null -> LoadingBlock()
         else -> content(data)
     }
@@ -85,7 +88,7 @@ private fun <T> SectionBody(section: Section<T>, onRetry: () -> Unit, content: @
 /** [courses] are the student's own courses, for the filter. */
 @Composable
 internal fun AttendanceCard(state: StudentHistoryState, courses: List<Pair<String, String>>, vm: StudentHistoryViewModel, links: StudentLinks) {
-    PanelGroupCard(title = stringResource(R.string.space_attendance), tone = PanelTone.EDUCATION) {
+    PanelGroupCard(title = stringResource(R.string.space_attendance), tone = PanelTone.SPORTS) {
         if (courses.isNotEmpty()) {
             LabeledDropdown(
                 label = stringResource(R.string.pstu_course),
@@ -93,17 +96,20 @@ internal fun AttendanceCard(state: StudentHistoryState, courses: List<Pair<Strin
                 selected = state.filter.courseId,
                 onSelect = { id -> vm.filter { it.copy(courseId = id) } },
             )
-            DateField(label = stringResource(R.string.phis_from), value = state.filter.from, onChange = { v -> vm.filter { it.copy(from = v) } }, invalid = state.rangeError != null, clearable = true)
-            DateField(label = stringResource(R.string.phis_to), value = state.filter.to, onChange = { v -> vm.filter { it.copy(to = v) } }, invalid = state.rangeError != null, clearable = true)
-            state.rangeError?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.error) }
+            DateField(label = stringResource(R.string.phis_from), value = state.filter.from, onChange = { v -> vm.filter { it.copy(from = v) } }, invalid = state.rangeError != null, clearable = true, max = today())
+            DateField(label = stringResource(R.string.phis_to), value = state.filter.to, onChange = { v -> vm.filter { it.copy(to = v) } }, clearable = true, max = today(), error = state.rangeError?.let { stringResource(it) })
         }
         SectionBody(state.attendance, onRetry = { vm.attendancePage(state.attendance.data?.page ?: 0) }) { d ->
+            if (d.summary.sessionCount > 0) Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                ToneTile(stringResource(R.string.space_attendance), d.summary.sessionCount.toString(), PanelTone.EDUCATION, Modifier.weight(1f))
+                ToneTile(stringResource(R.string.pat_came), d.summary.presentCount.toString(), PanelTone.SPORTS, Modifier.weight(1f))
+                ToneTile(stringResource(R.string.pat_missed), d.summary.absentCount.toString(), PanelTone.ART, Modifier.weight(1f))
+            }
             if (d.items.isEmpty()) {
                 Muted(stringResource(if (state.applied.active) R.string.phis_attendance_empty_filter else R.string.phis_attendance_empty))
             } else {
-                Muted(stringResource(R.string.phis_attendance_summary, d.summary.sessionCount, d.summary.presentCount, d.summary.absentCount))
                 for (i in d.items) {
-                    RowBox(onClick = { links.onAttendance(i.courseId) }) {
+                    RowBox(onClick = { links.onAttendance(i.courseId, i.sessionId) }) {
                         TitleWithPill(
                             title = "${day(i.heldDate)} ${i.heldTime.take(5)}",
                             pill = stringResource(if (i.present) R.string.pat_came else R.string.pat_missed),
@@ -128,7 +134,7 @@ internal fun DuesHistoryCard(state: StudentHistoryState, vm: StudentHistoryViewM
             if (d.items.isEmpty()) Muted(stringResource(R.string.phis_dues_empty))
             for (r in d.items) {
                 val cancelled = r.status == "CANCELLED"
-                RowBox(onClick = { links.onDues(r.courseId) }) {
+                RowBox(onClick = { links.onDues(r.courseId, r.id) }) {
                     TitleWithPill(
                         title = r.courseName,
                         pill = stringResource(if (cancelled) R.string.pdu_status_cancelled else R.string.pdp_paid),
@@ -155,9 +161,9 @@ internal fun EquipmentHistoryCard(state: StudentHistoryState, canWrite: Boolean,
             if (e.past.isNotEmpty()) Strong(stringResource(R.string.psp_past))
             for (l in e.past) {
                 RowBox(onClick = { links.onEquipment(l.itemId, null) }) {
-                    Strong(l.itemName)
+                    val gone = l.status == "GIVEN_AWAY"
+                    TitleWithPill(l.itemName, stringResource(if (gone) R.string.phis_given_away else R.string.phis_returned), if (gone) PillKind.NEUTRAL else PillKind.SUCCESS)
                     Muted(stringResource(R.string.phis_quantity, l.quantity))
-                    Muted(stringResource(if (l.status == "GIVEN_AWAY") R.string.phis_given_away else R.string.phis_returned))
                     Muted(stringResource(R.string.peq_given_line, day(l.givenOn)))
                     l.returnedOn?.let { Muted(stringResource(R.string.phis_returned_on, day(it))) }
                 }
@@ -170,15 +176,9 @@ internal fun EquipmentHistoryCard(state: StudentHistoryState, canWrite: Boolean,
 
 @Composable
 private fun OpenLoan(l: EquipmentLoan, canWrite: Boolean, links: StudentLinks) = RowBox(onClick = { links.onEquipment(l.itemId, null) }) {
-    Strong(l.itemName)
+    TitleWithPill(l.itemName, stringResource(if (l.overdue) R.string.peq_overdue else R.string.phis_with_student), if (l.overdue) PillKind.DANGER else PillKind.INFO)
     Muted(stringResource(R.string.peq_outstanding, l.outstandingQuantity))
     Muted(stringResource(R.string.peq_given_line, day(l.givenOn)))
-    l.expectedBackOn?.let {
-        Text(
-            stringResource(R.string.peq_expected, day(it)),
-            style = MaterialTheme.typography.bodyMedium,
-            color = if (l.overdue) KursbulTheme.colors.error else KursbulTheme.colors.muted,
-        )
-    }
+    l.expectedBackOn?.let { Muted(stringResource(R.string.peq_expected, day(it))) }
     if (canWrite && l.returnable) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { links.onEquipment(l.itemId, l.id) }, icon = R.drawable.ic_undo, fill = false)
 }

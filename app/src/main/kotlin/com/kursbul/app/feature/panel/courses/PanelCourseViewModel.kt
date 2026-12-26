@@ -4,7 +4,11 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.PANEL_ERROR_TEXTS
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
+import com.kursbul.core.model.PanelLocation
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.ProviderCourse
 import kotlinx.coroutines.CancellationException
@@ -18,13 +22,18 @@ import kotlinx.coroutines.launch
 enum class CourseAction { PUBLISH, OPEN_APPS, CLOSE_APPS, UNPUBLISH, ARCHIVE, DUPLICATE, DELETE }
 
 /** A line under the header after an action: done (green) or refused (red), in words. */
-data class CourseNotice(@StringRes val text: Int, val ok: Boolean, val arg: Int? = null)
+data class CourseNotice(@StringRes val text: Int, val ok: Boolean, val arg: Int? = null, val reload: Boolean = false)
 
 data class CourseState(
     val course: ProviderCourse? = null,
     val loading: Boolean = true,
     val notFound: Boolean = false,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
+    /** The location of the course as its form names it, and what waits on the Başvurular and Üyeler tabs. */
+    val place: PanelLocation? = null,
+    val newApplications: Int = 0,
+    val pendingJoins: Int = 0,
     val busy: Boolean = false,
     val notice: CourseNotice? = null,
     /** Set after Kopyala (open the copy) or Sil (leave the page). */
@@ -54,14 +63,38 @@ class PanelCourseViewModel(
             try {
                 val c = providers.course(providerId, courseId)
                 _state.update { it.copy(course = c, loading = false, notFound = false) }
+                loadExtras(c)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiError) {
-                _state.update { it.copy(loading = false, notFound = e.status == 404 || e.code == "COURSE_NOT_FOUND", failed = e.status != 404) }
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+                _state.update { it.copy(loading = false, notFound = e.status == 404 || e.code == "COURSE_NOT_FOUND", failed = e.status != 404, loadError = e.toPanelErrorText()) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
+    }
+
+    /** The tab numbers and the location name are extras: without them the page is still whole. */
+    private suspend fun loadExtras(c: ProviderCourse) {
+        extra { providers.courses(providerId).items.firstOrNull { it.id == courseId } }?.let { row ->
+            _state.update { it.copy(newApplications = row.newApplicationCount, pendingJoins = row.pendingJoinCount) }
+        }
+        val place = c.locationId?.let { id -> extra { providers.locations(providerId).firstOrNull { it.id == id } } }
+        _state.update { it.copy(place = place) }
+    }
+
+    private suspend fun <T> extra(block: suspend () -> T): T? = try {
+        block()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
+    /** "Son hâlini yükle" after someone else changed the course. */
+    fun reload() {
+        _state.update { it.copy(notice = null) }
+        load()
     }
 
     fun clearNotice() = _state.update { it.copy(notice = null) }
@@ -146,10 +179,10 @@ class PanelCourseViewModel(
             "COURSE_ARCHIVED" -> CourseNotice(R.string.pc_archived_note, ok = false)
             "COURSE_HAS_APPLICATIONS" -> CourseNotice(R.string.pc_err_has_apps, ok = false)
             "MEMBERSHIP_REQUIRED" -> CourseNotice(R.string.pc_err_membership, ok = false)
-            "STALE_VERSION" -> CourseNotice(R.string.pc_err_stale, ok = false)
+            "STALE_VERSION" -> CourseNotice(R.string.pcf_stale, ok = false, reload = true)
             "PLAN_LIMIT_REACHED" ->
                 if (courseLimit != null) CourseNotice(R.string.pc_err_plan_starter, ok = false, arg = courseLimit) else CourseNotice(R.string.pc_err_plan, ok = false)
-            else -> CourseNotice(R.string.pc_err_generic, ok = false)
+            else -> CourseNotice(PANEL_ERROR_TEXTS[code] ?: R.string.pc_err_generic, ok = false)
         }
     }
 

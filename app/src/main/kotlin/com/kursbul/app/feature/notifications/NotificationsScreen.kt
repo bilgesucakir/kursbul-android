@@ -66,6 +66,8 @@ import java.time.Duration
 import java.time.Instant
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlinx.coroutines.flow.filterIsInstance
+import kotlinx.coroutines.flow.first
 
 /**
  * Bildirimler, opened from the bell on any user tab and the Bildirimler tab of the kurum side (no back there; web NotificationsView, Design 3.0): the band with back, title, Tümü / Okunmamış and
@@ -75,7 +77,7 @@ import java.util.Locale
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (NotificationTarget) -> Unit, userSide: Boolean = true) {
-    val vm = appViewModel(key = "notifications-$accountId") { c, _ -> NotificationsViewModel(accountId, c.notifications, c.myCourses, c.applications, c.chat, c.unreadNotifications, userSide = userSide) }
+    val vm = appViewModel(key = "notifications-$accountId") { c, _ -> NotificationsViewModel(accountId, c.notifications, c.myCourses, c.applications, c.chat, c.unreadNotifications, kurumNames = if (userSide) null else kurumNames(c)) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     val listState = rememberLazyListState()
@@ -313,3 +315,21 @@ private fun timeText(at: Instant, now: Instant, locale: Locale): String {
         else -> DateTimeFormatter.ofPattern("d MMM HH:mm", locale).format(at.atZone(Inbox.ZONE))
     }
 }
+
+/** The names of the kurum's courses, by course and by conversation; each list is a bonus, so a failed one is only left out. */
+private fun kurumNames(c: com.kursbul.app.AppContainer): suspend () -> CourseNames = {
+    val id = c.panel.state.filterIsInstance<com.kursbul.app.feature.panel.PanelState.Ready>().first().provider.id
+    val courses = try {
+        c.providers.courses(id).items.associate { it.id to it.name }
+    } catch (_: com.kursbul.core.api.ApiException) {
+        emptyMap()
+    }
+    val talks = try {
+        c.providerChat.list(id, 0, KURUM_NAMES).items.mapNotNull { t -> t.courseName?.takeIf { it.isNotBlank() }?.let { t.id to it } }.toMap()
+    } catch (_: com.kursbul.core.api.ApiException) {
+        emptyMap()
+    }
+    CourseNames(courses, talks)
+}
+
+private const val KURUM_NAMES = 100

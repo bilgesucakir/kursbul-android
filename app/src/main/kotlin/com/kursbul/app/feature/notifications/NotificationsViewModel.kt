@@ -20,6 +20,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+/** Course id -> name, and conversation id -> its course name. */
+data class CourseNames(val courses: Map<String, String>, val conversations: Map<String, String>)
+
 data class NotificationsUiState(
     val items: List<AppNotification> = emptyList(),
     /** The page on screen, counted from 1. */
@@ -60,8 +63,8 @@ class NotificationsViewModel(
     /** The bell's number: one less for a row read here, 0 after Tümünü okundu işaretle. */
     private val unread: UnreadNotifications,
     private val pageSize: Int = SearchApi.PAGE_SIZE,
-    /** The course names come from the user's own lists; a kurum account has none of them (its rows read without names). */
-    private val userSide: Boolean = true,
+    /** A kurum account has no lists of its own: its names come from the kurum's courses and conversations. Null on the user side. */
+    private val kurumNames: (suspend () -> CourseNames)? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(NotificationsUiState())
     val state: StateFlow<NotificationsUiState> = _state.asStateFlow()
@@ -69,7 +72,7 @@ class NotificationsViewModel(
 
     init {
         load(1)
-        if (userSide) loadNames()
+        if (kurumNames == null) loadNames() else loadKurumNames(kurumNames)
     }
 
     fun showUnread(unread: Boolean) {
@@ -110,6 +113,13 @@ class NotificationsViewModel(
             } catch (e: ApiException) {
                 _state.update { it.copy(loading = false, refreshing = false, error = if (quiet && it.items.isNotEmpty()) null else e.toErrorText()) }
             }
+        }
+    }
+
+    private fun loadKurumNames(read: suspend () -> CourseNames) {
+        viewModelScope.launch {
+            val names = runCatching { read() }.getOrElse { rethrow(it); return@launch }
+            _state.update { it.copy(courseNames = names.courses, conversationCourses = names.conversations) }
         }
     }
 

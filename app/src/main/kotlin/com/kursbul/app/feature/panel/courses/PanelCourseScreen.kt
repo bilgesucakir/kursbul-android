@@ -51,6 +51,7 @@ import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.GoButton
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -61,9 +62,11 @@ import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.model.PanelLocation
 import com.kursbul.core.model.CourseStatus
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.DiscountType
@@ -79,6 +82,9 @@ import com.kursbul.app.feature.panel.members.CourseMembersTab
 import com.kursbul.app.feature.panel.attendance.CourseAttendanceTab
 import com.kursbul.app.feature.panel.dues.CourseDuesTab
 import com.kursbul.core.model.BillingPeriod
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 
 /** The tabs of one course (web CourseShellView `tabItems`); Üyeler, Yoklama and Aidat follow the plan. */
 enum class CourseTab(val label: Int, val feature: PanelFeature? = null) {
@@ -112,11 +118,17 @@ fun PanelCourseScreen(
     onEdit: () -> Unit,
     /** Opens one application from the Başvurular tab. */
     onOpenApplication: (String) -> Unit = {},
+    /** Opens the conversation a message from the Başvurular tab started. */
+    onOpenConversation: (String) -> Unit = {},
+    /** Opens one student from Üyeler, Yoklama and Aidat. */
+    onOpenStudent: (String) -> Unit = {},
     /** A line handed over by the previous page (see [PanelCourseViewModel.showIncoming]), cleared with [onIncomingShown]. */
     incoming: String? = null,
     onIncomingShown: () -> Unit = {},
     /** The tab to open on (a kurum notification opens a join request on Üyeler); a tab the plan hides falls back to Bilgiler. */
     startTab: CourseTab = CourseTab.INFO,
+    /** The yoklama or aidat record to open on that tab (a row of the student page). */
+    openRow: String? = null,
 ) {
     val starterLimit = if (PlanAccess.isStarter(membership)) PlanAccess.STARTER_MAX_COURSES else null
     val vm = appViewModel(key = "panel-course-$courseId") { c, _ -> PanelCourseViewModel(providerId, courseId, c.providers, starterLimit) }
@@ -143,28 +155,33 @@ fun PanelCourseScreen(
     ) {
         when {
             state.loading -> LoadingBlock()
-            state.notFound -> EmptyState(title = stringResource(R.string.pc_not_found_title), text = stringResource(R.string.pc_not_found_text))
-            course == null -> ErrorState(title = stringResource(R.string.pc_load_error), detail = "", onRetry = vm::retry)
+            state.notFound -> EmptyState(title = stringResource(R.string.pc_not_found_title), text = stringResource(R.string.pc_not_found_text), actionText = stringResource(R.string.pc_back_to_list), onAction = onBack)
+            course == null -> ErrorState(title = stringResource(R.string.pc_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             else -> {
                 Header(course, busy = state.busy, onAction = { a -> if (a == CourseAction.ARCHIVE || a == CourseAction.DELETE) confirm = a else vm.run(a) })
                 state.notice?.let { n ->
                     val text = if (n.arg != null) stringResource(n.text, n.arg) else stringResource(n.text)
-                    MessageBox(kind = if (n.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = text)
+                    MessageBox(kind = if (n.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = text, onClose = vm::clearNotice) {
+                        if (n.reload) SecondaryButton(text = stringResource(R.string.pcf_reload_latest), onClick = vm::reload, fill = false)
+                    }
                 }
-                if (course.onAdminHold) MessageBox(kind = MessageKind.ERROR, text = stringResource(R.string.pc_hold_banner))
+                if (course.onAdminHold) {
+                    val note = course.adminHoldNote?.ifBlank { null }?.let { "\n" + stringResource(R.string.pc_hold_note, it) }.orEmpty()
+                    MessageBox(kind = MessageKind.WARNING, text = stringResource(R.string.pc_hold_banner) + note)
+                }
                 if (course.courseStatus == CourseStatus.ARCHIVED) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pc_archived_note))
-                Tabs(CourseTab.shownFor(membership), tab, onSelect = { tab = it })
+                Tabs(CourseTab.shownFor(membership), tab, counts = mapOf(CourseTab.APPLICATIONS to state.newApplications, CourseTab.MEMBERS to state.pendingJoins), onSelect = { tab = it })
                 when (tab) {
                     CourseTab.INFO, CourseTab.SCHEDULE -> {
                         if (course.courseStatus != CourseStatus.ARCHIVED) {
                             SecondaryButton(text = stringResource(R.string.pc_edit), onClick = onEdit, icon = R.drawable.ic_pencil)
                         }
-                        if (tab == CourseTab.INFO) InfoTab(course) else ScheduleTab(course)
+                        if (tab == CourseTab.INFO) InfoTab(course, state.place) else ScheduleTab(course)
                     }
-                    CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, course.name, onOpenApplication)
-                    CourseTab.MEMBERS -> CourseMembersTab(providerId, courseId, archived = course.courseStatus == CourseStatus.ARCHIVED)
-                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.name, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
-                    CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
+                    CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, course.name, onOpenApplication, onOpenConversation)
+                    CourseTab.MEMBERS -> CourseMembersTab(providerId, courseId, archived = course.courseStatus == CourseStatus.ARCHIVED, course = course, onOpenStudent = onOpenStudent)
+                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.name, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED, openSession = openRow.takeIf { startTab == CourseTab.ATTENDANCE }, onOpenMembers = { tab = CourseTab.MEMBERS })
+                    CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED, onOpenTab = { tab = it }, onOpenStudent = onOpenStudent, openRecord = openRow.takeIf { startTab == CourseTab.DUES })
                     CourseTab.SPACE -> CourseSpaceTab(
                         providerId, courseId,
                         eventsShown = !PlanAccess.hides(membership, PanelFeature.COURSE_SPACE_EVENTS),
@@ -187,7 +204,7 @@ fun PanelCourseScreen(
         val colors = KursbulTheme.colors
         AlertDialog(
             onDismissRequest = { confirm = null },
-            containerColor = colors.surface,
+            containerColor = colors.raised,
             title = {
                 Text(
                     text = stringResource(if (asked == CourseAction.DELETE) R.string.pc_delete_title else R.string.pc_archive_title, name),
@@ -197,7 +214,7 @@ fun PanelCourseScreen(
             },
             text = {
                 Text(
-                    text = stringResource(if (asked == CourseAction.DELETE) R.string.pc_delete_text else R.string.pc_archive_text),
+                    text = stringResource(if (asked == CourseAction.DELETE) R.string.pc_delete_text else R.string.pc_archive_text) + " " + stringResource(R.string.cannot_undo),
                     style = MaterialTheme.typography.bodyLarge,
                     color = colors.ink,
                 )
@@ -206,6 +223,7 @@ fun PanelCourseScreen(
                 DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = { confirm = null }) { m ->
                     DangerButton(
                         text = stringResource(if (asked == CourseAction.DELETE) R.string.pc_delete else R.string.pc_archive),
+                        icon = R.drawable.ic_x_circle,
                         onClick = { confirm = null; vm.run(asked) },
                         modifier = m,
                     )
@@ -225,6 +243,7 @@ private fun Header(course: ProviderCourse, busy: Boolean, onAction: (CourseActio
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
         if (status != null) QuietPill(text = stringResource(status.textRes()), kind = status.pill())
         if (course.onAdminHold) QuietPill(text = stringResource(R.string.pc_hold), kind = PillKind.DANGER)
+        if (course.hasActiveDiscount) DiscountPill()
         Text(text = typeLine(course), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.weight(1f))
         Box {
             val more = stringResource(R.string.pc_more)
@@ -251,26 +270,29 @@ private fun Header(course: ProviderCourse, busy: Boolean, onAction: (CourseActio
     val action = Modifier.padding(top = KursbulSpacing.s3, end = KursbulSpacing.s2)
     when {
         status == CourseStatus.DRAFT && !course.onAdminHold ->
-            PrimaryButton(text = stringResource(R.string.pc_publish), onClick = { onAction(CourseAction.PUBLISH) }, busy = busy, modifier = action)
+            GoButton(text = stringResource(R.string.pc_publish), onClick = { onAction(CourseAction.PUBLISH) }, busy = busy, modifier = action)
         status == CourseStatus.PUBLISHED && course.acceptingApplications ->
-            DangerButton(text = stringResource(R.string.pc_close_apps), onClick = { onAction(CourseAction.CLOSE_APPS) }, enabled = !busy, modifier = action)
+            DangerButton(text = stringResource(R.string.pc_close_apps), onClick = { onAction(CourseAction.CLOSE_APPS) }, enabled = !busy, icon = R.drawable.ic_x_circle, modifier = action)
         status == CourseStatus.PUBLISHED ->
-            PrimaryButton(text = stringResource(R.string.pc_open_apps), onClick = { onAction(CourseAction.OPEN_APPS) }, busy = busy, modifier = action)
+            PrimaryButton(text = stringResource(R.string.pc_open_apps), onClick = { onAction(CourseAction.OPEN_APPS) }, busy = busy, icon = R.drawable.ic_apply, modifier = action)
         else -> Unit
     }
     }
 }
 
 @Composable
-private fun Tabs(tabs: List<CourseTab>, selected: CourseTab, onSelect: (CourseTab) -> Unit) {
+private fun Tabs(tabs: List<CourseTab>, selected: CourseTab, counts: Map<CourseTab, Int>, onSelect: (CourseTab) -> Unit) {
     val colors = KursbulTheme.colors
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+    val row = androidx.compose.foundation.lazy.rememberLazyListState()
+    // The chosen tab is never half off the edge; the one before it stays in sight
+    androidx.compose.runtime.LaunchedEffect(selected, tabs) { row.animateScrollToItem((tabs.indexOf(selected) - 1).coerceAtLeast(0)) }
+    LazyRow(state = row, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
         items(tabs, key = { it.name }) { t ->
             val on = t == selected
             Text(
-                text = stringResource(t.label),
+                text = stringResource(t.label) + counts[t]?.takeIf { it > 0 }?.let { " $it" }.orEmpty(),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (on) colors.onPrimary else colors.ink,
+                color = if (on) colors.onPrimary else colors.muted,
                 modifier = Modifier
                     .background(if (on) colors.primary else colors.field, KursbulShapes.pill)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(t) })
@@ -281,24 +303,19 @@ private fun Tabs(tabs: List<CourseTab>, selected: CourseTab, onSelect: (CourseTa
 }
 
 @Composable
-private fun typeLine(course: ProviderCourse): String {
-    val locale = currentLocale()
-    val type = EnumTexts.type(course.type)?.let { stringResource(it) }
-    val branch = course.branch?.let { if (locale.language == "en") it.nameEn ?: it.nameTr else it.nameTr ?: it.nameEn } ?: course.customBranchName
-    val format = EnumTexts.format(course.lessonFormat)?.let { stringResource(it) }
-    return listOfNotNull(listOfNotNull(type, branch?.ifBlank { null }).joinToString(" › ").ifBlank { null }, format).joinToString(" · ")
-}
+private fun typeLine(course: ProviderCourse): String = courseKindLine(course.type, course.branch, course.customBranchName, course.lessonFormat)
 
 /** Bilgiler: the saved values, in the web form's sections (Kurs, Kimler için, Nerede yapılıyor, Erişilebilirlik ve sağlık). */
 @Composable
-private fun InfoTab(course: ProviderCourse) {
+private fun InfoTab(course: ProviderCourse, place: PanelLocation?) {
+    val english = currentLocale().language == "en"
     val res = LocalResources.current
     val none = stringResource(R.string.pc_f_none)
     val yes = stringResource(R.string.pc_f_yes)
-    PanelGroupCard(title = stringResource(R.string.pc_sec_course), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pc_sec_course), tone = PanelTone.EDUCATION) {
         Field(stringResource(R.string.pc_f_type), typeLine(course))
         Field(stringResource(R.string.pc_f_description), course.description?.ifBlank { null } ?: none)
-        if (course.subBranches.isNotEmpty()) Field("", course.subBranches.mapNotNull { it.nameTr }.joinToString(", "))
+        if (course.subBranches.isNotEmpty()) Field("", course.subBranches.mapNotNull { if (english) it.nameEn ?: it.nameTr else it.nameTr ?: it.nameEn }.joinToString(", "))
     }
     PanelGroupCard(title = stringResource(R.string.pc_sec_who), tone = PanelTone.SPORTS) {
         if (course.type == CourseType.EDUCATION) {
@@ -313,17 +330,23 @@ private fun InfoTab(course: ProviderCourse) {
             stringResource(R.string.pc_f_free_trial).takeIf { course.freeTrial },
         )
         Field(stringResource(R.string.pc_f_tryout), trial.joinToString(" · ").ifBlank { none })
+        if (course.para) Field(stringResource(R.string.pcf_para), yes)
+        if (course.healthReportRequired) Field(stringResource(R.string.pc_f_health_report), yes)
     }
     PanelGroupCard(title = stringResource(R.string.pc_sec_place), tone = PanelTone.CRAFTS) {
         val mode = if (course.locationMode == LocationMode.VENUE) stringResource(R.string.pc_venue) else EnumTexts.placeMode(course.locationMode)?.let { stringResource(it) }
         Field(stringResource(R.string.pc_f_mode), mode ?: none)
+        if (place != null) Field(stringResource(R.string.pcf_venue), listOf(place.label?.ifBlank { null } ?: stringResource(R.string.ploc_unnamed), place.districtName).filter { it.isNotBlank() }.joinToString(" · "))
     }
-    PanelGroupCard(title = stringResource(R.string.pc_sec_access), tone = PanelTone.EDUCATION) {
+    PanelGroupCard(title = stringResource(R.string.pc_sec_access), tone = PanelTone.MUSIC) {
         EnumTexts.courseApproach(course.disabilityApproach)?.let { Field(stringResource(R.string.pc_f_approach), stringResource(it)) }
         if (course.disabilityTypes.isNotEmpty()) {
             Field("", course.disabilityTypes.mapNotNull { t -> EnumTexts.disability(t)?.let { res.getString(it) } }.joinToString(", "))
         }
-        if (course.healthReportRequired) Field(stringResource(R.string.pc_f_health_report), yes)
+        course.disabilityOtherText?.ifBlank { null }?.let { Field(stringResource(R.string.pcf_disability_other), it) }
+        course.adaptationsText?.ifBlank { null }?.let { Field(stringResource(R.string.pcf_adaptations), it) }
+        if (course.companionAllowed == true) Field(stringResource(R.string.pcf_companion), yes)
+        course.healthWarnings?.ifBlank { null }?.let { Field(stringResource(R.string.pcf_health_warnings), it) }
         val instructors = listOfNotNull(course.instructorCount?.toString(), course.instructorNames?.ifBlank { null }).joinToString(" · ")
         Field(stringResource(R.string.pc_f_instructors), instructors.ifBlank { none })
     }
@@ -336,17 +359,18 @@ private fun ScheduleTab(course: ProviderCourse) {
     val locale = currentLocale()
     val units = priceUnits()
     val none = stringResource(R.string.pc_f_none)
+    fun date(d: LocalDate): String = DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(d)
     PanelGroupCard(title = stringResource(R.string.pc_sec_period), tone = PanelTone.EDUCATION) {
         EnumTexts.period(course.periodType)?.let { Field(stringResource(R.string.pc_f_period), stringResource(it)) }
         if (course.periodType != PeriodType.ALL_YEAR && (course.startDate != null || course.endDate != null)) {
-            Field(stringResource(R.string.pc_f_dates), listOfNotNull(course.startDate, course.endDate).joinToString(" – ") { it.toString() })
+            Field(stringResource(R.string.pc_f_dates), listOfNotNull(course.startDate, course.endDate).joinToString(" – ") { date(it) })
         }
         val days = res.getStringArray(R.array.days_long)
         val lessons = CourseText.lessons(course.scheduleSlots).joinToString("\n") { (day, time) -> "${days.getOrElse(day - 1) { "" }} $time" }
         Field(stringResource(R.string.pc_f_slots), lessons.ifBlank { none })
         Field(stringResource(R.string.pc_f_capacity), course.capacity?.toString() ?: none)
     }
-    PanelGroupCard(title = stringResource(R.string.pc_sec_price), tone = PanelTone.MUSIC) {
+    PanelGroupCard(title = stringResource(R.string.pc_sec_price), tone = PanelTone.SPORTS) {
         val amount = course.priceAmount
         val price = when {
             course.free -> stringResource(R.string.pc_f_free)
@@ -357,9 +381,9 @@ private fun ScheduleTab(course: ProviderCourse) {
         val discounted = course.discountedPriceAmount
         if (!course.free && course.discountType != null && course.discountValue != null) {
             val value = course.discountValue ?: 0.0
-            val what = if (course.discountType == DiscountType.PERCENT) "%${value.toInt()}" else PriceFormat.money(value, course.currency, locale)
+            val what = if (course.discountType == DiscountType.PERCENT) "%" + java.text.NumberFormat.getNumberInstance(locale).format(value) else PriceFormat.money(value, course.currency, locale)
             val now = discounted?.let { " → " + PriceFormat.withPeriod(it, course.currency, course.billingPeriod, locale, units) }.orEmpty()
-            val until = course.discountEndsAt?.let { " (${it})" }.orEmpty()
+            val until = course.discountEndsAt?.let { " (${date(it)})" }.orEmpty()
             Field(stringResource(R.string.pc_f_discount), what + now + until)
         }
         course.priceNotes?.ifBlank { null }?.let { Field(stringResource(R.string.pc_f_price_notes), it) }
@@ -367,6 +391,12 @@ private fun ScheduleTab(course: ProviderCourse) {
     PanelGroupCard(title = stringResource(R.string.pc_sec_equipment), tone = PanelTone.CRAFTS) {
         val equipment = if (!course.equipmentNeeded) stringResource(R.string.pc_f_equipment_none) else listOfNotNull(course.equipmentDescription, course.equipmentCostNote).joinToString(" · ").ifBlank { stringResource(R.string.pc_f_yes) }
         Field(stringResource(R.string.pc_f_equipment), equipment)
+        val how = listOfNotNull(
+            stringResource(R.string.pcf_equipment_provided).takeIf { course.equipmentProvided },
+            stringResource(R.string.pcf_equipment_buy).takeIf { course.equipmentBuy },
+            stringResource(R.string.pcf_equipment_rent).takeIf { course.equipmentRent },
+        )
+        if (course.equipmentNeeded && how.isNotEmpty()) Field(stringResource(R.string.pcf_equipment_how), how.joinToString(" · "))
         Field(stringResource(R.string.pc_f_other_fees), if (course.hasOtherFees) course.otherFees.joinToString(", ").ifBlank { none } else none)
     }
 }

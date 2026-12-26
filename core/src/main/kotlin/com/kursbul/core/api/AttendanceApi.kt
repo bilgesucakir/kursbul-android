@@ -1,6 +1,8 @@
 package com.kursbul.core.api
 
+import com.kursbul.core.model.InstantSerializer
 import com.kursbul.core.model.Page
+import java.time.Instant
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,7 +25,12 @@ public data class AttendanceSummary(
     val studentPresent: Boolean? = null,
     val createdByName: String? = null,
     val updatedByName: String? = null,
-)
+    @Serializable(with = InstantSerializer::class) val createdAt: Instant? = null,
+    @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
+) {
+    /** Changed after it was taken; the two stamps of a new yoklama are the same moment. */
+    val edited: Boolean get() = updatedByName != null && createdAt != null && updatedAt != null && updatedAt.isAfter(createdAt.plusSeconds(1))
+}
 
 @Serializable
 public data class AttendanceEntry(
@@ -66,8 +73,8 @@ public data class AttendanceCounts(val sessionCount: Int = 0, val presentCount: 
  * (403 PLAN_FEATURE_NOT_INCLUDED). A second yoklama at the same minute is 409 ATTENDANCE_ALREADY_EXISTS.
  */
 public interface Attendance {
-    public suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int = SIZE): Page<AttendanceSummary>
-    public suspend fun summary(providerId: String, courseId: String, studentId: String): AttendanceCounts
+    public suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int = SIZE, from: String? = null, to: String? = null): Page<AttendanceSummary>
+    public suspend fun summary(providerId: String, courseId: String, studentId: String, from: String? = null, to: String? = null): AttendanceCounts
     public suspend fun roster(providerId: String, courseId: String, at: String): Roster
     public suspend fun get(providerId: String, courseId: String, sessionId: String): AttendanceSession
     public suspend fun create(providerId: String, courseId: String, body: AttendanceCreateRequest): AttendanceSession
@@ -82,11 +89,11 @@ public interface Attendance {
 public class AttendanceApi(private val api: ApiClient) : Attendance {
     private fun base(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId, "attendance") + more
 
-    override suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int): Page<AttendanceSummary> =
-        api.get(base(providerId, courseId), listOfNotNull(studentId?.let { "studentId" to it }, "page" to page.toString(), "size" to size.toString()))
+    override suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int, from: String?, to: String?): Page<AttendanceSummary> =
+        api.get(base(providerId, courseId), listOfNotNull(studentId?.let { "studentId" to it }, from?.let { "from" to it }, to?.let { "to" to it }, "page" to page.toString(), "size" to size.toString()))
 
-    override suspend fun summary(providerId: String, courseId: String, studentId: String): AttendanceCounts =
-        api.get(base(providerId, courseId, "summary"), listOf("studentId" to studentId))
+    override suspend fun summary(providerId: String, courseId: String, studentId: String, from: String?, to: String?): AttendanceCounts =
+        api.get(base(providerId, courseId, "summary"), listOfNotNull("studentId" to studentId, from?.let { "from" to it }, to?.let { "to" to it }))
 
     override suspend fun roster(providerId: String, courseId: String, at: String): Roster = api.get(base(providerId, courseId, "roster"), listOf("at" to at))
 

@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.AdminLocation
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.City
@@ -61,6 +63,9 @@ data class LocationEdit(
 data class LocationsState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
+    /** A list of cities, districts or neighbourhoods did not load: said over the choices, with "Tekrar dene". */
+    val areaError: ErrorText? = null,
     val items: List<AdminLocation> = emptyList(),
     val notice: LocNotice? = null,
     val cities: List<City> = emptyList(),
@@ -83,10 +88,33 @@ class LocationsViewModel(
 
     init {
         load()
-        viewModelScope.launch { runCatching { reference.cities() }.getOrNull()?.let { c -> _state.update { it.copy(cities = c) } } }
+        loadCities()
     }
 
     fun retry() = load()
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+    fun clearEditNotice() = updateEdit { it.copy(notice = null) }
+
+    /** Reads the lists of the open form again after [LocationsState.areaError]. */
+    fun retryAreas() {
+        val f = _state.value.edit?.form
+        _state.update { it.copy(areaError = null) }
+        if (_state.value.cities.isEmpty()) loadCities()
+        f?.cityId?.let { loadDistricts(it) }
+        f?.districtId?.let { loadNeighborhoods(it) }
+    }
+
+    private fun <T> area(call: suspend () -> T, set: (T) -> Unit) = viewModelScope.launch {
+        try {
+            set(call())
+        } catch (c: CancellationException) {
+            throw c
+        } catch (e: Exception) {
+            _state.update { it.copy(areaError = e.toPanelErrorText()) }
+        }
+    }
+
+    private fun loadCities() = area({ reference.cities() }) { c -> _state.update { it.copy(cities = c) } }
 
     private fun load() {
         _state.update { it.copy(loading = it.items.isEmpty(), failed = false) }
@@ -96,8 +124,8 @@ class LocationsViewModel(
                 _state.update { it.copy(loading = false, items = list) }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = it.items.isEmpty()) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = it.items.isEmpty(), loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -130,13 +158,9 @@ class LocationsViewModel(
         loadNeighborhoods(id)
     }
 
-    private fun loadDistricts(cityId: Int) = viewModelScope.launch {
-        runCatching { reference.districts(cityId) }.getOrNull()?.let { d -> updateEdit { if (it.form.cityId == cityId) it.copy(districts = d) else it } }
-    }
+    private fun loadDistricts(cityId: Int) = area({ reference.districts(cityId) }) { d -> updateEdit { if (it.form.cityId == cityId) it.copy(districts = d) else it } }
 
-    private fun loadNeighborhoods(districtId: Int) = viewModelScope.launch {
-        runCatching { reference.neighborhoods(districtId) }.getOrNull()?.let { n -> updateEdit { if (it.form.districtId == districtId) it.copy(neighborhoods = n) else it } }
-    }
+    private fun loadNeighborhoods(districtId: Int) = area({ reference.neighborhoods(districtId) }) { n -> updateEdit { if (it.form.districtId == districtId) it.copy(neighborhoods = n) else it } }
 
     fun setPin(lat: Double?, lng: Double?) = updateEdit { e ->
         val next = LocationForms.withPin(e.form, lat, lng)

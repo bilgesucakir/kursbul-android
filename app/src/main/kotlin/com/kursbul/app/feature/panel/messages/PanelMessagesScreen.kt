@@ -1,5 +1,6 @@
 package com.kursbul.app.feature.panel.messages
 
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,6 +31,7 @@ import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
@@ -48,6 +50,8 @@ fun PanelMessagesScreen(providerId: String, onBack: () -> Unit, onOpen: (String)
     PollWhileResumed(LIST_POLL_MS) { vm.refreshQuietly() }
     CompositionLocalProvider(LocalKurumSide provides true) {
         PageFrame(header = { BackTitleRow(stringResource(R.string.panel_messages), onBack) }, quiet = true) {
+            // One small chip would sit on the band's stripe
+            androidx.compose.foundation.layout.Spacer(androidx.compose.ui.Modifier.size(KursbulSpacing.s5))
             PillDropdown(
                 options = listOf(
                     "NEWEST" to stringResource(R.string.pmsg_sort_newest),
@@ -61,7 +65,7 @@ fun PanelMessagesScreen(providerId: String, onBack: () -> Unit, onOpen: (String)
             if (state.unread > 0) Text(pluralStringResource(R.plurals.msg_unread_lead, state.unread, state.unread), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             when {
                 state.loading -> LoadingBlock()
-                state.error != null -> ErrorState(title = stringResource(R.string.pmsg_load_error), detail = "", onRetry = vm::load)
+                state.error != null -> ErrorState(title = stringResource(R.string.pmsg_load_error), detail = state.error?.text().orEmpty(), onRetry = vm::load)
                 state.isEmpty -> EmptyState(title = stringResource(R.string.pmsg_empty_title), text = stringResource(R.string.pmsg_empty_text))
                 else -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), modifier = Modifier.fillMaxWidth()) {
                     for (row in state.items) ConversationRow(row = row, onOpen = { onOpen(row.id) })

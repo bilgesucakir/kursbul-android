@@ -92,6 +92,8 @@ fun KursbulTextField(
     readOnly: Boolean = false,
     /** False for a free text (a note): the box grows to several lines and Enter starts a new one. */
     singleLine: Boolean = true,
+    /** Marked as wrong while the words are under another field (the two ages). */
+    invalid: Boolean = false,
     /** The davet kodu: large, wide-spaced capitals in the middle of a tall field (web `.code-field`). */
     code: Boolean = false,
 ) {
@@ -107,13 +109,13 @@ fun KursbulTextField(
             readOnly = readOnly,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else 3,
-            isError = error != null,
+            isError = error != null || invalid,
             textStyle = if (code) {
                 MaterialTheme.typography.headlineMedium.copy(color = colors.ink, fontWeight = FontWeight.Black, letterSpacing = 0.2.em, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             } else {
                 MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
             },
-            shape = KursbulShapes.control,
+            shape = controlShape(),
             visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (secret) KeyboardType.Password else keyboardType,
@@ -139,7 +141,7 @@ fun KursbulTextField(
                 unfocusedContainerColor = colors.field,
                 disabledContainerColor = colors.field,
                 errorContainerColor = colors.field,
-                focusedBorderColor = colors.primary,
+                focusedBorderColor = colors.focus,
                 unfocusedBorderColor = Color.Transparent,
                 disabledBorderColor = Color.Transparent,
                 errorBorderColor = colors.error,
@@ -168,6 +170,10 @@ internal fun ButtonIcon(@androidx.annotation.DrawableRes icon: Int) {
     androidx.compose.material3.Icon(androidx.compose.ui.res.painterResource(icon), contentDescription = null, modifier = Modifier.size(KursbulSpacing.icon))
 }
 
+/** "Not (isteğe bağlı)": the mark of a field that may stay empty (web FormField `optional`). */
+@Composable
+fun optional(label: String): String = stringResource(R.string.label_optional, label)
+
 /** The one filled button of a screen. While [busy] it says what it is doing and ignores taps. */
 @Composable
 fun PrimaryButton(
@@ -186,7 +192,7 @@ fun PrimaryButton(
         onClick = onClick,
         enabled = enabled && !busy,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        shape = controlShape(),
         contentPadding = padding,
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.primary,
@@ -218,6 +224,8 @@ fun SecondaryButton(
     /** false: as wide as its text (a button at the end of a row), not the whole width. */
     fill: Boolean = true,
     warn: Boolean = false,
+    /** Less space inside, so three small actions fit on one line of a card. */
+    compact: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
     val soft = (if (warn) colors.warningSoft else colors.primarySoft).compositeOver(colors.surface)
@@ -225,17 +233,18 @@ fun SecondaryButton(
         onClick = onClick,
         enabled = enabled,
         modifier = (if (fill) modifier.fillMaxWidth() else modifier).defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        shape = controlShape(),
         colors = ButtonDefaults.buttonColors(
             containerColor = soft,
             contentColor = if (warn) colors.warning else colors.primaryText,
             disabledContainerColor = soft.copy(alpha = 0.5f),
             disabledContentColor = colors.faint,
         ),
+        contentPadding = if (compact) androidx.compose.foundation.layout.PaddingValues(horizontal = KursbulSpacing.s3) else ButtonDefaults.ContentPadding,
     ) {
         if (icon != null) {
             ButtonIcon(icon)
-            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+            androidx.compose.foundation.layout.Spacer(Modifier.width(if (compact) KursbulSpacing.s1 else KursbulSpacing.s2))
         }
         Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
@@ -249,7 +258,7 @@ fun ExcelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
         onClick = onClick,
         enabled = enabled && !busy,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        shape = controlShape(),
         colors = ButtonDefaults.buttonColors(
             containerColor = colors.typeSports,
             contentColor = colors.onType,
@@ -282,7 +291,7 @@ fun QuietButton(
         enabled = enabled,
         colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = ink),
         modifier = modifier.defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        shape = controlShape(),
     ) {
         if (icon != null && !iconAfter) {
             ButtonIcon(icon)
@@ -298,8 +307,14 @@ fun QuietButton(
 
 enum class MessageKind { INFO, SUCCESS, WARNING, ERROR }
 
+private const val MESSAGE_MILLIS = 5_000L
+
 /** True inside the kurum panel ([PageFrame] quiet): its messages have ink text on the D3 tints, as the web's `.d3-quiet .alert`. */
 val LocalQuietPanel = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** Corners of buttons and fields: pills on the user side, 12 dp in the kurum panel (web `--d3-radius-quiet`). */
+@Composable
+internal fun controlShape(): androidx.compose.foundation.shape.RoundedCornerShape = if (LocalQuietPanel.current) KursbulShapes.quiet else KursbulShapes.control
 
 /** The panel's yellow notice (web `.alert.warning`) with its own content, e.g. the KVKK sentence and its tick box. */
 @Composable
@@ -313,14 +328,28 @@ fun WarningBox(modifier: Modifier = Modifier, content: @Composable androidx.comp
 
 /** A tinted block at the top of the content (the web `PageMessage`): errors stay, nothing floats. */
 @Composable
-fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
+fun MessageBox(
+    kind: MessageKind,
+    text: String,
+    modifier: Modifier = Modifier,
+    /** Set for the answer to an action: adds the ×, and a good or neutral message closes by itself after 5 seconds, as on the web. */
+    onClose: (() -> Unit)? = null,
+    action: (@Composable () -> Unit)? = null,
+) {
+    if (onClose != null && (kind == MessageKind.SUCCESS || kind == MessageKind.INFO)) {
+        val close by androidx.compose.runtime.rememberUpdatedState(onClose)
+        androidx.compose.runtime.LaunchedEffect(text) {
+            kotlinx.coroutines.delay(MESSAGE_MILLIS)
+            close()
+        }
+    }
     val colors = KursbulTheme.colors
     val quiet = LocalQuietPanel.current
     val (soft, ink) = when (kind) {
         MessageKind.INFO -> colors.primarySoft to colors.ink
-        MessageKind.WARNING -> colors.warningSoft to colors.ink
+        MessageKind.WARNING -> if (quiet) colors.typeMusic.copy(alpha = 0.22f) to colors.ink else colors.warningSoft to colors.ink
         MessageKind.SUCCESS -> if (quiet) colors.typeSports.copy(alpha = 0.2f) to colors.ink else colors.successSoft to colors.success
-        MessageKind.ERROR -> colors.errorSoft to colors.error
+        MessageKind.ERROR -> if (quiet) colors.typeArt.copy(alpha = 0.14f) to colors.error else colors.errorSoft to colors.error
     }
     Box(
         modifier = modifier
@@ -332,26 +361,32 @@ fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier, a
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
             Text(text = text, style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f))
             action?.invoke()
+            if (onClose != null) {
+                androidx.compose.material3.IconButton(onClick = onClose, modifier = Modifier.size(KursbulSpacing.touch)) {
+                    Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_close), tint = ink, modifier = Modifier.size(KursbulSpacing.icon))
+                }
+            }
         }
     }
 }
 
 /** A tick box with its sentence and, under it, a link that opens the legal text in the browser. */
 @Composable
-fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: String, linkText: String?, onLinkClick: () -> Unit) {
+fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: String, linkText: String?, onLinkClick: () -> Unit, enabled: Boolean = true) {
     val colors = KursbulTheme.colors
     Column {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = KursbulSpacing.target)
-                .toggleable(value = checked, role = Role.Checkbox, onValueChange = onCheckedChange),
+                .toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onCheckedChange),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // The whole row is the tap target; the box itself only draws.
             Checkbox(
                 checked = checked,
                 onCheckedChange = null,
+                enabled = enabled,
                 colors = CheckboxDefaults.colors(
                     checkedColor = colors.primary,
                     uncheckedColor = colors.control,
@@ -359,7 +394,7 @@ fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: Strin
                 ),
             )
             Spacer(Modifier.width(KursbulSpacing.s2))
-            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.ink else colors.faint, modifier = Modifier.weight(1f))
         }
         if (linkText != null) {
             QuietButton(text = linkText, onClick = onLinkClick, modifier = Modifier.padding(start = KursbulSpacing.s6))
@@ -388,6 +423,8 @@ fun <T> DropdownField(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     invalid: Boolean = false,
+    /** The heading an option stands under (web `optgroup`); written once above the first of them. */
+    group: ((T) -> String?)? = null,
 ) {
     val colors = KursbulTheme.colors
     var open by remember { mutableStateOf(false) }
@@ -397,8 +434,8 @@ fun <T> DropdownField(
             modifier = Modifier
                 .fillMaxWidth()
                 .heightIn(min = KursbulSpacing.target)
-                .background(colors.field, KursbulShapes.control)
-                .then(if (invalid) Modifier.border(1.dp, colors.error, KursbulShapes.control) else Modifier)
+                .background(colors.field, controlShape())
+                .then(if (invalid) Modifier.border(1.dp, colors.error, controlShape()) else Modifier)
                 .clickable(role = Role.DropdownList) { open = true }
                 .padding(start = KursbulSpacing.s3, end = KursbulSpacing.s2),
             verticalAlignment = Alignment.CenterVertically,
@@ -413,8 +450,17 @@ fun <T> DropdownField(
             Icon(painterResource(R.drawable.ic_chevron_down), contentDescription = null, tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.raised) {
-            for ((value, name) in options) {
+            options.forEachIndexed { i, (value, name) ->
                 val on = name == shown
+                val heading = group?.invoke(value)
+                if (heading != null && (i == 0 || group(options[i - 1].first) != heading)) {
+                    Text(
+                        text = heading,
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                        color = colors.muted,
+                        modifier = Modifier.padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
+                    )
+                }
                 DropdownMenuItem(
                     // The chosen row is soft blue, as in the web's lists
                     modifier = if (on) Modifier.background(colors.primarySoft) else Modifier,

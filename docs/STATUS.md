@@ -8,6 +8,13 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 
 **To build:** nothing.
 
+**Kurum pages like the web (2026-12-26, merged from `feat/kurum-match-web`):** 128 of the 129 differences in [comparison-investigation-kurum.md](comparison-investigation-kurum.md) are changed in code. Tests, lint and the build pass. **Seen on the emulator** with the demo kurum account, nothing saved: the main pages in dark and light; the forms, Ayarlar and Geciken iadeler in dark only. Fixed while looking: the Malzeme buttons fit in one row, "Profesyonel" and "Öğrencilerde" are not cut off, the plan names are on one line, the chosen course tab scrolls into view, chips no longer sit on the header stripe (Mesajlar, course form), "Kurum sayfanızı görün" is a button, and Öğrenci ekle says nothing about the age before a birth date is chosen. **Not seen on a screen:** dialogs, error messages, and what happens after a save, send or delete.
+- Wrong data fixed: a yearly aidat is saved on the student's own 12 months, also in bulk; malzeme forms start without an answer; a failed list says so instead of "nobody has it"; the course form shows every field it sends.
+- New: write to an applicant, "Birkaç dönem" and the term name in Aidat, a date filter in Yoklama, a page for late returns, notes on stock changes, "İndirimli fiyat bu öğrenciye kalsın" on a join request, Konumlar opened inside the app, link to the kurum's public page.
+- Look: green go and Excel buttons, soft red delete buttons with an icon, yellow warnings, section dots, white dialogs, a blue ring on the active field, messages that can be closed.
+- Checks: errors stand at their field, days that are not allowed are grey, typing stops at the limit, "(isteğe bağlı)" on optional fields, "Bu işlem geri alınamaz." in every question that cannot be undone.
+- A page that fails to load says why. Six pages could close the app when one of two parallel requests failed; fixed.
+
 **Setup done 2026-12-26:** Google sign-in (an Android OAuth client for each of the three Play signing keys) and Apple sign-in (the three keys in `assetlinks.json`, live) for the Play version ([setup.md](setup.md) sections 2 and 2a). Not tried on a phone yet.
 
 Built 2026-12-26 (see "The Android gaps" below): creating a kurum, the student page's Yoklama, Aidat and Malzeme, keeping the discounted price, suggested stops, equipment history, Excel import and export, also on Başvurular and İstatistikler. Merged 2026-12-26 (PR #26).

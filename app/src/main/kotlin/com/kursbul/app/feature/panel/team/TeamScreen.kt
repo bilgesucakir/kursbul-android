@@ -1,8 +1,10 @@
 package com.kursbul.app.feature.panel.team
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -17,6 +19,8 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.DotHeading
+import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.courses.LabeledSwitch
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.D3Card
@@ -29,10 +33,10 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.QuietPill
+import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Membership
@@ -56,9 +60,9 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
         when {
             !owner -> EmptyState(title = stringResource(R.string.pteam_owner_only_title), text = stringResource(R.string.pteam_owner_only_text))
             state.loading -> LoadingBlock()
-            state.failed -> ErrorState(title = stringResource(R.string.pteam_load_error), detail = "", onRetry = vm::retry)
+            state.failed -> ErrorState(title = stringResource(R.string.pteam_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
             else -> {
-                state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text)) }
+                state.notice?.let { MessageBox(kind = if (it.ok) MessageKind.SUCCESS else MessageKind.ERROR, text = stringResource(it.text), onClose = vm::clearNotice) }
                 if (limit.enforced) {
                     Text(
                         if (limit.limit == null) stringResource(R.string.pteam_unlimited) else stringResource(R.string.pteam_limit, limit.limit, limit.used),
@@ -66,9 +70,9 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
                         color = colors.muted,
                     )
                 }
-                if (limit.full) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pteam_full))
-                if (state.inviteOpen) InviteCard(state, vm) else if (!limit.full) PrimaryButton(text = stringResource(R.string.pteam_invite), onClick = { vm.openInvite(true) }, icon = R.drawable.ic_send)
-                Text(stringResource(R.string.pteam_members), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+                if (limit.full) MessageBox(kind = MessageKind.WARNING, text = stringResource(R.string.pteam_full))
+                if (state.inviteOpen) InviteCard(state, vm) else PrimaryButton(text = stringResource(R.string.pteam_invite), onClick = { vm.openInvite(true) }, enabled = !limit.full, icon = R.drawable.ic_send)
+                DotHeading(stringResource(R.string.pteam_members), PanelTone.EDUCATION)
                 for (m in state.members) {
                     D3Card {
                         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
@@ -79,7 +83,7 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
                                     color = colors.ink,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                QuietPill(text = roleName(m.role), kind = if (m.role == "OWNER") PillKind.SUCCESS else PillKind.NEUTRAL)
+                                RoleLabel(m.role)
                             }
                             Text(m.email, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                             m.joinedAt?.let { Text(stringResource(R.string.pteam_joined, DATE.format(it.atZone(TR_ZONE))), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
@@ -90,14 +94,14 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
                         }
                     }
                 }
-                Text(stringResource(R.string.pteam_invitations), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+                DotHeading(stringResource(R.string.pteam_invitations), PanelTone.CRAFTS)
                 if (state.invitations.isEmpty()) Text(stringResource(R.string.pteam_no_invitations), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 for (i in state.invitations) {
                     D3Card {
                         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                                 Text(i.email, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.weight(1f, fill = false))
-                                QuietPill(text = roleName(i.role), kind = PillKind.NEUTRAL)
+                                RoleLabel(i.role)
                             }
                             i.expiresAt?.let { Text(expiry(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
                             QuietButton(text = stringResource(R.string.pteam_revoke), onClick = { vm.revoke(i) }, icon = R.drawable.ic_x_circle, danger = true)
@@ -132,6 +136,19 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
     }
 }
 
+/** The role in its own soft colour, the same everywhere (web `rotatingTone`): Yönetici sky, Personel yellow. */
+@Composable
+private fun RoleLabel(role: String) {
+    val colors = KursbulTheme.colors
+    val tone = if (role == "OWNER") colors.typeEducation else colors.typeMusic
+    Text(
+        text = roleName(role),
+        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.ink,
+        modifier = Modifier.background(tone.copy(alpha = 0.26f), KursbulShapes.pill).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
+    )
+}
+
 private val TR_ZONE: ZoneId = ZoneId.of("Europe/Istanbul")
 private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM yyyy", Locale.forLanguageTag("tr"))
 
@@ -146,7 +163,7 @@ private fun expiry(at: Instant): String {
 private fun InviteCard(state: TeamState, vm: TeamViewModel) {
     D3Card {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
-            Text(stringResource(R.string.pteam_form_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.ink)
+            DotHeading(stringResource(R.string.pteam_form_title), PanelTone.EDUCATION)
             KursbulTextField(
                 label = stringResource(R.string.pteam_email),
                 value = state.email,
@@ -172,12 +189,12 @@ private fun Ask(title: String, text: String, confirm: String, danger: Boolean, b
     val colors = KursbulTheme.colors
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
-        containerColor = colors.surface,
+        containerColor = colors.raised,
         title = { Text(title, style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = { Text(text, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
         confirmButton = {
             DialogButtons(cancelText = stringResource(R.string.pc_cancel), onCancel = onCancel, cancelEnabled = !busy) { m ->
-                if (danger) DangerButton(text = confirm, onClick = onConfirm, modifier = m, enabled = !busy)
+                if (danger) DangerButton(text = confirm, onClick = onConfirm, modifier = m, enabled = !busy, icon = R.drawable.ic_x_circle)
                 else PrimaryButton(text = confirm, onClick = onConfirm, modifier = m, busy = busy)
             }
         },

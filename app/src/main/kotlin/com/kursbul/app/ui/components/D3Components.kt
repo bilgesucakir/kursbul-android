@@ -374,7 +374,12 @@ fun SectionCard(
     val colors = KursbulTheme.colors
     D3Card(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-            Box(Modifier.size(width = 7.dp, height = 23.dp).background(accent, RoundedCornerShape(4.dp)))
+            // The kurum panel has a small round dot instead of the bar (web `.hdot`)
+            if (LocalQuietPanel.current) {
+                Box(Modifier.size(KursbulSpacing.s3).background(accent, KursbulShapes.pill))
+            } else {
+                Box(Modifier.size(width = 7.dp, height = 23.dp).background(accent, RoundedCornerShape(4.dp)))
+            }
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT), letterSpacing = (-0.025).em),
@@ -431,6 +436,8 @@ fun DangerButton(
     enabled: Boolean = true,
     @androidx.annotation.DrawableRes icon: Int? = null,
     soft: Boolean = false,
+    /** false: as wide as its text. */
+    wide: Boolean = true,
 ) {
     val colors = KursbulTheme.colors
     val fill = if (soft) colors.errorSoft.compositeOver(colors.surface) else colors.danger
@@ -438,8 +445,8 @@ fun DangerButton(
     Button(
         onClick = onClick,
         enabled = enabled,
-        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
-        shape = KursbulShapes.control,
+        modifier = (if (wide) modifier.fillMaxWidth() else modifier).defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = controlShape(),
         colors = ButtonDefaults.buttonColors(
             containerColor = fill,
             contentColor = ink,
@@ -454,6 +461,11 @@ fun DangerButton(
         Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (soft) FontWeight.SemiBold else FontWeight.ExtraBold), maxLines = 1)
     }
 }
+
+/** The panel's green "yes" (web `.btn.go`): Yayınla, Kabul et. The sports green with the dark type text and a tick. */
+@Composable
+fun GoButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) =
+    ExcelButton(text = text, onClick = onClick, modifier = modifier, enabled = enabled, busy = busy, icon = com.kursbul.app.R.drawable.ic_check)
 
 /** The navy strip behind the status bar: pages scroll under it, so the white status icons stay readable (the web sticky header). */
 @Composable

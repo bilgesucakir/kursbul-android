@@ -73,7 +73,8 @@ fun EquipmentImportScreen(providerId: String, onBack: (changed: Boolean) -> Unit
                     Line(stringResource(R.string.pxl_file_hint))
                 }
                 PanelGroupCard(title = stringResource(R.string.pxl_template_title), tone = PanelTone.EDUCATION) {
-                    for (r in listOf(R.string.pxl_rule_columns, R.string.pxl_rule_same, R.string.pxl_rule_existing)) Line(stringResource(r))
+                    ColumnsTable()
+                    for (r in listOf(R.string.pxl_rule_headings, R.string.pxl_rule_same, R.string.pxl_rule_existing)) Line(stringResource(r))
                     if (state.templateSaved) MessageBox(kind = MessageKind.SUCCESS, text = stringResource(R.string.pxl_saved))
                     ExcelButton(text = stringResource(R.string.pxl_template), onClick = { template.launch(templateName) }, busy = state.templateBusy)
                 }
@@ -88,7 +89,7 @@ private fun Line(text: String) = Text(text, style = MaterialTheme.typography.bod
 @Composable
 private fun Preview(state: ImportState, check: ImportCheck, vm: ImportViewModel, lang: String, onAnother: () -> Unit) {
     val plan = ExcelRules.plan(check, state.skipped)
-    if (state.stockChanged) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pxl_stock_changed))
+    if (state.stockChanged) MessageBox(kind = MessageKind.WARNING, text = stringResource(R.string.pxl_stock_changed))
     PanelGroupCard(title = stringResource(R.string.pxl_preview_title), tone = PanelTone.CRAFTS, count = check.rows.size) {
         Line(stringResource(R.string.pxl_preview_hint))
         // The rows with an error first, so that none hides on a later page.
@@ -99,15 +100,44 @@ private fun Preview(state: ImportState, check: ImportCheck, vm: ImportViewModel,
         if (pages > 1) PagerNav(current = page + 1, total = pages, onPage = { page = it - 1 })
     }
     PanelGroupCard(title = stringResource(R.string.pxl_summary_title), tone = PanelTone.EDUCATION) {
-        if (plan.created > 0) Line(stringResource(R.string.pxl_sum_new, plan.created))
-        if (plan.increased > 0) Line(stringResource(R.string.pxl_sum_increase, plan.increased))
-        if (plan.unchanged > 0) Line(stringResource(R.string.pxl_sum_unchanged, plan.unchanged))
-        if (plan.skipped > 0) Line(stringResource(R.string.pxl_sum_skipped, plan.skipped))
-        if (plan.errors > 0) Line(stringResource(R.string.pxl_sum_errors, plan.errors))
-        if (plan.canConfirm) PrimaryButton(text = stringResource(R.string.pxl_confirm), onClick = { vm.confirm(lang) }, busy = state.busy)
+        val valid = check.rows.filter { it.status != "ERROR" }
+        val taken = valid.filter { it.line !in state.skipped }
+        val (raised, same) = taken.filter { it.status != "NEW" }.partition { (it.quantity ?: 0) > 0 }
+        Group(R.string.pxl_sum_new, plan.created, taken.filter { it.status == "NEW" }.map { "${it.name.orEmpty()} (${it.quantity ?: 0})" })
+        Group(R.string.pxl_sum_increase, plan.increased, raised.map { "${it.name.orEmpty()}: ${it.currentTotal ?: 0} → ${it.newTotal ?: ((it.currentTotal ?: 0) + (it.quantity ?: 0))}" })
+        Group(R.string.pxl_sum_unchanged, plan.unchanged, same.map { it.name.orEmpty() })
+        Group(R.string.pxl_sum_skipped, plan.skipped, valid.filter { it.line in state.skipped }.map { it.name.orEmpty() })
+        Group(R.string.pxl_sum_errors, plan.errors, check.rows.filter { it.status == "ERROR" }.map { stringResource(R.string.pxl_line, it.line, it.name.orEmpty()).trimEnd(' ', ':') })
+        if (plan.canConfirm) PrimaryButton(text = stringResource(R.string.pxl_confirm), onClick = { vm.confirm(lang) }, busy = state.busy, icon = R.drawable.ic_check)
         else Text(stringResource(R.string.pxl_nothing), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.ink)
         QuietButton(text = stringResource(R.string.pxl_another), onClick = onAnother, enabled = !state.busy)
         QuietButton(text = stringResource(R.string.pc_cancel), onClick = vm::restart, enabled = !state.busy)
+    }
+}
+
+/** How many, then the names one under the other, so the last step can be checked before it is confirmed. */
+@Composable
+private fun Group(@androidx.annotation.StringRes title: Int, count: Int, names: List<String>) {
+    if (count == 0) return
+    Text(stringResource(title, count), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.ink)
+    for (n in names) Line("• $n")
+}
+
+/** The columns of the file: what each one takes, with an example (web EquipmentImportView). */
+@Composable
+private fun ColumnsTable() {
+    val colors = KursbulTheme.colors
+    val required = stringResource(R.string.pxl_col_required)
+    val rows = listOf(
+        Triple(R.string.peq_name, required, R.string.pxl_col_name),
+        Triple(R.string.peq_quantity, required, R.string.pxl_col_quantity),
+        Triple(R.string.peq_note, stringResource(R.string.pxl_col_optional), R.string.pxl_col_note),
+    )
+    for ((name, need, format) in rows) {
+        Column(modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.card).padding(KursbulSpacing.s3)) {
+            Text("${stringResource(name)} · $need", style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+            Line(stringResource(format))
+        }
     }
 }
 
@@ -118,7 +148,8 @@ private fun PreviewRow(r: ImportRow, skipped: Boolean, enabled: Boolean, onTake:
     Column(modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.card).padding(KursbulSpacing.s3), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         if (r.status == "ERROR") {
             r.name?.takeIf { it.isNotBlank() }?.let { Text(it, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink) }
-            Text(r.message ?: stringResource(R.string.pxl_row_error, r.line), style = MaterialTheme.typography.bodyMedium, color = colors.error)
+            Text(stringResource(R.string.pxl_row_error, r.line), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            r.message?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = colors.error) }
             return@Column
         }
         val now = r.currentTotal ?: 0

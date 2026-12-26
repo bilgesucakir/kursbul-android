@@ -1353,7 +1353,6 @@
     <string name="pc_err_state">The course status does not allow this. Refresh and try again.</string>
     <string name="pc_err_has_apps">This course has applications, so it cannot be deleted. Archive it instead.</string>
     <string name="pc_err_membership">Publishing a course needs a membership (the first month is free). You can keep preparing drafts.</string>
-    <string name="pc_err_stale">The course changed while you were looking. Refresh and try again.</string>
     <string name="pc_err_plan_starter">You reached the limit of your Starter plan, so you cannot publish another course (limit: %d). Consider the Professional plan for more. You can keep preparing drafts.</string>
     <string name="pc_err_plan">You reached the limit of your plan. You can upgrade it in the app.</string>
     <string name="pc_sec_course">Course</string>
@@ -1433,6 +1432,9 @@
     <string name="pcf_sub_branches_hint" tools:ignore="PluralsCandidate">You can pick up to 10.</string>
     <string name="pcf_branch_first">Choose the course type first.</string>
     <string name="pcf_branch_load_failed">The branch list could not be loaded.</string>
+    <string name="pcf_delivery">How lessons are held</string>
+    <string name="pcf_delivery_in_person">In person</string>
+    <string name="pcf_venue_add">Add a location</string>
     <string name="pcf_place">Place</string>
     <string name="pcf_place_venue">One of the provider’s locations</string>
     <string name="pcf_place_client_home">The student’s home</string>
@@ -1440,7 +1442,7 @@
     <string name="pcf_place_online">Online</string>
     <string name="pcf_place_agreed">To be agreed</string>
     <string name="pcf_venue">Location</string>
-    <string name="pcf_venue_none">You have no saved location yet. You can add locations in the web panel.</string>
+    <string name="pcf_venue_none">You have no saved locations yet.</string>
     <string name="pcf_venue_load_failed">Locations could not be loaded.</string>
     <string name="pcf_gender">Who can join</string>
     <string name="pcf_gender_all">Everyone</string>
@@ -1511,7 +1513,7 @@
     <string name="pcf_discount_ends">Discount end date</string>
     <string name="pcf_discount_ends_hint">It applies through the end of that day; after it the full price shows again.</string>
     <string name="pcf_discount_ended">This date has passed; the discount will not show.</string>
-    <string name="pcf_preview">Price people will see: %2$s instead of %1$s</string>
+    <string name="pcf_preview">Price shown:</string>
     <string name="pcf_equipment_needed">Is extra equipment needed?</string>
     <string name="pcf_equipment_no">No, none</string>
     <string name="pcf_equipment_yes">Yes, it is needed</string>
@@ -1625,6 +1627,31 @@
     <string name="st_show_less">Show less</string>
     <string name="st_legend_line">%1$s: %2$s (%3$s)</string>
     <!-- Kurum paneli › Başvurular (web panelApps) -->
+    <string name="pm_reject_reason">Reason</string>
+    <string name="pm_copied">Code copied.</string>
+    <string name="pm_gender">Gender: %1$s</string>
+    <string name="pm_grade">Grade: %1$s</string>
+    <string name="pm_requested_at">Requested: %1$s</string>
+    <string name="pm_matches">Suggested matches</string>
+    <string name="pm_by_name">Same name and birth date</string>
+    <string name="pm_by_phone">Same guardian phone</string>
+    <string name="pm_by_email">The account’s email is on the student</string>
+    <string name="pap_back">Back to applications</string>
+    <string name="pap_applicant">Applicant</string>
+    <string name="pap_health_note">This information is not exported and is not shown anywhere else.</string>
+    <string name="pap_made_self">The applicant</string>
+    <string name="pap_made_child">The applicant’s guardian (for their child)</string>
+    <string name="pap_made_other">The account owner, for someone else</string>
+    <string name="pmsg_send_to">Send a message</string>
+    <string name="pmsg_to">Send a message: %1$s</string>
+    <string name="pmsg_open">Open the conversation</string>
+    <string name="pmsg_title">Message to the applicant</string>
+    <string name="pmsg_intro">Your message goes to the account that applied. You will see the answer under Messages.</string>
+    <string name="pmsg_body">Your message</string>
+    <string name="pmsg_required">Write a message.</string>
+    <string name="pmsg_left" tools:ignore="PluralsCandidate">%1$d characters left</string>
+    <string name="pmsg_send">Send</string>
+    <string name="pmsg_not_active">This application is no longer open, so a new conversation cannot be started. You can find an existing one under Messages.</string>
     <string name="pap_status_new">New</string>
     <string name="pap_status_all">All statuses</string>
     <string name="pap_all_courses">All courses</string>
@@ -1678,7 +1705,24 @@
     <string name="pap_stale">Another manager updated this application. Its current state is below; check your action and try again.</string>
     <string name="pap_not_allowed">This application no longer allows this action. Its current state is below.</string>
     <string name="pap_fix_fields">Please fix the marked fields.</string>
-    <string name="pap_action_failed">That did not work. Check your connection and try again.</string>
+    <string name="psp_end_date">End date</string>
+    <string name="psp_place">Place</string>
+    <string name="psp_description">Description</string>
+    <string name="psp_link">Link</string>
+    <string name="psp_delete_event">Delete the event “%1$s”?</string>
+    <string name="psp_delete_announcement">Delete the announcement “%1$s”?</string>
+    <string name="psp_delete_event_text">The event disappears from the members’ page.</string>
+    <string name="psp_delete_announcement_text">The announcement disappears from the members’ page.</string>
+    <string name="psp_archived_note">This course is archived. Announcements and events can only be read; you cannot add or change them.</string>
+    <string name="psp_new_announcement">New announcement</string>
+    <string name="psp_edit_announcement">Edit the announcement</string>
+    <string name="psp_new_event">New event</string>
+    <string name="psp_edit_event">Edit the event</string>
+    <string name="psp_publish">Publish</string>
+    <string name="psp_link_open">Open the link</string>
+    <string name="psp_link_hint">It must start with http:// or https://.</string>
+    <string name="psp_announcement_note">Members get an in-app notification for a new announcement, not for edits.</string>
+    <string name="psp_event_note">Kursbul takes no sign-ups for events; an event only gives information. Times are in Turkish time.</string>
     <string name="psp_announcements">Announcements</string>
     <string name="psp_events">Events</string>
     <string name="psp_all">All</string>
@@ -1695,9 +1739,6 @@
     <string name="psp_empty_announcements">No announcements yet</string>
     <string name="psp_empty_announcements_text">When you add an announcement, the course members see it.</string>
     <string name="psp_more">Show more</string>
-    <string name="psp_delete_event">Delete the event?</string>
-    <string name="psp_delete_announcement">Delete the announcement?</string>
-    <string name="psp_delete_text">Members will no longer see it. This cannot be undone.</string>
     <string name="psp_cancel">Cancel</string>
     <string name="psp_delete">Delete</string>
     <string name="psp_edit">Edit</string>
@@ -1706,9 +1747,6 @@
     <string name="psp_announcement_deleted">The announcement is deleted.</string>
     <string name="psp_event_saved">The event is saved.</string>
     <string name="psp_event_deleted">The event is deleted.</string>
-    <string name="psp_archived">An archived course cannot be changed.</string>
-    <string name="psp_plan">Events are not in the Starter plan.</string>
-    <string name="psp_failed">That did not work. Please try again.</string>
     <string name="psp_no_members">No members yet</string>
     <string name="psp_pinned">Pinned</string>
     <string name="psp_title">Title</string>
@@ -1716,11 +1754,7 @@
     <string name="psp_pin">Pin to the top</string>
     <string name="psp_start_date">Start date</string>
     <string name="psp_start_time">Start time</string>
-    <string name="psp_end_date">End date (optional)</string>
     <string name="psp_end_time">End time</string>
-    <string name="psp_place">Place (optional)</string>
-    <string name="psp_description">Description (optional)</string>
-    <string name="psp_link">Link (optional)</string>
     <string name="psp_v_title">Write a title.</string>
     <string name="psp_v_body">Write the announcement text.</string>
     <string name="psp_v_start">Choose the start date and time.</string>
@@ -1771,7 +1805,6 @@
     <string name="pm_turned_on">Code turned on.</string>
     <string name="pm_turned_off">Code turned off. Nobody can send a join request with it.</string>
     <string name="pm_renewed">Code renewed. The old code no longer works.</string>
-    <string name="pm_failed">That did not work. Please try again.</string>
     <string name="pm_v_expiry_required">Pick an end date.</string>
     <string name="pm_v_expiry_invalid">Pick a valid date.</string>
     <string name="pm_v_expiry_past">The end date cannot be in the past.</string>
@@ -1797,28 +1830,29 @@
     <string name="pm_rejected">Join rejected.</string>
     <string name="pm_reject_title">Reject the join request for %1$s?</string>
     <string name="pm_reject_text">The person who sent it is told it was rejected.</string>
-    <string name="pm_reject_reason">Reason (optional)</string>
     <string name="pm_reject_reason_hint">The person who sent the request sees this reason.</string>
     <string name="pat_student">Student</string>
     <string name="pat_all_students">All students</string>
+    <string name="pat_empty_filter_title">No attendance matches your choice</string>
+    <string name="pat_empty_filter_text">You can choose other dates or another student.</string>
+    <string name="pat_from">From</string>
+    <string name="pat_to">To</string>
+    <string name="pat_sessions">Attendance</string>
+    <string name="pat_present_n" tools:ignore="PluralsCandidate">Came: %1$d</string>
+    <string name="pat_absent_n" tools:ignore="PluralsCandidate">Missed: %1$d</string>
+    <string name="pat_open_existing">Open the attendance at this time</string>
     <string name="pat_take">Take attendance</string>
-    <string name="pat_summary" tools:ignore="PluralsCandidate">%1$d sessions · Came %2$d · Missed %3$d</string>
     <string name="pat_load_error">Attendance could not be loaded.</string>
     <string name="pat_empty_title">No attendance taken yet</string>
     <string name="pat_empty_text">When you take attendance for a lesson it is listed here by date. The students enrolled that day are listed; you tick who came.</string>
     <string name="pat_empty_read_only">No attendance is recorded for this course.</string>
-    <string name="pat_empty_filter_title">No attendance for this student</string>
-    <string name="pat_empty_filter_text">No session holds a mark for the chosen student.</string>
     <string name="pat_saved">Attendance saved.</string>
     <string name="pat_deleted">Attendance deleted.</string>
-    <string name="pat_failed">That did not work. Please try again.</string>
     <string name="pat_stale">Someone else changed this attendance. The latest version is loaded; make your changes again.</string>
     <string name="pat_exists">There is already an attendance at this time. Pick another time or open that one from the list.</string>
-    <string name="pat_plan">Attendance is on the Professional plan. You can change your plan on the Membership page.</string>
     <string name="pat_not_found">This attendance was not found; it may have been deleted.</string>
     <string name="pat_came">Came</string>
     <string name="pat_missed">Missed</string>
-    <string name="pat_counts" tools:ignore="PluralsCandidate">Came %1$d · Missed %2$d</string>
     <string name="pat_created_by">Created by: %1$s</string>
     <string name="pat_updated_by">Last edited by: %1$s</string>
     <string name="pat_new_title">Take attendance</string>
@@ -1856,7 +1890,6 @@
     <string name="pdu_lesson_date">Lesson date</string>
     <string name="pdu_load_error">Dues could not be loaded.</string>
     <string name="pdu_free_title">This course is free</string>
-    <string name="pdu_free_text">Free courses keep no new dues records. Records made while the course had a price are listed below.</string>
     <string name="pdu_summary" tools:ignore="PluralsCandidate">%1$d students recorded, total %2$s</string>
     <string name="pdu_missing_title">Not recorded</string>
     <string name="pdu_empty_text">No student is enrolled in this period. Pick another period or look at the Members tab.</string>
@@ -1885,18 +1918,15 @@
     <string name="pdu_between">days</string>
     <string name="pdu_reminder_order">The start day cannot be after the end day.</string>
     <string name="pdu_save">Save</string>
-    <string name="pdu_reminder_off">Turn off</string>
     <string name="pdu_reminder_help">Students get a reminder on the first day and, without a payment record, on the last day.</string>
     <string name="pdu_reminder_saved">Reminder saved.</string>
     <string name="pdu_reminder_removed">Reminder turned off.</string>
     <string name="pdu_recorded">Record added.</string>
     <string name="pdu_corrected">Record corrected.</string>
     <string name="pdu_cancelled">Record cancelled.</string>
-    <string name="pdu_failed">That did not work. Please try again.</string>
     <string name="pdu_already">This student is already recorded for this period. The list is refreshed.</string>
     <string name="pdu_not_enrolled">This student is not enrolled in the chosen period. Check the period.</string>
     <string name="pdu_stale">Someone else changed this record. The latest version is loaded; make your changes again.</string>
-    <string name="pdu_plan">Dues records are on the Professional plan. You can change your plan on the Membership page.</string>
     <string name="pdu_amount">Amount</string>
     <string name="pdu_note">Note (optional)</string>
     <string name="pdu_note_hint">Do not write health information.</string>
@@ -1920,6 +1950,36 @@
     <string name="pdu_cancelled_note">This record is cancelled and cannot be corrected; record the period again from the list.</string>
     <string name="pdu_correct">Correct</string>
     <string name="pdu_cancel_button">Cancel record</string>
+    <string name="pdu_free_text">Free courses keep no new dues records. If you give the course a price, you can keep records here.</string>
+    <string name="pdu_free_old">The dues recorded while the course had a price are listed below, newest first.</string>
+    <string name="pdu_free_none">There are no dues records for this course.</string>
+    <string name="pdu_free_link">Schedule and price tab</string>
+    <string name="pdu_skipped_intro">No record was added for these students:</string>
+    <string name="pdu_only_missing">Only those without a record</string>
+    <string name="pdu_members_link">Members tab</string>
+    <string name="pdu_year_start">First month of the year</string>
+    <string name="pdu_term_label">Term name (optional)</string>
+    <string name="pdu_period_not_allowed">This period cannot be chosen. It cannot be before 2000 or more than two years from today.</string>
+    <string name="pdu_personal">%1$s (personal price)</string>
+    <string name="pdu_not_recorded">No record</string>
+    <string name="pdu_passive">Passive</string>
+    <string name="pdu_row_note">Note: %1$s</string>
+    <string name="pdu_deleted_account">deleted account</string>
+    <string name="pdu_several">Several periods</string>
+    <string name="pdu_several_title">%1$s: record several periods together</string>
+    <string name="pdu_several_intro">Each period gets its own record; they are saved together.</string>
+    <string name="pdu_several_first">First period</string>
+    <string name="pdu_several_count">How many periods</string>
+    <string name="pdu_several_run">Add in a row</string>
+    <string name="pdu_several_one">Add the period</string>
+    <string name="pdu_several_day">Date to add</string>
+    <string name="pdu_several_periods">Chosen periods</string>
+    <string name="pdu_several_none">No period chosen yet.</string>
+    <string name="pdu_several_remove">Remove</string>
+    <string name="pdu_several_full" tools:ignore="PluralsCandidate">You can choose at most %1$d periods.</string>
+    <string name="pdu_several_need_one">Choose at least one period.</string>
+    <string name="pdu_several_amount_hint">The amount is recorded separately for every chosen period.</string>
+    <string name="pdu_several_done" tools:ignore="PluralsCandidate">%1$d periods were recorded.</string>
     <string name="pdu_close">Close</string>
     <string name="pdu_amount_empty">Type the amount.</string>
     <string name="pdu_amount_invalid">Type the amount in digits (for example 1250.50).</string>
@@ -2329,6 +2389,9 @@
     <string name="pdp_totals_title">Records</string>
     <string name="pdp_from">From</string>
     <string name="pdp_to">To</string>
+    <string name="pdp_range_required">Choose a start and an end date.</string>
+    <string name="pdp_records">Records</string>
+    <string name="pc_back_to_list">Back to courses</string>
     <string name="pdp_range_bad">The start date cannot be after the end date.</string>
     <string name="pdp_show">Show</string>
     <string name="pdp_totals_empty">No records in this range.</string>
@@ -2338,6 +2401,30 @@
     <string name="pdp_courses_title">My paid courses</string>
     <string name="pdp_courses_none">You have no paid courses. Free courses keep no dues.</string>
     <!-- Kurum › Malzeme -->
+    <string name="label_optional">%1$s (optional)</string>
+    <string name="cannot_undo">This cannot be undone.</string>
+    <string name="peq_exists" tools:ignore="PluralsCandidate">This item already exists (%1$s, %2$d pieces). Do you want to add pieces to it?</string>
+    <string name="peq_reason_required">Choose a reason.</string>
+    <string name="peq_kind_required">Choose whether it will be taken back.</string>
+    <string name="peq_condition_required">Choose the condition of the item.</string>
+    <string name="peq_reason_given_away">Given away for good</string>
+    <string name="peq_reason_lost_on_return">Lost on return</string>
+    <string name="peq_new_total" tools:ignore="PluralsCandidate">New total: %1$d</string>
+    <string name="peq_correct_total_hint" tools:ignore="PluralsCandidate">It cannot be less than the %1$d with students.</string>
+    <string name="peq_sum" tools:ignore="PluralsCandidate">%1$d in total will be given. In storage: %2$d.</string>
+    <string name="peq_sum_too_much" tools:ignore="PluralsCandidate">%1$d in total, but only %2$d are in storage. Lower the numbers or add pieces first.</string>
+    <string name="peq_loans_error">Who has this item could not be loaded.</string>
+    <string name="peq_open_more">The first 100 records are shown.</string>
+    <string name="peq_overdue">Overdue</string>
+    <string name="peq_overdue_count" tools:ignore="PluralsCandidate">Overdue returns: %1$d</string>
+    <string name="peq_overdue_none">No overdue returns.</string>
+    <string name="pxl_rule_headings">The headings must be in the first row; the order of the columns does not matter. With the template you need not think about this.</string>
+    <string name="pxl_col_required">Required</string>
+    <string name="pxl_col_optional">Optional</string>
+    <string name="pxl_col_name">Text, at most 100 characters. Example: Training bag</string>
+    <string name="pxl_col_quantity">Whole number, 0 or more. Example: 50</string>
+    <string name="pxl_col_note">Text. Example: Black, with logo</string>
+    <string name="pxl_line" tools:ignore="PluralsCandidate">Row %1$d: %2$s</string>
     <string name="peq_add">Add equipment</string>
     <string name="peq_add_student">Add</string>
     <string name="peq_adjust">Correct the count</string>
@@ -2411,7 +2498,6 @@
     <string name="peq_not_returnable_hint">The student keeps it (a kit, for example); the total goes down.</string>
     <string name="peq_note">Note</string>
     <string name="peq_note_hint">Do not write health information.</string>
-    <string name="peq_numbers" tools:ignore="PluralsCandidate">Total %1$d · With students %2$d · In storage %3$d</string>
     <string name="peq_open_none">No student holds this now.</string>
     <string name="peq_out">With students</string>
     <string name="peq_outstanding" tools:ignore="PluralsCandidate">Still out: %1$d</string>
@@ -2473,7 +2559,6 @@
     <string name="pxl_file_hint">.xlsx or .csv, at most 1 MB and 500 rows.</string>
     <string name="pxl_template_title">Template</string>
     <string name="pxl_template">Download the template</string>
-    <string name="pxl_rule_columns">Columns: Item type, Quantity and an optional Note. The headings must be in the first row.</string>
     <string name="pxl_rule_same">If the same item type appears several times in the file, the quantities are added together.</string>
     <string name="pxl_rule_existing">An item you already have gets the quantity of the file added to it.</string>
     <string name="pxl_bad_type">You can only upload an .xlsx or .csv file.</string>
@@ -2620,12 +2705,30 @@
         <item quantity="one" tools:ignore="ImpliedQuantity">First month free</item>
         <item quantity="other">First %1$d months free</item>
     </plurals>
+    <string name="phis_with_student">With the student</string>
+    <string name="pstu_app_yes">In the app: Yes</string>
+    <string name="pstu_app_no">In the app: No</string>
+    <string name="pstu_first_dues_line">First dues period: %1$s</string>
+    <string name="pstu_first_dues_default">The month the enrolment starts</string>
+    <string name="pstu_remove_amount">Remove personal price</string>
+    <string name="pstu_amount_removed">The personal price is removed. The course price will be used.</string>
+    <plurals name="pstu_pending_joins">
+        <item quantity="one">%1$d join request is waiting for an answer. Open the Members tab of the course to answer.</item>
+        <item quantity="other">%1$d join requests are waiting for an answer. Open the Members tab of the course to answer.</item>
+    </plurals>
+    <string name="pinfo_public_page">See your organisation page</string>
+    <string name="pinfo_hours_preview">Preview</string>
+    <string name="pinfo_hours_closed_word">closed</string>
+    <string name="pinfo_hours_holidays_open">Open on public holidays</string>
+    <string name="ploc_lines">Lines: %1$s</string>
+    <string name="ploc_wheelchair_unknown">No wheelchair information</string>
+    <string name="ploc_transit_intro">We can suggest stops around the pin. We only save the ones you tick.</string>
+    <string name="ploc_transit_needs_save">To get stop suggestions, first save the location with a pin.</string>
     <string name="phis_load_error">The records could not be loaded.</string>
     <string name="phis_from">From</string>
     <string name="phis_to">To</string>
     <string name="phis_range_order">The start date cannot be after the end date.</string>
     <string name="phis_note">Note: %1$s</string>
-    <string name="phis_attendance_summary" tools:ignore="PluralsCandidate">%1$d lessons: came %2$d, missed %3$d</string>
     <string name="phis_attendance_empty">There is no attendance recorded for this student.</string>
     <string name="phis_attendance_empty_filter">No attendance for the chosen course and dates.</string>
     <string name="phis_dues_intro">The student’s dues records in all courses of your organisation, newest first.</string>
@@ -2651,4 +2754,140 @@
     <string name="peq_history_adjustment">%1$s %2$s, total %3$d</string>
     <string name="peq_reason_purchased">Purchased</string>
     <string name="peq_reason_import">Loaded from Excel</string>
+
+    <!-- Error codes of the kurum panel, the web's words (errors.byCode) -->
+    <string name="error_panel_owner_only">Only provider managers can do this.</string>
+    <string name="error_panel_stale_version">Someone else changed this. Load the latest version and make your changes again.</string>
+    <string name="error_panel_version_required">Reopen the page and try again.</string>
+    <string name="error_panel_contact_required">Enter at least one of phone or email.</string>
+    <string name="error_panel_invalid_url">The website and social media addresses must start with http:// or https://.</string>
+    <string name="error_panel_unknown_social_link_key">An unknown social media type was sent. Reopen the page and try again.</string>
+    <string name="error_panel_invalid_age_range">The highest age cannot be lower than the lowest age.</string>
+    <string name="error_panel_working_hours_invalid">There is a problem with the working hours. Give an opening and closing time for each open day; the closing time must be after the opening time.</string>
+    <string name="error_panel_disability_approach_required">If you work with people with disabilities, choose your approach.</string>
+    <string name="error_panel_disability_types_required">If you work with people with disabilities, choose at least one type.</string>
+    <string name="error_panel_disability_other_text_required">If you chose “Other” as a type of disability, write it briefly.</string>
+    <string name="error_panel_disability_info_inconsistent">The disability types do not match the approach you chose. Check your choices.</string>
+    <string name="error_panel_key_people_not_allowed">Key people can only be added for clubs and schools.</string>
+    <string name="error_panel_unknown_district">The district you chose was not found. Reload the list and choose again.</string>
+    <string name="error_panel_unknown_neighborhood">The neighbourhood you chose does not belong to this district. Choose again.</string>
+    <string name="error_panel_location_outside_turkey">The pin looks to be outside Turkey. Correct the pin.</string>
+    <string name="error_panel_coordinates_incomplete">The pin is incomplete and could not be saved. Place it again.</string>
+    <string name="error_panel_coordinates_required">This needs the location to have a pin on the map. Place the pin and save first.</string>
+    <string name="error_panel_coordinates_outside_district">The pin is too far from the district you chose. Check the district or the pin.</string>
+    <string name="error_panel_address_required">To show the exact address, write the street and door number.</string>
+    <string name="error_panel_accessibility_incomplete">Answer every accessibility question with Yes or No.</string>
+    <string name="error_panel_invalid_transit_source">The stop could not be saved. Reopen the page and try again.</string>
+    <string name="error_panel_location_limit_reached">You can add at most 30 locations.</string>
+    <string name="error_panel_transit_stop_limit_reached">A location can have at most 30 saved stops.</string>
+    <string name="error_panel_location_in_use">Courses that are not archived use this location. Move those courses to another location or archive them first.</string>
+    <string name="error_panel_location_not_found">The location was not found. Reopen the page.</string>
+    <string name="error_panel_transit_stop_not_found">The stop was not found. Reopen the page.</string>
+    <string name="error_panel_provider_not_found">The organisation was not found.</string>
+    <string name="error_panel_no_provider">You do not have an organisation yet.</string>
+    <string name="error_panel_member_not_found">The team member was not found. Reopen the page.</string>
+    <string name="error_panel_invitation_not_found">The invitation was not found. Reopen the page.</string>
+    <string name="error_panel_last_owner">The organisation must keep at least one provider manager. Make someone else a provider manager first, then try again.</string>
+    <string name="error_panel_too_many_invitations">There can be at most 50 open invitations. Revoke some first.</string>
+    <string name="error_panel_plan_limit_reached">You have reached your plan’s limit. You can change your plan on the Membership page.</string>
+    <string name="error_panel_already_provider_member">Your account already manages an organisation. An account can belong to one organisation only.</string>
+    <string name="error_panel_invalid_invitation">The invitation code is wrong, expired or revoked.</string>
+    <string name="error_panel_invitation_email_mismatch">This invitation was sent to another email address. Sign in with the invited address.</string>
+    <string name="error_panel_geocoder_unavailable">Address search is not working right now. You can place the pin on the map by hand.</string>
+    <string name="error_panel_geocoder_busy">Address search is busy. Try again in a few seconds, or place the pin by hand.</string>
+    <string name="error_panel_course_not_found">Course not found. Go back to the course list and try again.</string>
+    <string name="error_panel_provider_incomplete">To publish a course your provider needs a location (a service area for individual teachers). Add one under Provider › Locations.</string>
+    <string name="error_panel_course_on_admin_hold">Kursbul took this course down; it cannot be published until it is released.</string>
+    <string name="error_panel_invalid_course_state">The course is in a state that does not allow this. Reopen the page and try again.</string>
+    <string name="error_panel_course_archived">An archived course cannot be edited. Duplicate it to create a new course.</string>
+    <string name="error_panel_course_has_applications">This course has applications, so it cannot be deleted. You can archive it instead.</string>
+    <string name="error_panel_membership_required">Publishing a course needs a membership (the first month is free). Get it on the Membership page; you can keep preparing drafts.</string>
+    <string name="error_panel_invalid_branch">Choose a branch, or pick “Other” and type the branch name yourself.</string>
+    <string name="error_panel_unknown_branch">The branch you chose was not found. Reopen the page and choose again.</string>
+    <string name="error_panel_type_branch_mismatch">The branch you chose does not belong to this course type. Choose the branch again.</string>
+    <string name="error_panel_sub_branch_mismatch">The sub-branches you chose do not belong to this branch. Choose them again.</string>
+    <string name="error_panel_location_required">Choose the location where the course takes place.</string>
+    <string name="error_panel_unknown_location">The location you chose was not found. Reopen the page and choose again.</string>
+    <string name="error_panel_location_mode_mismatch">A location is only saved when “One of the provider’s locations” is chosen.</string>
+    <string name="error_panel_location_mode_not_allowed">Your provider type cannot use this place. Choose one of your locations or online.</string>
+    <string name="error_panel_tryout_sports_only">A tryout is only possible for sports courses.</string>
+    <string name="error_panel_gender_sports_only">Limiting a course by gender is only possible for sports courses.</string>
+    <string name="error_panel_para_sports_only">Para sport is only possible for sports courses.</string>
+    <string name="error_panel_health_report_sports_only">The health report answer is only given for sports courses.</string>
+    <string name="error_panel_grades_education_only">School level is only used for Education courses.</string>
+    <string name="error_panel_grades_required">Choose the first and last grade, or tick “All levels”.</string>
+    <string name="error_panel_grades_inconsistent">With “All levels” ticked, no grades can be chosen.</string>
+    <string name="error_panel_invalid_grade_range">The last grade cannot be before the first grade.</string>
+    <string name="error_panel_age_required">Enter the youngest age.</string>
+    <string name="error_panel_age_not_for_education">Education courses use a school level instead of an age.</string>
+    <string name="error_panel_period_dates_required">Seasonal and fixed-duration courses need a start and an end date.</string>
+    <string name="error_panel_period_dates_not_allowed">A course that runs all year has no dates.</string>
+    <string name="error_panel_invalid_date_range">The end date cannot be before the start date.</string>
+    <string name="error_panel_invalid_schedule">Each lesson must end after it starts.</string>
+    <string name="error_panel_schedule_overlap">Two lessons overlap on the same day. Check the times.</string>
+    <string name="error_panel_price_required">A paid course needs an amount above 0.</string>
+    <string name="error_panel_price_inconsistent">A free course has no amount and no billing period.</string>
+    <string name="error_panel_billing_period_required">Choose the billing period.</string>
+    <string name="error_panel_unsupported_currency">Only Turkish lira (TL) can be used.</string>
+    <string name="error_panel_other_fees_required">If there are other fees, write the name of at least one.</string>
+    <string name="error_panel_other_fees_inconsistent">If there are no other fees, no fee names can be written.</string>
+    <string name="error_panel_invalid_discount">A discount percent must be from 1 to 99, and a discount amount must be below the course price.</string>
+    <string name="error_panel_discount_inconsistent">The discount type and value go together; an end date alone is not allowed.</string>
+    <string name="error_panel_discount_on_free_course">A free course cannot have a discount.</string>
+    <string name="error_panel_plan_feature_not_included">This action is on the Pro plan. You can change your plan on the Membership page.</string>
+    <string name="error_panel_student_not_found">Student not found. Reload the page.</string>
+    <string name="error_panel_enrolment_not_found">Enrolment not found. Reload the page.</string>
+    <string name="error_panel_invalid_birth_date">The date of birth cannot be before 1900 or in the future.</string>
+    <string name="error_panel_guardian_required">A student under 18 needs the guardian’s first and last name and a phone or an email.</string>
+    <string name="error_panel_student_contact_adult_only">The student’s own phone and email can only be given for people over 18.</string>
+    <string name="error_panel_age_out_of_range">The student’s age does not fit this course’s age range.</string>
+    <string name="error_panel_gender_required">This course has a gender rule, so choose the student’s gender.</string>
+    <string name="error_panel_gender_mismatch">The student’s gender does not fit this course.</string>
+    <string name="error_panel_grade_required">This course is by grade, so choose the student’s grade.</string>
+    <string name="error_panel_grade_out_of_range">The student’s grade does not fit this course’s grade range.</string>
+    <string name="error_panel_invalid_start_date">The start date cannot be before 2000 or more than a year ahead.</string>
+    <string name="error_panel_invalid_end_date">The end date cannot be before the start or in the future.</string>
+    <string name="error_panel_invalid_first_dues_period">The first dues period cannot be before 2000.</string>
+    <string name="error_panel_personal_amount_on_free_course">A free course cannot have a personal price.</string>
+    <string name="error_panel_course_full">This course has no free place.</string>
+    <string name="error_panel_duplicate_course">You chose the same course more than once. Choose each course once.</string>
+    <string name="error_panel_too_many_courses">You can enrol a student in at most 20 courses at once.</string>
+    <string name="error_panel_no_active_discount">This course has no active discount right now. Untick the discounted price and try again.</string>
+    <string name="error_panel_already_enrolled">The student is already enrolled in this course.</string>
+    <string name="error_panel_student_passive">A passive student cannot be enrolled. Make the student active first.</string>
+    <string name="error_panel_enrolment_already_ended">This enrolment has already ended. Reload the page.</string>
+    <string name="error_panel_enrolment_from_application">An application opened this enrolment. It is ended by removing the person through the application.</string>
+    <string name="error_panel_student_has_application_enrolments">There are enrolments opened by an application. Remove the student from those courses first.</string>
+    <string name="error_panel_student_from_application">A student who came through an application cannot be deleted. You can make them passive.</string>
+    <string name="error_panel_student_not_manual">Only students added by hand can be deleted. You can make them passive.</string>
+    <string name="error_panel_course_has_students">A course with students cannot be deleted. You can archive it.</string>
+    <string name="error_panel_student_has_equipment_out">The student still has equipment that was not taken back. Take it back first.</string>
+    <string name="error_panel_join_code_not_found">No join code was found for this course.</string>
+    <string name="error_panel_join_not_found">Join request not found. Reload the page.</string>
+    <string name="error_panel_join_not_pending">This join request is no longer waiting for an answer. Reload the page.</string>
+    <string name="error_panel_join_code_expiry_invalid">The end date must be in the future.</string>
+    <string name="error_panel_join_code_expiry_too_far">The end date can be at most 180 days ahead.</string>
+    <string name="error_panel_join_code_unavailable">A new code could not be made right now. Try again in a moment.</string>
+    <string name="error_panel_student_linked_to_other_account">This student is linked to another account. Add a new student or choose another one.</string>
+    <string name="error_panel_attendance_time_invalid">The attendance time is not valid. You can choose up to one day from today, and nothing before the year 2000.</string>
+    <string name="error_panel_student_not_enrolled">A student on the list was not enrolled in this course that day. Check the date.</string>
+    <string name="error_panel_attendance_duplicate_student">A student is on the list twice. Reopen the page and try again.</string>
+    <string name="error_panel_invalid_period">The from date cannot be after the to date.</string>
+    <string name="error_panel_attendance_not_found">Attendance not found. It may have been deleted.</string>
+    <string name="error_panel_attendance_already_exists">This course already has attendance at this time. Choose another time.</string>
+    <string name="error_panel_dues_course_free">A free course keeps no dues.</string>
+    <string name="error_panel_dues_reminder_monthly_only">The payment reminder is only for paid monthly courses.</string>
+    <string name="error_panel_dues_period_required">Choose the period.</string>
+    <string name="error_panel_dues_period_invalid">This period cannot be chosen. It cannot be before 2000 or more than two years from today, and a one-time course has no periods.</string>
+    <string name="error_panel_dues_paid_on_invalid">The paid-on day is not valid. It cannot be before 2000 or after today.</string>
+    <string name="error_panel_dues_duplicate_student">A student is on the list twice. Reopen the page and try again.</string>
+    <string name="error_panel_dues_duplicate_period">The same period is on the list twice. Check the periods.</string>
+    <string name="error_panel_dues_not_found">Dues record not found.</string>
+    <string name="error_panel_dues_already_recorded">This student already has a record for this period. Reopen the page and check the record.</string>
+    <string name="error_panel_dues_cancelled">This record is cancelled; it cannot be corrected or cancelled again.</string>
+    <string name="error_panel_tryout_date_in_past">The tryout must be in the future.</string>
+    <string name="error_panel_tryout_not_required">This course has no tryouts. You can accept the application directly.</string>
+    <string name="error_panel_application_not_found">Application not found.</string>
+    <string name="error_panel_invalid_status_transition">The status of the application does not allow this action. Reopen the page to see the current status.</string>
+    <string name="error_panel_invalid_phone">Enter a valid Turkish mobile number (for example 0532 123 45 67).</string>
 </resources>

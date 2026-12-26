@@ -31,6 +31,15 @@ public data class Branch(
     val subBranches: List<SubBranch> = emptyList(),
 ) : com.kursbul.core.account.Named
 
+/** A heading the branches of one type are listed under ("Takım sporları"). */
+@Serializable
+public data class BranchCategory(
+    val id: Int,
+    override val nameTr: String = "",
+    override val nameEn: String = "",
+    val sortOrder: Int = 0,
+) : com.kursbul.core.account.Named
+
 /** The public reference lists (API doc 14): cities, districts and branches. A fake replaces it in tests. */
 public interface ReferenceCatalog {
     /** The 81 cities in Turkish alphabetical order. */
@@ -42,6 +51,9 @@ public interface ReferenceCatalog {
 
     /** The branches of one course type, with their sub-branches. */
     public suspend fun branches(type: CourseType): List<Branch>
+
+    /** The headings of that type's branches, in their order. */
+    public suspend fun branchCategories(type: CourseType): List<BranchCategory> = emptyList()
 }
 
 /** `GET /reference/...`: public, no token. The lists only change with a deploy, so each is kept after the first good read. */
@@ -72,5 +84,9 @@ public class ReferenceApi(private val api: ApiClient) : ReferenceCatalog {
 
     override suspend fun branches(type: CourseType): List<Branch> = cached("b${type.name}") {
         api.get<List<Branch>>(listOf("reference", "branches"), listOf("type" to type.name), authenticated = false)
+    }
+
+    override suspend fun branchCategories(type: CourseType): List<BranchCategory> = cached("bc${type.name}") {
+        api.get<List<BranchCategory>>(listOf("reference", "branch-categories"), listOf("type" to type.name), authenticated = false).sortedBy { it.sortOrder }
     }
 }

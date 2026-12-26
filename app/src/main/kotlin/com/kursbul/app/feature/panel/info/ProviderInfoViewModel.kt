@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.City
 import com.kursbul.core.api.District
@@ -29,6 +31,7 @@ data class InfoNotice(@StringRes val text: Int, val ok: Boolean)
 data class ProviderInfoState(
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val provider: ProviderDetail? = null,
     val form: ProviderForms.Form = ProviderForms.Form(),
     val baseline: ProviderForms.Form = ProviderForms.Form(),
@@ -47,6 +50,8 @@ data class ProviderInfoState(
     val areasBaseline: List<ServiceArea> = emptyList(),
     val areasBusy: Boolean = false,
     val areasNotice: InfoNotice? = null,
+    /** The areas or the list of cities did not load: "Tekrar dene" instead of the choices. */
+    val areasLoadError: ErrorText? = null,
     val cities: List<City> = emptyList(),
     val cityId: Int? = null,
     val districts: List<District> = emptyList(),
@@ -85,8 +90,8 @@ class ProviderInfoViewModel(
                 if (p.providerType == com.kursbul.core.model.ProviderType.INDIVIDUAL) loadAreas()
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = it.provider == null) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = it.provider == null, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -138,6 +143,9 @@ class ProviderInfoViewModel(
     }
 
     fun reloadLatest() = load()
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+    fun clearLogoNotice() = _state.update { it.copy(logoNotice = null) }
+    fun clearAreasNotice() = _state.update { it.copy(areasNotice = null) }
 
     /** After the service areas change, only the "incomplete" box may change: the form keeps what is typed. */
     private suspend fun refreshCompleteness() {
@@ -190,16 +198,22 @@ class ProviderInfoViewModel(
 
     // Hizmet bölgeleri
 
+    fun retryAreas() = loadAreas()
+
     private fun loadAreas() {
+        _state.update { it.copy(areasLoadError = null) }
         viewModelScope.launch {
             try {
                 val list = api.serviceAreas(providerId)
                 _state.update { it.copy(areas = list, areasBaseline = list) }
-                if (_state.value.cities.isEmpty()) _state.update { it.copy(cities = reference.cities()) }
+                if (_state.value.cities.isEmpty()) {
+                    val cities = reference.cities()
+                    _state.update { it.copy(cities = cities) }
+                }
             } catch (e: CancellationException) {
                 throw e
-            } catch (_: Exception) {
-                _state.update { it.copy(areasNotice = InfoNotice(R.string.pinfo_areas_load_error, false)) }
+            } catch (e: Exception) {
+                _state.update { it.copy(areasLoadError = e.toPanelErrorText()) }
             }
         }
     }

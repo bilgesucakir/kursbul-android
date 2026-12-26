@@ -18,7 +18,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -64,22 +68,69 @@ fun PanelGroupCard(title: String, tone: PanelTone, modifier: Modifier = Modifier
                 color = colors.ink,
                 modifier = Modifier.semantics { heading() },
             )
-            if (count != null && count > 0) {
-                Box(
-                    modifier = Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).background(accent, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(text = count.toString(), style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = colors.onType)
-                }
-            }
+            if (count != null && count > 0) CountBadge(count.toString(), accent)
         }
         Column(modifier = Modifier.padding(top = KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1), content = content)
     }
 }
 
+/** A section title on the page itself, with the same dot as a [PanelGroupCard]. */
+@Composable
+fun DotHeading(title: String, tone: PanelTone) = Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+    Box(Modifier.size(KursbulSpacing.s3).background(tone.color(), KursbulShapes.pill))
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+        color = KursbulTheme.colors.ink,
+        modifier = Modifier.semantics { heading() },
+    )
+}
+
+/** A filter in force with an × that takes it away (web `.chip.removable`). */
+@Composable
+fun RemovableChip(text: String, onRemove: () -> Unit) {
+    val colors = KursbulTheme.colors
+    Row(
+        modifier = Modifier
+            .defaultMinSize(minHeight = KursbulSpacing.target)
+            .background(colors.primarySoft, KursbulShapes.pill)
+            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.filter_remove_cd, text), onClick = onRemove)
+            .padding(horizontal = KursbulSpacing.s3),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+    ) {
+        Text(text = text, style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
+        Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(16.dp))
+    }
+}
+
+/** A small round number on a filled colour. */
+@Composable
+private fun CountBadge(text: String, fill: Color) = Box(
+    modifier = Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).background(fill, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2),
+    contentAlignment = Alignment.Center,
+) {
+    Text(text = text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.onType)
+}
+
+/** A number with its name on a soft tint of its tone (web `.tile.tone-*`): counts and sums of the panel. */
+@Composable
+fun ToneTile(label: String, value: String, tone: PanelTone, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    Column(modifier = modifier.background(tone.color().copy(alpha = 0.2f).compositeOver(colors.surface), KursbulShapes.quiet).padding(KursbulSpacing.s3)) {
+        Text(text = value, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        Text(text = label, style = MaterialTheme.typography.bodySmall, color = colors.ink)
+    }
+}
+
+/** A thin bar on the left edge of a card row (web `border-left`), or nothing without a colour. */
+fun Modifier.leftBar(color: Color?): Modifier = if (color == null) this else this.clip(KursbulShapes.card).drawBehind {
+    drawRect(color, size = Size(4.dp.toPx(), size.height))
+}
+
 /** A panel menu row (web PanelLayout menu item): the page's icon in its tone, the name, a short line under it and a chevron. */
 @Composable
-fun PanelMenuRow(title: String, text: String, @DrawableRes icon: Int?, tone: PanelTone?, onClick: () -> Unit) {
+fun PanelMenuRow(title: String, text: String, @DrawableRes icon: Int?, tone: PanelTone?, count: String? = null, onClick: () -> Unit) {
     val colors = KursbulTheme.colors
     Row(
         modifier = Modifier
@@ -97,6 +148,8 @@ fun PanelMenuRow(title: String, text: String, @DrawableRes icon: Int?, tone: Pan
             Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
             Text(text = text, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
+        // what waits there: new applications, coral with dark text (web `.count-badge`)
+        if (count != null) CountBadge(count, colors.typeArt)
         Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.faint, modifier = Modifier.size(KursbulSpacing.icon))
     }
 }

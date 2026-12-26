@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.EquipmentAdjust
 import com.kursbul.core.api.EquipmentAdmin
@@ -41,10 +43,12 @@ enum class StockDialog { INCREASE, ADJUST }
 data class GiveRow(val student: StudentSummary, val quantity: String = "1")
 
 data class GiveForm(
-    val returnable: Boolean = true,
+    /** Null until chosen: "Geri alınacak mı?" has no answer beforehand, so a wrong one cannot be saved by accident. */
+    val returnable: Boolean? = null,
     val toCourse: Boolean = false,
     val search: String = "",
     val searching: Boolean = false,
+    val searchError: ErrorText? = null,
     val results: List<StudentSummary>? = null,
     val rows: List<GiveRow> = emptyList(),
     val courseId: String? = null,
@@ -52,39 +56,65 @@ data class GiveForm(
     val givenOn: String = DuesRules.today().toString(),
     val expectedBackOn: String = "",
     val note: String = "",
-)
+) {
+    /** How many pieces the form gives, as far as the typed numbers can be read. A whole course is not known here. */
+    val sum: Int get() = rows.sumOf { (EquipmentRules.quantity(it.quantity) as? Result.Ok)?.value ?: 0 }
+}
+
+/** What an item page does right after opening, from the buttons of the list (web links to `/give`, `/increase` and `#open`). */
+enum class ItemAction { GIVE, INCREASE }
 
 data class EquipmentItemState(
     val loading: Boolean = true,
     val notFound: Boolean = false,
     val failed: Boolean = false,
     val item: EquipmentItem? = null,
+    val loadError: ErrorText? = null,
     val loans: List<EquipmentLoan> = emptyList(),
+    /** The list of who has it could not be read: said on the page, never shown as "nobody has it". */
+    val loansError: ErrorText? = null,
+    val loansTotal: Long = 0,
     val name: String = "",
     val note: String = "",
     val notice: EquipmentNotice? = null,
     val working: Boolean = false,
     val dialog: StockDialog? = null,
     val amount: String = "",
-    val reason: String = "LOST",
-    @StringRes val dialogError: Int? = null,
+    val reason: String? = null,
+    val stockNote: String = "",
+    /** Problems of the open form by field name; [GENERAL] is the one under the whole form. */
+    val errors: Map<String, Int> = emptyMap(),
     val giving: GiveForm? = null,
-    @StringRes val giveError: Int? = null,
     val courses: List<PanelCourse> = emptyList(),
     val returning: EquipmentLoan? = null,
     val returnQuantity: String = "",
-    val condition: String = "SAGLAM",
+    val condition: String? = null,
     val returnedOn: String = DuesRules.today().toString(),
     val history: List<EquipmentHistoryEntry> = emptyList(),
     val historyPage: Int = 0,
     val historyPages: Int = 0,
     /** Null while it loads the first time, then whether the last read failed. */
     val historyFailed: Boolean? = null,
+    val historyError: ErrorText? = null,
+    /** The server said that this item has been given out before. */
+    val hasLoans: Boolean = false,
     val askDelete: Boolean = false,
     val deleted: Boolean = false,
 ) {
+    /** An item that was ever given to a student can never be deleted. */
+    val everGiven: Boolean get() = hasLoans || (item?.outQuantity ?: 0) > 0 || history.any { !it.isAdjustment }
     val dirty: Boolean get() = item != null && (name.trim() != item.name || note.trim() != item.note.orEmpty())
 }
+
+/** The names of the form fields in [EquipmentItemState.errors]; a student's row uses the student's id. */
+internal const val GENERAL = ""
+internal const val QUANTITY = "quantity"
+internal const val REASON = "reason"
+internal const val KIND = "kind"
+internal const val STUDENTS = "students"
+internal const val COURSE = "course"
+internal const val GIVEN = "given"
+internal const val EXPECTED = "expected"
 
 /** One equipment item (web EquipmentItemView, EquipmentGiveView, EquipmentReturnView, EquipmentIncreaseView, EquipmentAdjustView). */
 class EquipmentItemViewModel(
@@ -95,6 +125,7 @@ class EquipmentItemViewModel(
     private val providers: Providers,
     /** Opened from "Geri al" on the student page: that loan's dialog opens once. */
     private var returnLoan: String? = null,
+    private var action: ItemAction? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EquipmentItemState())
     val state: StateFlow<EquipmentItemState> = _state.asStateFlow()
@@ -113,22 +144,43 @@ class EquipmentItemViewModel(
     fun retry() = load()
 
     private fun load(notice: EquipmentNotice? = null) {
-        _state.update { it.copy(loading = it.item == null, failed = false) }
+        _state.update { it.copy(loading = it.item == null, failed = false, loadError = null) }
         viewModelScope.launch {
             try {
                 val item = api.get(providerId, itemId)
-                val loans = runCatching { api.openLoans(providerId, itemId).items }.getOrDefault(emptyList())
-                _state.update { it.copy(loading = false, item = item, loans = loans, name = item.name, note = item.note.orEmpty(), notice = notice ?: it.notice) }
+                val loans = readLoans()
+                _state.update { it.copy(loading = false, item = item, name = item.name, note = item.note.orEmpty(), notice = notice ?: it.notice) }
                 loans.firstOrNull { it.id == returnLoan && it.returnable }?.let(::openReturn)
                 returnLoan = null
+                when (action) {
+                    ItemAction.GIVE -> openGive(item.availableQuantity > 0)
+                    ItemAction.INCREASE -> openDialog(StockDialog.INCREASE)
+                    null -> Unit
+                }
+                action = null
                 history(0)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
                 val missing = (e as? ApiError)?.status == 404
-                _state.update { it.copy(loading = false, notFound = missing, failed = !missing) }
+                _state.update { it.copy(loading = false, notFound = missing, failed = !missing, loadError = e.toPanelErrorText()) }
             }
         }
+    }
+
+    private suspend fun readLoans(): List<EquipmentLoan> = try {
+        val page = api.openLoans(providerId, itemId)
+        _state.update { it.copy(loans = page.items, loansTotal = page.totalElements, loansError = null) }
+        page.items
+    } catch (c: CancellationException) {
+        throw c
+    } catch (e: Exception) {
+        _state.update { it.copy(loans = emptyList(), loansTotal = 0, loansError = e.toPanelErrorText()) }
+        emptyList()
+    }
+
+    fun retryLoans() {
+        viewModelScope.launch { readLoans() }
     }
 
     private var historyJob: Job? = null
@@ -141,8 +193,8 @@ class EquipmentItemViewModel(
                 _state.update { it.copy(history = h.items, historyPage = page, historyPages = h.pages, historyFailed = false) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(historyFailed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(historyFailed = true, historyError = e.toPanelErrorText()) }
             }
         }
     }
@@ -179,33 +231,39 @@ class EquipmentItemViewModel(
         act(EquipmentNotice(R.string.pstu_saved, true)) { api.update(providerId, itemId, EquipmentUpdate(item.version, s.name.trim(), s.note.trim().ifEmpty { null })) }
     }
 
-    fun openDialog(d: StockDialog?) = _state.update { it.copy(dialog = d, amount = "", reason = "LOST", dialogError = null) }
-    fun amount(v: String) = _state.update { it.copy(amount = v.take(12), dialogError = null) }
-    fun reason(v: String) = _state.update { it.copy(reason = v, amount = "", dialogError = null) }
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    fun openDialog(d: StockDialog?) = _state.update { it.copy(dialog = d, amount = "", reason = null, stockNote = "", errors = emptyMap()) }
+    fun amount(v: String) = _state.update { it.copy(amount = v.take(12), errors = it.errors - QUANTITY) }
+    fun reason(v: String) = _state.update { it.copy(reason = v, amount = "", errors = emptyMap()) }
+    fun stockNote(v: String) = _state.update { it.copy(stockNote = v.take(EquipmentRules.NOTE_MAX)) }
+    private fun problem(field: String, @StringRes text: Int) = _state.update { it.copy(errors = mapOf(field to text)) }
 
     fun confirmDialog() {
         val s = _state.value
         val item = s.item ?: return
-        val dialogFail: (Int) -> Unit = { m -> _state.update { it.copy(dialogError = m) } }
+        val dialogFail: (Int) -> Unit = { m -> problem(GENERAL, m) }
+        val note = s.stockNote.trim().ifEmpty { null }
         when (s.dialog) {
             StockDialog.INCREASE -> {
                 val q = EquipmentRules.quantity(s.amount)
-                if (q is Result.Bad) return _state.update { it.copy(dialogError = q.problem.textRes()) }
-                act(EquipmentNotice(R.string.peq_increased, true), dialogFail) { api.increase(providerId, itemId, EquipmentIncrease((q as Result.Ok).value)) }
+                if (q is Result.Bad) return problem(QUANTITY, q.problem.textRes())
+                act(EquipmentNotice(R.string.peq_increased, true), dialogFail) { api.increase(providerId, itemId, EquipmentIncrease((q as Result.Ok).value, note)) }
             }
             StockDialog.ADJUST -> {
-                val correction = s.reason == "COUNT_CORRECTION"
+                val reason = s.reason ?: return problem(REASON, R.string.peq_reason_required)
+                val correction = reason == "COUNT_CORRECTION"
                 val q = EquipmentRules.quantity(s.amount, min = if (correction) 0 else 1)
-                if (q is Result.Bad) return _state.update { it.copy(dialogError = q.problem.textRes()) }
+                if (q is Result.Bad) return problem(QUANTITY, q.problem.textRes())
                 val n = (q as Result.Ok).value
-                val delta = EquipmentRules.delta(s.reason, n, item.totalQuantity)
+                val delta = EquipmentRules.delta(reason, n, item.totalQuantity)
                 val newTotal = item.totalQuantity + delta
                 when {
-                    delta == 0 -> return _state.update { it.copy(dialogError = R.string.peq_adjust_same) }
-                    newTotal < 0 -> return _state.update { it.copy(dialogError = R.string.peq_adjust_below_zero) }
-                    newTotal < item.outQuantity -> return _state.update { it.copy(dialogError = R.string.peq_err_below_out) }
+                    delta == 0 -> return problem(QUANTITY, R.string.peq_adjust_same)
+                    newTotal < 0 -> return problem(QUANTITY, R.string.peq_adjust_below_zero)
+                    newTotal < item.outQuantity -> return problem(QUANTITY, R.string.peq_err_below_out)
                 }
-                act(EquipmentNotice(R.string.peq_adjusted, true), dialogFail) { api.adjust(providerId, itemId, EquipmentAdjust(delta, s.reason)) }
+                act(EquipmentNotice(R.string.peq_adjusted, true), dialogFail) { api.adjust(providerId, itemId, EquipmentAdjust(delta, reason, note)) }
             }
             null -> Unit
         }
@@ -213,8 +271,11 @@ class EquipmentItemViewModel(
 
     // ---- Ver ----
 
-    fun openGive(open: Boolean) = _state.update { it.copy(giving = if (open) GiveForm() else null, giveError = null) }
-    private fun give(f: (GiveForm) -> GiveForm) = _state.update { s -> s.copy(giving = s.giving?.let(f), giveError = null) }
+    fun openGive(open: Boolean) {
+        _state.update { it.copy(giving = if (open) GiveForm() else null, errors = emptyMap()) }
+        if (open) findStudents()
+    }
+    private fun give(f: (GiveForm) -> GiveForm) = _state.update { s -> s.copy(giving = s.giving?.let(f), errors = emptyMap()) }
     fun returnable(v: Boolean) = give { it.copy(returnable = v, expectedBackOn = if (v) it.expectedBackOn else "") }
     fun toCourse(v: Boolean) = give { it.copy(toCourse = v) }
     fun giveSearch(v: String) = give { it.copy(search = v.take(100)) }
@@ -228,12 +289,18 @@ class EquipmentItemViewModel(
     fun rowQuantity(id: String, v: String) = give { f -> f.copy(rows = f.rows.map { if (it.student.id == id) it.copy(quantity = v.take(12)) else it }) }
 
     fun findStudents() {
-        val q = _state.value.giving?.search?.trim().orEmpty()
-        if (q.isEmpty()) return
-        give { it.copy(searching = true) }
+        val q = _state.value.giving?.search?.trim() ?: return
+        give { it.copy(searching = true, searchError = null) }
         viewModelScope.launch {
-            val found = runCatching { students.list(providerId, StudentQuery(q = q, status = "ACTIVE")).items }.getOrDefault(emptyList())
-            give { it.copy(searching = false, results = found) }
+            try {
+                // An empty box lists the first active students
+                val found = students.list(providerId, StudentQuery(q = q, status = "ACTIVE")).items
+                give { it.copy(searching = false, results = found) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                give { it.copy(searching = false, results = null, searchError = e.toPanelErrorText()) }
+            }
         }
     }
 
@@ -242,47 +309,62 @@ class EquipmentItemViewModel(
         val f = s.giving ?: return
         val item = s.item ?: return
         val today = DuesRules.today().toString()
-        val fail: (Int) -> Unit = { m -> _state.update { it.copy(giveError = m) } }
-        if (f.givenOn.isEmpty()) return fail(R.string.peq_v_date_required)
-        if (f.givenOn > today) return fail(R.string.peq_given_future)
-        if (f.expectedBackOn.isNotEmpty() && f.expectedBackOn < f.givenOn) return fail(R.string.peq_expected_before)
+        val fail: (Int) -> Unit = { m -> problem(GENERAL, m) }
+        val course = f.courseId
+        val courseQuantity = EquipmentRules.quantity(f.courseQuantity)
+        val parsed = f.rows.map { it.student.id to EquipmentRules.quantity(it.quantity) }
+        // Every problem at once, each at its own field
+        val problems = buildMap {
+            if (f.returnable == null) put(KIND, R.string.peq_kind_required)
+            if (f.givenOn.isEmpty()) put(GIVEN, R.string.peq_v_date_required) else if (f.givenOn > today) put(GIVEN, R.string.peq_given_future)
+            if (f.expectedBackOn.isNotEmpty() && f.expectedBackOn < f.givenOn) put(EXPECTED, R.string.peq_expected_before)
+            if (f.toCourse) {
+                if (course == null) put(COURSE, R.string.peq_need_course)
+                (courseQuantity as? Result.Bad)?.let { put(QUANTITY, it.problem.textRes()) }
+            } else {
+                if (f.rows.isEmpty()) put(STUDENTS, R.string.peq_need_student)
+                for ((id, q) in parsed) (q as? Result.Bad)?.let { put(id, it.problem.textRes()) }
+            }
+        }
+        if (problems.isNotEmpty()) { _state.update { it.copy(errors = problems) }; return }
+        val returnable = f.returnable ?: return
         val note = f.note.trim().ifEmpty { null }
-        val expected = f.expectedBackOn.ifEmpty { null }.takeIf { f.returnable }
+        val expected = f.expectedBackOn.ifEmpty { null }.takeIf { returnable }
         if (f.toCourse) {
-            val course = f.courseId ?: return fail(R.string.peq_need_course)
-            val q = EquipmentRules.quantity(f.courseQuantity)
-            if (q is Result.Bad) return fail(q.problem.textRes())
+            if (course == null) return
             act(EquipmentNotice(R.string.peq_given, true), fail) {
-                api.giveCourse(providerId, itemId, EquipmentGiveCourse(course, (q as Result.Ok).value, f.returnable, f.givenOn, expected, note))
+                api.giveCourse(providerId, itemId, EquipmentGiveCourse(course, (courseQuantity as Result.Ok).value, returnable, f.givenOn, expected, note))
             }
         } else {
-            if (f.rows.isEmpty()) return fail(R.string.peq_need_student)
-            val parsed = f.rows.map { it.student.id to EquipmentRules.quantity(it.quantity) }
-            parsed.firstOrNull { it.second is Result.Bad }?.let { return fail((it.second as Result.Bad).problem.textRes()) }
             val list = parsed.map { EquipmentGiveStudent(it.first, (it.second as Result.Ok).value) }
             if (list.sumOf { it.quantity } > item.availableQuantity) return fail(R.string.peq_err_not_available)
-            act(EquipmentNotice(R.string.peq_given, true), fail) { api.give(providerId, itemId, EquipmentGive(f.returnable, f.givenOn, expected, note, list)) }
+            act(EquipmentNotice(R.string.peq_given, true), fail) { api.give(providerId, itemId, EquipmentGive(returnable, f.givenOn, expected, note, list)) }
         }
     }
 
     // ---- Geri al ----
 
     fun openReturn(l: EquipmentLoan?) = _state.update {
-        it.copy(returning = l, returnQuantity = l?.outstandingQuantity?.toString().orEmpty(), condition = "SAGLAM", returnedOn = DuesRules.today().toString(), dialogError = null)
+        it.copy(returning = l, returnQuantity = l?.outstandingQuantity?.toString().orEmpty(), condition = null, returnedOn = DuesRules.today().toString(), errors = emptyMap())
     }
-    fun returnQuantity(v: String) = _state.update { it.copy(returnQuantity = v.take(12), dialogError = null) }
-    fun condition(v: String) = _state.update { it.copy(condition = v) }
-    fun returnedOn(v: String) = _state.update { it.copy(returnedOn = v, dialogError = null) }
+    fun returnQuantity(v: String) = _state.update { it.copy(returnQuantity = v.take(12), errors = it.errors - QUANTITY) }
+    fun condition(v: String) = _state.update { it.copy(condition = v, errors = it.errors - REASON) }
+    fun returnedOn(v: String) = _state.update { it.copy(returnedOn = v, errors = it.errors - GIVEN) }
 
     fun confirmReturn() {
         val s = _state.value
         val l = s.returning ?: return
         val q = EquipmentRules.quantity(s.returnQuantity, max = l.outstandingQuantity)
-        if (q is Result.Bad) return _state.update { it.copy(dialogError = q.problem.textRes()) }
-        if (s.returnedOn.isEmpty()) return _state.update { it.copy(dialogError = R.string.peq_v_date_required) }
-        if (s.returnedOn > DuesRules.today().toString()) return _state.update { it.copy(dialogError = R.string.peq_returned_future) }
-        act(EquipmentNotice(R.string.peq_returned, true), { m -> _state.update { it.copy(dialogError = m) } }) {
-            api.returnLoan(providerId, itemId, l.id, EquipmentReturn((q as Result.Ok).value, s.condition, s.returnedOn))
+        val condition = s.condition
+        val problems = buildMap {
+            (q as? Result.Bad)?.let { put(QUANTITY, it.problem.textRes()) }
+            if (condition == null) put(REASON, R.string.peq_condition_required)
+            if (s.returnedOn.isEmpty()) put(GIVEN, R.string.peq_v_date_required)
+            else if (s.returnedOn > DuesRules.today().toString()) put(GIVEN, R.string.peq_returned_future)
+        }
+        if (problems.isNotEmpty() || condition == null) { _state.update { it.copy(errors = problems) }; return }
+        act(EquipmentNotice(R.string.peq_returned, true), { m -> problem(GENERAL, m) }) {
+            api.returnLoan(providerId, itemId, l.id, EquipmentReturn((q as Result.Ok).value, condition, s.returnedOn))
         }
     }
 
@@ -298,7 +380,7 @@ class EquipmentItemViewModel(
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                _state.update { it.copy(working = false, askDelete = false, notice = EquipmentNotice(equipmentErrorRes(e), false)) }
+                _state.update { it.copy(working = false, askDelete = false, hasLoans = it.hasLoans || (e as? ApiError)?.code == "EQUIPMENT_HAS_LOANS", notice = EquipmentNotice(equipmentErrorRes(e), false)) }
             }
         }
     }

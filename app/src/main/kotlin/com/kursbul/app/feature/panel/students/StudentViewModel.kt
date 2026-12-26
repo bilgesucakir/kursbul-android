@@ -4,6 +4,8 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.EnrolRequest
 import com.kursbul.core.api.Enrolment
@@ -28,12 +30,15 @@ import kotlinx.serialization.json.JsonPrimitive
 data class StudentNotice(@StringRes val text: Int, val ok: Boolean)
 
 /** One enrolment being edited: start date, first dues period and the personal amount (as typed). */
-data class EnrolmentEdit(val id: String, val startDate: String, val firstDues: String, val amount: String, @StringRes val error: Int? = null)
+data class EnrolmentEdit(val id: String, val startDate: String, val firstDues: String, val amount: String, val field: EnrolmentField? = null, @StringRes val error: Int? = null)
+
+enum class EnrolmentField { START, FIRST_DUES, AMOUNT }
 
 data class StudentState(
     val loading: Boolean = true,
     val notFound: Boolean = false,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
     val student: StudentDetail? = null,
     val form: StudentForms.Form = StudentForms.Form(),
     val saved: StudentForms.Form = StudentForms.Form(),
@@ -48,8 +53,10 @@ data class StudentState(
     val addCourse: String? = null,
     val addStart: String = "",
     val addKeep: Boolean = false,
+    @StringRes val addError: Int? = null,
     val ending: Enrolment? = null,
     val endDate: String = "",
+    @StringRes val endError: Int? = null,
     val edit: EnrolmentEdit? = null,
     val askDelete: Boolean = false,
     val deleted: Boolean = false,
@@ -91,7 +98,7 @@ class StudentViewModel(
                 throw c
             } catch (e: Exception) {
                 val missing = (e as? ApiError)?.status == 404
-                _state.update { it.copy(loading = false, notFound = missing, failed = !missing) }
+                _state.update { it.copy(loading = false, notFound = missing, failed = !missing, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -140,7 +147,10 @@ class StudentViewModel(
         }
     }
 
-    private fun act(done: StudentNotice, block: suspend () -> Unit) {
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+
+    /** [atField] puts a refusal next to its field; when it returns null the refusal is said at the top of the page. */
+    private fun act(done: StudentNotice, atField: (code: String?, text: Int) -> ((StudentState) -> StudentState)? = { _, _ -> null }, block: suspend () -> Unit) {
         if (_state.value.working) return
         _state.update { it.copy(working = true, notice = null) }
         viewModelScope.launch {
@@ -151,9 +161,11 @@ class StudentViewModel(
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                _state.update { it.copy(notice = StudentNotice(studentErrorRes(e), false)) }
+                val text = studentErrorRes(e)
+                val put = atField((e as? ApiError)?.code, text)
+                _state.update { put?.invoke(it) ?: it.copy(notice = StudentNotice(text, false), ending = null) }
             } finally {
-                _state.update { it.copy(working = false, ending = null, edit = if (it.notice?.ok == true) null else it.edit) }
+                _state.update { if (it.notice?.ok == true) it.copy(working = false, ending = null, edit = null) else it.copy(working = false) }
             }
         }
     }
@@ -166,48 +178,58 @@ class StudentViewModel(
 
     fun pickCourse(id: String?) = _state.update { it.copy(addCourse = id, addKeep = false) }
     fun addKeep(on: Boolean) = _state.update { it.copy(addKeep = on) }
-    fun addStart(v: String) = _state.update { it.copy(addStart = v) }
+    fun addStart(v: String) = _state.update { it.copy(addStart = v, addError = null) }
 
     fun enrol() {
         val s = _state.value
         val course = s.addCourse ?: return
         if (!StudentForms.startDateOk(s.addStart, today())) {
-            _state.update { it.copy(notice = StudentNotice(R.string.pstu_err_start, false)) }
+            _state.update { it.copy(addError = R.string.pstu_err_start) }
             return
         }
-        act(StudentNotice(R.string.pstu_added, true)) {
+        act(StudentNotice(R.string.pstu_added, true), atField = { code, text -> if (code == "INVALID_START_DATE") ({ it.copy(addError = text) }) else null }) {
             val keep = s.addKeep && s.courses.any { it.id == course && it.hasActiveDiscount }
             api.enrol(providerId, studentId, EnrolRequest(course, s.addStart.ifEmpty { null }, if (keep) true else null))
             _state.update { it.copy(addCourse = null, addStart = "", addKeep = false) }
         }
     }
 
-    fun askEnd(e: Enrolment?) = _state.update { it.copy(ending = e, endDate = "") }
-    fun endDate(v: String) = _state.update { it.copy(endDate = v) }
+    fun askEnd(e: Enrolment?) = _state.update { it.copy(ending = e, endDate = "", endError = null) }
+    fun endDate(v: String) = _state.update { it.copy(endDate = v, endError = null) }
     fun confirmEnd() {
         val e = _state.value.ending ?: return
         val date = _state.value.endDate.ifEmpty { null }
-        act(StudentNotice(R.string.pstu_ended, true)) { api.endEnrolment(providerId, studentId, e.id, date) }
+        if (date != null && (date > today().toString() || date < e.startDate)) {
+            _state.update { it.copy(endError = R.string.pstu_err_end) }
+            return
+        }
+        act(StudentNotice(R.string.pstu_ended, true), atField = { code, text -> if (code == "INVALID_END_DATE") ({ it.copy(endError = text) }) else null }) { api.endEnrolment(providerId, studentId, e.id, date) }
     }
 
     fun openEdit(e: Enrolment?) = _state.update {
         it.copy(edit = e?.let { x -> EnrolmentEdit(x.id, x.startDate, x.firstDuesPeriodStart.orEmpty(), x.personalAmount?.let { a -> amountText(a) }.orEmpty()) })
     }
-    fun edit(v: EnrolmentEdit) = _state.update { it.copy(edit = v.copy(error = null)) }
+    fun edit(v: EnrolmentEdit) = _state.update { it.copy(edit = v.copy(field = null, error = null)) }
 
-    fun saveEdit() {
+    /** "Kişisel ücreti kaldır": the course's own price is used again. */
+    fun removeAmount() {
+        _state.update { it.copy(edit = it.edit?.copy(amount = "")) }
+        saveEdit(R.string.pstu_amount_removed)
+    }
+
+    fun saveEdit(@StringRes done: Int = R.string.pstu_enrolment_saved) {
         val ed = _state.value.edit ?: return
         val e = _state.value.student?.enrolments?.firstOrNull { it.id == ed.id } ?: return
         if (ed.startDate.isEmpty() || !StudentForms.startDateOk(ed.startDate, today())) {
-            _state.update { it.copy(edit = ed.copy(error = R.string.pstu_err_start)) }
+            _state.update { it.copy(edit = ed.copy(field = EnrolmentField.START, error = R.string.pstu_err_start)) }
             return
         }
         val amount: Double? = if (ed.amount.isBlank()) null else when (val r = DuesRules.parseAmount(ed.amount)) {
             is Result.Ok -> r.value
-            is Result.Bad -> { _state.update { it.copy(edit = ed.copy(error = R.string.pstu_err_amount)) }; return }
+            is Result.Bad -> { _state.update { it.copy(edit = ed.copy(field = EnrolmentField.AMOUNT, error = R.string.pstu_err_amount)) }; return }
         }
         if (amount != null && e.courseFree) {
-            _state.update { it.copy(edit = ed.copy(error = R.string.pstu_err_amount_free)) }
+            _state.update { it.copy(edit = ed.copy(field = EnrolmentField.AMOUNT, error = R.string.pstu_err_amount_free)) }
             return
         }
         val body = JsonObject(mapOf(
@@ -215,7 +237,15 @@ class StudentViewModel(
             "firstDuesPeriodStart" to (ed.firstDues.ifEmpty { null }?.let { JsonPrimitive(it) } ?: JsonNull),
             "personalAmount" to (amount?.let { JsonPrimitive(it) } ?: JsonNull),
         ))
-        act(StudentNotice(R.string.pstu_enrolment_saved, true)) { api.updateEnrolment(providerId, studentId, e.id, body) }
+        act(StudentNotice(done, true), atField = { code, text ->
+            val field = when (code) {
+                "PERSONAL_AMOUNT_ON_FREE_COURSE", "VALIDATION_FAILED" -> EnrolmentField.AMOUNT
+                "INVALID_START_DATE" -> EnrolmentField.START
+                "INVALID_FIRST_DUES_PERIOD" -> EnrolmentField.FIRST_DUES
+                else -> null
+            }
+            if (field != null) ({ it.copy(edit = it.edit?.copy(field = field, error = text)) }) else null
+        }) { api.updateEnrolment(providerId, studentId, e.id, body) }
     }
 
     fun askDelete(open: Boolean) = _state.update { it.copy(askDelete = open) }

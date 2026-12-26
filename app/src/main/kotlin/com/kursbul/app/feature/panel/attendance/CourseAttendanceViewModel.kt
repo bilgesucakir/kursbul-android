@@ -2,6 +2,8 @@ package com.kursbul.app.feature.panel.attendance
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.kursbul.app.feature.panel.toPanelErrorText
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.Attendance
 import com.kursbul.core.api.AttendanceCounts
@@ -21,7 +23,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class AttendanceNotice { SAVED, DELETED, FAILED, STALE, EXISTS, PLAN, NOT_FOUND }
+enum class AttendanceNotice { SAVED, DELETED, STALE, NOT_FOUND }
+
+/** Yoklamas looked through for the one that already has a time; a course has only a few on one day. */
+private const val SAME_DAY = 50
 
 /** The open yoklama form: a new one ([session] null) or an existing one. */
 data class AttendanceForm(
@@ -30,9 +35,11 @@ data class AttendanceForm(
     val time: String = "",
     val rows: List<AttendanceRules.Row> = emptyList(),
     val loading: Boolean = true,
-    val rosterFailed: Boolean = false,
+    val rosterError: ErrorText? = null,
     val timeProblem: AttendanceRules.TimeProblem? = null,
     val timeTaken: Boolean = false,
+    /** The yoklama that already has this time, so it can be opened from the message. */
+    val existing: AttendanceSummary? = null,
     val notesTooLong: Set<String> = emptySet(),
     val askDelete: Boolean = false,
 )
@@ -43,13 +50,20 @@ data class CourseAttendanceState(
     val totalPages: Int = 0,
     val loading: Boolean = true,
     val failed: Boolean = false,
+    val loadError: ErrorText? = null,
+    /** The chosen dates, both included; empty for no limit. */
+    val from: String = "",
+    val to: String = "",
     val students: List<StudentSummary> = emptyList(),
     val student: String? = null,
     val summary: AttendanceCounts? = null,
     val form: AttendanceForm? = null,
     val busy: Boolean = false,
     val notice: AttendanceNotice? = null,
-)
+    val error: ErrorText? = null,
+) {
+    val filtered: Boolean get() = student != null || from.isNotEmpty() || to.isNotEmpty()
+}
 
 /** Course › Yoklama (web CourseAttendanceTab + CourseAttendanceFormTab): the yoklamas, newest first, and the form to take or fix one. */
 class CourseAttendanceViewModel(
@@ -60,6 +74,8 @@ class CourseAttendanceViewModel(
     val slots: List<ScheduleSlot>,
     /** Off for an archived course. The tab is hidden on plans without Yoklama. */
     val canWrite: Boolean,
+    /** Opened from a row of the student page: that yoklama opens once. */
+    openSession: String? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(CourseAttendanceState())
     val state: StateFlow<CourseAttendanceState> = _state.asStateFlow()
@@ -68,6 +84,7 @@ class CourseAttendanceViewModel(
 
     init {
         load(0)
+        openSession?.let { open(it) }
         viewModelScope.launch {
             val s = runCatching { members.students(providerId, courseId).items }.getOrDefault(emptyList())
             _state.update { it.copy(students = s) }
@@ -83,20 +100,33 @@ class CourseAttendanceViewModel(
         load(0)
     }
 
+    fun pickDates(from: String, to: String) {
+        _state.update { it.copy(from = from, to = to, summary = null) }
+        load(0)
+    }
+    fun clearFilters() {
+        _state.update { it.copy(student = null, from = "", to = "", summary = null) }
+        load(0)
+    }
+    fun clearNotice() = _state.update { it.copy(notice = null) }
+    fun clearError() = _state.update { it.copy(error = null) }
+
     private fun load(page: Int, quiet: Boolean = false) {
         listJob?.cancel()
         if (!quiet) _state.update { it.copy(loading = true, failed = false) }
         val student = _state.value.student
+        val from = _state.value.from.ifEmpty { null }
+        val to = _state.value.to.ifEmpty { null }
         listJob = viewModelScope.launch {
             try {
-                val res = api.list(providerId, courseId, student, page)
+                val res = api.list(providerId, courseId, student, page, from = from, to = to)
                 _state.update { it.copy(items = res.items, page = res.page, totalPages = res.totalPages, loading = false, failed = false) }
-                val sum = student?.let { runCatching { api.summary(providerId, courseId, it) }.getOrNull() }
+                val sum = student?.let { runCatching { api.summary(providerId, courseId, it, from, to) }.getOrNull() }
                 _state.update { it.copy(summary = sum) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = !quiet) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = !quiet, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -104,23 +134,25 @@ class CourseAttendanceViewModel(
     // ---- the form ----
 
     fun newYoklama() {
-        val s = AttendanceRules.suggestions(slots).firstOrNull()
-        val (d, t) = s?.let { it.date to it.time } ?: AttendanceRules.now()
-        _state.update { it.copy(form = AttendanceForm(date = d, time = t), notice = null) }
+        // Now, as on the web: the last lesson can be days ago, and a yoklama must not land on that day by accident
+        val (d, t) = AttendanceRules.now()
+        _state.update { it.copy(form = AttendanceForm(date = d, time = t), notice = null, error = null) }
         loadRoster(keep = false)
     }
 
-    fun open(item: AttendanceSummary) {
-        _state.update { it.copy(form = AttendanceForm(date = item.heldDate, time = AttendanceRules.shortTime(item.heldTime)), notice = null) }
+    fun open(item: AttendanceSummary) = open(item.id, item.heldDate, AttendanceRules.shortTime(item.heldTime))
+
+    private fun open(id: String, date: String = "", time: String = "") {
+        _state.update { it.copy(form = AttendanceForm(date = date, time = time), notice = null, error = null) }
         viewModelScope.launch {
             try {
-                val s = api.get(providerId, courseId, item.id)
+                val s = api.get(providerId, courseId, id)
                 setSession(s)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
                 val nf = e is ApiError && e.status == 404
-                _state.update { it.copy(form = null, notice = if (nf) AttendanceNotice.NOT_FOUND else AttendanceNotice.FAILED) }
+                _state.update { it.copy(form = null, notice = if (nf) AttendanceNotice.NOT_FOUND else null, error = if (nf) null else e.toPanelErrorText()) }
                 if (nf) load(_state.value.page, quiet = true)
             }
         }
@@ -130,7 +162,7 @@ class CourseAttendanceViewModel(
         it.copy(form = AttendanceForm(session = s, date = s.heldDate, time = AttendanceRules.shortTime(s.heldTime), rows = AttendanceRules.fromEntries(s.entries), loading = false))
     }
 
-    fun close() = _state.update { it.copy(form = null) }
+    fun close() = _state.update { it.copy(form = null, error = null) }
 
     fun pickSuggestion(s: AttendanceRules.Suggestion) = setWhen(s.date, s.time)
     fun editDate(v: String) = setWhen(v, _state.value.form?.time.orEmpty())
@@ -139,7 +171,7 @@ class CourseAttendanceViewModel(
     private fun setWhen(date: String, time: String) {
         val f = _state.value.form ?: return
         val dayChanged = date != f.date
-        _state.update { it.copy(form = f.copy(date = date, time = time, timeProblem = null, timeTaken = false)) }
+        _state.update { it.copy(form = f.copy(date = date, time = time, timeProblem = AttendanceRules.check(date, time), timeTaken = false, existing = null)) }
         // a new yoklama follows the roster of the chosen day; an existing one keeps its own list
         if (f.session == null && dayChanged && AttendanceRules.heldAt(date, time.ifBlank { "12:00" }) != null) loadRoster(keep = true)
     }
@@ -150,15 +182,15 @@ class CourseAttendanceViewModel(
         val f = _state.value.form ?: return
         val at = AttendanceRules.heldAt(f.date, f.time.ifBlank { "12:00" }) ?: return
         rosterJob?.cancel()
-        _state.update { s -> s.copy(form = s.form?.copy(loading = true, rosterFailed = false)) }
+        _state.update { s -> s.copy(form = s.form?.copy(loading = true, rosterError = null)) }
         rosterJob = viewModelScope.launch {
             try {
                 val r = api.roster(providerId, courseId, at)
                 _state.update { s -> s.copy(form = s.form?.let { it.copy(rows = if (keep) AttendanceRules.merge(it.rows, r.students) else AttendanceRules.fromRoster(r.students), loading = false) }) }
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { s -> s.copy(form = s.form?.copy(loading = false, rosterFailed = true)) }
+            } catch (e: Exception) {
+                _state.update { s -> s.copy(form = s.form?.copy(loading = false, rosterError = e.toPanelErrorText())) }
             }
         }
     }
@@ -166,7 +198,7 @@ class CourseAttendanceViewModel(
     fun toggle(studentId: String, present: Boolean) = editRows { rows -> rows.map { if (it.studentId == studentId) it.copy(present = present) else it } }
     fun setAll(present: Boolean) = editRows { rows -> rows.map { it.copy(present = present) } }
     fun editNote(studentId: String, note: String) {
-        editRows { rows -> rows.map { if (it.studentId == studentId) it.copy(note = note.take(AttendanceRules.NOTE_MAX + 50)) else it } }
+        editRows { rows -> rows.map { if (it.studentId == studentId) it.copy(note = note.take(AttendanceRules.NOTE_MAX)) else it } }
         _state.update { s -> s.copy(form = s.form?.copy(notesTooLong = s.form.notesTooLong - studentId)) }
     }
 
@@ -184,7 +216,7 @@ class CourseAttendanceViewModel(
         }
         val at = AttendanceRules.heldAt(f.date, f.time)!!
         val entries = AttendanceRules.toEntries(f.rows)
-        _state.update { it.copy(busy = true, notice = null) }
+        _state.update { it.copy(busy = true, notice = null, error = null) }
         viewModelScope.launch {
             try {
                 val s = f.session
@@ -197,14 +229,18 @@ class CourseAttendanceViewModel(
             } catch (e: Exception) {
                 val code = (e as? ApiError)?.code
                 when {
-                    code == "ATTENDANCE_ALREADY_EXISTS" -> _state.update { st -> st.copy(busy = false, form = st.form?.copy(timeTaken = true)) }
+                    code == "ATTENDANCE_ALREADY_EXISTS" -> {
+                        _state.update { st -> st.copy(busy = false, form = st.form?.copy(timeTaken = true)) }
+                        val there = runCatching { api.list(providerId, courseId, null, 0, size = SAME_DAY, from = f.date, to = f.date).items }.getOrNull()
+                            ?.firstOrNull { AttendanceRules.shortTime(it.heldTime) == f.time && it.id != f.session?.id }
+                        _state.update { st -> st.copy(form = st.form?.copy(existing = there)) }
+                    }
                     code == "ATTENDANCE_TIME_INVALID" -> _state.update { st -> st.copy(busy = false, form = st.form?.copy(timeProblem = AttendanceRules.TimeProblem.INVALID)) }
                     (e as? ApiError)?.status == 409 && f.session != null -> {
                         _state.update { it.copy(busy = false, notice = AttendanceNotice.STALE) }
                         runCatching { api.get(providerId, courseId, f.session.id) }.getOrNull()?.let { setSession(it) }
                     }
-                    code == "PLAN_FEATURE_NOT_INCLUDED" -> _state.update { it.copy(busy = false, notice = AttendanceNotice.PLAN) }
-                    else -> _state.update { it.copy(busy = false, notice = AttendanceNotice.FAILED) }
+                    else -> _state.update { it.copy(busy = false, error = e.toPanelErrorText()) }
                 }
             }
         }
@@ -215,7 +251,7 @@ class CourseAttendanceViewModel(
     fun confirmDelete() {
         val s = _state.value.form?.session ?: return
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, notice = null) }
+        _state.update { it.copy(busy = true, notice = null, error = null) }
         viewModelScope.launch {
             try {
                 api.delete(providerId, courseId, s.id)
@@ -223,8 +259,8 @@ class CourseAttendanceViewModel(
                 load(_state.value.page, quiet = true)
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { st -> st.copy(busy = false, form = st.form?.copy(askDelete = false), notice = AttendanceNotice.FAILED) }
+            } catch (e: Exception) {
+                _state.update { st -> st.copy(busy = false, form = st.form?.copy(askDelete = false), error = e.toPanelErrorText()) }
             }
         }
     }

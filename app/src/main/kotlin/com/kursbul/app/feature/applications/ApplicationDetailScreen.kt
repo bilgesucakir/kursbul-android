@@ -33,6 +33,7 @@ import com.kursbul.app.feature.search.BackChip
 import com.kursbul.app.feature.search.FactRow
 import com.kursbul.app.feature.search.LoadedPage
 import com.kursbul.app.feature.search.PageColumn
+import com.kursbul.app.feature.search.formatPhone
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
@@ -188,7 +189,7 @@ private fun DetailContent(
 
 /** The cards both sides show (web ApplicationAnswers, Outcome, Timeline): the tryout while it waits, the decision, the answers, the health block and the steps. */
 @Composable
-internal fun ApplicationCards(app: ApplicationDetail) {
+internal fun ApplicationCards(app: ApplicationDetail, forKurum: Boolean = false) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     app.tryout?.let { tryout ->
@@ -210,14 +211,16 @@ internal fun ApplicationCards(app: ApplicationDetail) {
         }
     }
 
-    SectionCard(title = stringResource(R.string.appdetail_details)) { Answers(app) }
+    SectionCard(title = stringResource(if (forKurum) R.string.pap_applicant else R.string.appdetail_details)) { Answers(app, forKurum) }
     app.health?.let { health ->
         SectionCard(title = stringResource(R.string.appdetail_health)) {
-            Text(text = stringResource(R.string.appdetail_health_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            TintBox(colors.primarySoft) {
+            Text(text = stringResource(if (forKurum) R.string.pap_health_note else R.string.appdetail_health_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             FactRow(stringResource(R.string.appdetail_height), health.heightCm?.let { stringResource(R.string.appdetail_height_value, it) })
             FactRow(stringResource(R.string.appdetail_weight), health.weightKg?.let { stringResource(R.string.appdetail_weight_value, formatWeight(it)) })
             FactRow(stringResource(R.string.appdetail_support_needs), stringResource(if (health.hasSupportNeeds) R.string.appdetail_yes else R.string.appdetail_no))
             FactRow(stringResource(R.string.appdetail_support_text), health.supportNeedsText)
+            }
         }
     }
 
@@ -252,7 +255,7 @@ private fun TintBox(tint: androidx.compose.ui.graphics.Color, content: @Composab
 }
 
 @Composable
-private fun Answers(app: ApplicationDetail) {
+private fun Answers(app: ApplicationDetail, forKurum: Boolean) {
     val locale = LocalConfiguration.current.locales[0]
     val a = app.applicant
     val name = listOf(a.firstName, a.lastName).filter { it.isNotBlank() }.joinToString(" ")
@@ -261,20 +264,20 @@ private fun Answers(app: ApplicationDetail) {
     FactRow(stringResource(R.string.appdetail_birth_date), birth?.let { stringResource(R.string.appdetail_age_years, it, a.age) })
     FactRow(stringResource(R.string.appdetail_gender), a.gender?.let { stringResource(it.textRes()) })
     FactRow(stringResource(R.string.appdetail_grade), a.grade?.let { gradeText(it, androidx.compose.ui.platform.LocalResources.current) })
-    FactRow(stringResource(R.string.appdetail_phone), a.phone)
+    FactRow(stringResource(R.string.appdetail_phone), a.phone?.let(::formatPhone))
     FactRow(
         stringResource(R.string.appdetail_made_by),
         stringResource(
             when (app.relationship) {
-                ApplicationRelationship.SELF -> R.string.appdetail_made_self
-                ApplicationRelationship.CHILD -> R.string.appdetail_made_child
-                else -> R.string.appdetail_made_other
+                ApplicationRelationship.SELF -> if (forKurum) R.string.pap_made_self else R.string.appdetail_made_self
+                ApplicationRelationship.CHILD -> if (forKurum) R.string.pap_made_child else R.string.appdetail_made_child
+                else -> if (forKurum) R.string.pap_made_other else R.string.appdetail_made_other
             },
         ),
     )
     app.guardian?.let { g ->
         FactRow(stringResource(R.string.appdetail_guardian_name), listOf(g.firstName, g.lastName).filter { it.isNotBlank() }.joinToString(" "))
-        FactRow(stringResource(R.string.appdetail_guardian_phone), g.phone)
+        FactRow(stringResource(R.string.appdetail_guardian_phone), formatPhone(g.phone))
         FactRow(stringResource(R.string.appdetail_guardian_relationship), stringResource(g.relationship.textRes()))
     }
     FactRow(stringResource(R.string.appdetail_notes), app.notes)

@@ -28,10 +28,13 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
+import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
+import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -51,7 +54,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
-data class MembershipPageState(val loading: Boolean = true, val failed: Boolean = false, val membership: Membership? = null)
+data class MembershipPageState(val loading: Boolean = true, val failed: Boolean = false, val loadError: ErrorText? = null, val membership: Membership? = null)
 
 /** Kurum › Üyelik (web MembershipView). It loads the plan fresh; [onLoaded] lets the panel follow a plan changed elsewhere. */
 class MembershipViewModel(private val providerId: String, private val providers: Providers, private val onLoaded: (Membership) -> Unit) : ViewModel() {
@@ -75,8 +78,8 @@ class MembershipViewModel(private val providerId: String, private val providers:
                 onLoaded(m)
             } catch (c: CancellationException) {
                 throw c
-            } catch (_: Exception) {
-                _state.update { it.copy(loading = false, failed = true) }
+            } catch (e: Exception) {
+                _state.update { it.copy(loading = false, failed = true, loadError = e.toPanelErrorText()) }
             }
         }
     }
@@ -94,7 +97,7 @@ fun MembershipScreen(providerId: String, isOwner: Boolean, onLoaded: (Membership
         val m = state.membership
         when {
             state.loading && m == null -> LoadingBlock()
-            state.failed || m == null -> ErrorState(title = stringResource(R.string.pmem_load_error), detail = "", onRetry = vm::load)
+            state.failed || m == null -> ErrorState(title = stringResource(R.string.pmem_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::load)
             else -> {
                 PlanCard(m)
                 val limits = limits(m)
@@ -222,16 +225,16 @@ private fun CompareCard(m: Membership) {
         // One block with no gaps between rows, every cell as tall as its row: the plan you are on reads as one unbroken column.
         Column {
             Row(modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                Text(stringResource(R.string.pmem_feature), style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.weight(1.4f).align(Alignment.Bottom).padding(vertical = KursbulSpacing.s2))
-                Header(stringResource(R.string.pmem_plan_starter), own == "STARTER", Modifier.weight(1f).fillMaxHeight())
-                Header(stringResource(R.string.pmem_plan_pro), own == "PRO", Modifier.weight(1f).fillMaxHeight())
+                Text(stringResource(R.string.pmem_feature), style = MaterialTheme.typography.labelLarge, color = colors.muted, modifier = Modifier.weight(1.1f).align(Alignment.Top).padding(top = KursbulSpacing.s2 + KursbulSpacing.s1))
+                Header(stringResource(R.string.pmem_plan_starter), false, own == "STARTER", Modifier.weight(0.97f).fillMaxHeight())
+                Header(stringResource(R.string.pmem_plan_pro), true, own == "PRO", Modifier.weight(1.2f).fillMaxHeight())
             }
             for ((i, r) in PlanFeatures.ALL.withIndex()) {
                 val last = i == PlanFeatures.ALL.lastIndex
                 Row(modifier = Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min)) {
-                    Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.4f).align(Alignment.CenterVertically).padding(end = KursbulSpacing.s2, top = KursbulSpacing.s2, bottom = KursbulSpacing.s2))
-                    Cell(r.starter, own == "STARTER", last, Modifier.weight(1f).fillMaxHeight())
-                    Cell(r.pro, own == "PRO", last, Modifier.weight(1f).fillMaxHeight())
+                    Text(featureName(r.key), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1.1f).align(Alignment.CenterVertically).padding(end = KursbulSpacing.s2, top = KursbulSpacing.s2, bottom = KursbulSpacing.s2))
+                    Cell(r.starter, own == "STARTER", last, Modifier.weight(0.97f).fillMaxHeight())
+                    Cell(r.pro, own == "PRO", last, Modifier.weight(1.2f).fillMaxHeight())
                 }
             }
         }
@@ -239,16 +242,26 @@ private fun CompareCard(m: Membership) {
 }
 
 @Composable
-private fun Header(name: String, own: Boolean, modifier: Modifier) {
+private fun Header(name: String, pro: Boolean, own: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
     Column(
-        verticalArrangement = Arrangement.Bottom,
-        modifier = modifier.background(if (own) colors.primary else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2),
+        verticalArrangement = Arrangement.Top, // both names on one line, "Planınız" under the own one
+        modifier = modifier.background(if (own) colors.primarySoft else colors.surface, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(KursbulSpacing.s2),
     ) {
-        Text(name, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = if (own) colors.onPrimary else colors.ink)
-        if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.onPrimary)
+        // The plan names as labels (web `.compare .plan-name`): Başlangıç sky, Profesyonel blue
+        CellLabel(name, if (pro) colors.primary else colors.typeEducation, if (pro) colors.onPrimary else colors.onType)
+        if (own) Text(stringResource(R.string.pmem_your_plan), style = MaterialTheme.typography.bodySmall, color = colors.primaryText)
     }
 }
+
+@Composable
+private fun CellLabel(text: String, fill: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color) = Text(
+    text = text,
+    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+    color = ink,
+    maxLines = 1,
+    modifier = Modifier.background(fill, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2, vertical = KursbulSpacing.s1),
+)
 
 /** The tinted column is one block: square cells, the last one rounded at the bottom (web `.compare .own`). */
 @Composable
@@ -264,7 +277,11 @@ private fun Cell(v: PlanFeatures.Value, own: Boolean, last: Boolean, modifier: M
         contentAlignment = Alignment.CenterStart,
         modifier = modifier.background(if (own) colors.primarySoft else colors.surface, if (last) RoundedCornerShape(bottomStart = 12.dp, bottomEnd = 12.dp) else RectangleShape).padding(KursbulSpacing.s2),
     ) {
-        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (off) FontWeight.Normal else FontWeight.Bold), color = if (off) colors.muted else colors.ink)
+        when {
+            off -> CellLabel(text, colors.field, colors.muted)
+            v is PlanFeatures.Value.Has -> CellLabel(text, colors.typeSports, colors.onType)
+            else -> Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        }
     }
 }
 

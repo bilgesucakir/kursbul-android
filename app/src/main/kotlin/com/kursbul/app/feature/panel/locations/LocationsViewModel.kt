@@ -12,6 +12,9 @@ import com.kursbul.core.api.GeocodeCandidate
 import com.kursbul.core.api.LocationAdmin
 import com.kursbul.core.api.Neighborhood
 import com.kursbul.core.api.ReferenceCatalog
+import com.kursbul.core.api.TransitStopRequest
+import com.kursbul.core.panel.NearbyStop
+import com.kursbul.core.panel.NearbyStops
 import com.kursbul.core.panel.FormProblem
 import com.kursbul.core.panel.LocationForms
 import kotlinx.coroutines.CancellationException
@@ -22,6 +25,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class LocNotice(@StringRes val text: Int, val ok: Boolean)
+
+/** "Durak öner": the stops found around the pin and the ticked ones; nothing is saved until "Seçili durakları kaydet". */
+data class StopSearch(
+    val searching: Boolean = false,
+    val found: List<NearbyStop>? = null,
+    val page: Int = 0,
+    val ticked: Set<String> = emptySet(),
+    val saving: Boolean = false,
+    @StringRes val note: Int? = null,
+)
 
 /** The open form: [saved] is null for a new location until its first save. */
 data class LocationEdit(
@@ -39,6 +52,7 @@ data class LocationEdit(
     val geoCount: Int = 0,
     val candidates: List<GeocodeCandidate> = emptyList(),
     val candidate: Int = 0,
+    val stops: StopSearch = StopSearch(),
 ) {
     val dirty: Boolean get() = form != baseline
     val centre: Pair<Double, Double>? get() = districts.firstOrNull { it.id == form.districtId }?.centroid?.let { it.lat to it.lon }
@@ -223,6 +237,64 @@ class LocationsViewModel(
     fun reloadLatest() {
         _state.update { it.copy(edit = null) }
         load()
+    }
+
+    private fun stops(change: (StopSearch) -> StopSearch) = updateEdit { it.copy(stops = change(it.stops)) }
+
+    /** [find] asks the map; null means the map is not available. It runs in the page's own scope, because it needs the map on screen. */
+    suspend fun suggestStops(find: suspend (Double, Double) -> List<NearbyStop>?) {
+        val f = _state.value.edit?.form ?: return
+        val lat = f.latitude
+        val lng = f.longitude
+        if (lat == null || lng == null) {
+            stops { StopSearch(note = R.string.ploc_stops_needs_pin) }
+            return
+        }
+        stops { StopSearch(searching = true) }
+        var result = StopSearch(note = R.string.ploc_stops_map_failed)
+        try {
+            find(lat, lng)?.let { result = StopSearch(found = it) }
+        } catch (c: CancellationException) {
+            result = StopSearch()
+            throw c
+        } finally {
+            stops { result }
+        }
+    }
+
+    fun stopPage(p: Int) = stops { it.copy(page = p) }
+    fun tickStop(key: String, on: Boolean) = stops { it.copy(ticked = if (on) it.ticked + key else it.ticked - key) }
+
+    fun keepStops() {
+        val e = _state.value.edit ?: return
+        val saved = e.saved ?: return
+        val have = saved.transitStops.map { NearbyStops.key(it.stopName, it.mode) }.toSet()
+        val chosen = e.stops.found.orEmpty().filter { it.key in e.stops.ticked && it.key !in have }
+        if (chosen.isEmpty() || e.stops.saving) return
+        stops { it.copy(saving = true) }
+        viewModelScope.launch {
+            var ok = true
+            try {
+                for (s in chosen) {
+                    val stop = api.addStop(providerId, saved.id, TransitStopRequest(s))
+                    updateEdit {
+                        val now = it.saved ?: return@updateEdit it
+                        it.copy(saved = now.copy(transitStops = (now.transitStops + stop).sortedBy { x -> x.distanceM ?: Int.MAX_VALUE }))
+                    }
+                }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                ok = false
+            }
+            updateEdit {
+                it.copy(
+                    stops = it.stops.copy(saving = false, ticked = if (ok) emptySet() else it.stops.ticked),
+                    notice = LocNotice(if (ok) R.string.ploc_stops_kept else R.string.ploc_save_error, ok),
+                )
+            }
+            load()
+        }
     }
 
     fun removeStop(stopId: String) {

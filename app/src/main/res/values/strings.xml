@@ -1227,8 +1227,20 @@
     <string name="panel_row_team">Kurumu birlikte yönetenler</string>
     <string name="panel_row_settings">Kurumu silme</string>
     <string name="panel_soon">Bu sayfa Android\'e sonraki adımlarda gelecek. Şimdilik kursbul.app adresindeki kurum panelinden kullanabilirsiniz.</string>
-    <string name="panel_none_title">Henüz bir kurumunuz yok</string>
-    <string name="panel_none_text">Kurs yayınlamak için önce kurumunuzu kursbul.app adresinden oluşturun.</string>
+    <string name="pnew_title">Kurumunuzu ekleyin</string>
+    <string name="pnew_submit">Kurum oluştur</string>
+    <string name="pnew_done">Kurumunuz oluşturuldu. Şimdi bilgilerinizi tamamlayın.</string>
+    <string name="pnew_have_code">Davet kodum var</string>
+    <string name="pnew_code_title">Davet kodunu girin</string>
+    <string name="pnew_code_intro">Bir kurum yöneticisinin size e-postayla gönderdiği kodu yazın. Hesabınızın e-posta adresi, davet edilen adresle aynı olmalı.</string>
+    <string name="pnew_code_label">Davet kodu</string>
+    <string name="pnew_code_required">Davet kodunu yazın.</string>
+    <string name="pnew_code_submit">Daveti kabul et</string>
+    <string name="pnew_joined">Davet kabul edildi. Kuruma katıldınız.</string>
+    <string name="pnew_back">Yeni kurum oluştur</string>
+    <string name="pnew_err_member">Hesabınız zaten bir kurumun yöneticisi. Bir hesap yalnızca bir kuruma bağlı olabilir.</string>
+    <string name="pnew_err_invitation">Davet kodu hatalı, süresi dolmuş ya da geri alınmış.</string>
+    <string name="pnew_err_email_mismatch">Bu davet başka bir e-posta adresi için gönderilmiş. Davet edilen adresle giriş yapın.</string>
     <string name="panel_load_error">Kurum bilgileri yüklenemedi.</string>
     <string name="panel_home_nothing">Bekleyen bir şey yok.</string>
     <string name="panel_home_nothing_hint">Yeni başvuru, okunmamış mesaj, taslak kurs, işaretlenmemiş bir konum ya da biten bir üyelik olduğunda burada görünür.</string>
@@ -1775,7 +1787,7 @@
     <string name="pm_no_matches">Eşleştirilebilecek bir öneri yok.</string>
     <string name="pm_not_linked">Başka bir hesaba bağlı, seçilemez.</string>
     <string name="pm_not_passive">Pasif öğrenci, seçilemez.</string>
-    <string name="pm_accepted">Katılım kabul edildi. Öğrenci kursa yazıldı.</string>
+    <string name="pm_accepted">Katılım kabul edildi. Öğrenci kursa eklendi.</string>
     <string name="pm_rejected">Katılım reddedildi.</string>
     <string name="pm_reject_title">%1$s için katılım isteği reddedilsin mi?</string>
     <string name="pm_reject_text">İsteği gönderen kişiye reddedildiği bildirilir.</string>
@@ -2084,7 +2096,15 @@
     <string name="ploc_other_access">Diğer erişilebilirlik önlemleri (isteğe bağlı)</string>
     <string name="ploc_sec_transit">Yakındaki toplu taşıma</string>
     <string name="ploc_transit_none">Kayıtlı durak yok.</string>
-    <string name="ploc_transit_web">Durak önerileri şimdilik web panelinde.</string>
+    <string name="ploc_stops_suggest">Durak öner</string>
+    <string name="ploc_stops_searching">Aranıyor…</string>
+    <string name="ploc_stops_needs_pin">Durak önermek için önce haritada pini yerleştirin.</string>
+    <string name="ploc_stops_map_failed">Harita yüklenemediği için durak önerilemiyor.</string>
+    <string name="ploc_stops_none">Çevrede önerilecek durak bulunamadı.</string>
+    <string name="ploc_stops_already">Zaten kayıtlı</string>
+    <string name="ploc_stops_keep">Seçili durakları kaydet</string>
+    <string name="ploc_stops_kept">Seçili duraklar kaydedildi.</string>
+    <string name="ploc_stops_credit">© OpenStreetMap contributors</string>
     <string name="ploc_meters" tools:ignore="PluralsCandidate">%1$d m</string>
     <string name="ploc_stop_remove">%1$s durağını kaldır</string>
     <string name="ploc_stop_removed">Durak kaldırıldı.</string>
@@ -2172,8 +2192,8 @@
     </plurals>
     <!-- Kurum › Öğrenciler -->
     <string name="pstu_add">Öğrenci ekle</string>
-    <string name="pstu_add_title">Başka bir kursa yaz</string>
-    <string name="pstu_added">Öğrenci kursa yazıldı.</string>
+    <string name="pstu_add_title">Başka bir kursa ekle</string>
+    <string name="pstu_added">Öğrenci kursa eklendi.</string>
     <string name="pstu_age" tools:ignore="PluralsCandidate">%1$d yaşında</string>
     <string name="pstu_all_sources">Tüm kaynaklar</string>
     <string name="pstu_birth_hint">Gün, ay ve yılı seçin. Yaş buradan hesaplanır.</string>
@@ -2184,8 +2204,8 @@
     <string name="pstu_course_price">Kursun ücreti: %1$s</string>
     <string name="pstu_course_unknown">Kursun ücreti okunamadı</string>
     <string name="pstu_courses">Kurslar</string>
-    <string name="pstu_courses_failed">Kurslar yüklenemedi. Öğrenciyi kurssuz ekleyip sonra kursa yazabilirsiniz.</string>
-    <string name="pstu_courses_hint">İsteğe bağlı. En çok 20 kurs seçebilirsiniz; öğrenci sonradan da kursa yazılabilir.</string>
+    <string name="pstu_courses_failed">Kurslar yüklenemedi. Öğrenciyi kurssuz ekleyip sonra kursa ekleyebilirsiniz.</string>
+    <string name="pstu_courses_hint">İsteğe bağlı. En çok 20 kurs seçebilirsiniz; öğrenci sonradan da kursa eklenebilir.</string>
     <string name="pstu_courses_loading">Kurslar yükleniyor…</string>
     <string name="pstu_created">Öğrenci eklendi.</string>
     <string name="pstu_discard">Değişikliklerden vazgeç</string>
@@ -2199,7 +2219,7 @@
     <string name="pstu_end_title">Kaydı bitir</string>
     <string name="pstu_ended">Kurs kaydı bitirildi.</string>
     <string name="pstu_ended_pill">Bitti</string>
-    <string name="pstu_enrol">Kursa yaz</string>
+    <string name="pstu_enrol">Kursa ekle</string>
     <string name="pstu_enrol_none">Bu öğrenci henüz bir kursa yazılı değil.</string>
     <string name="pstu_enrolment_saved">Kurs kaydı güncellendi.</string>
     <string name="pstu_err_age">Öğrencinin yaşı bu kursun yaş aralığına uymuyor.</string>
@@ -2224,11 +2244,11 @@
     <string name="pstu_err_has_application">Başvuruyla açılmış kurs kayıtları var. Önce öğrenciyi bu kurslardan çıkarın.</string>
     <string name="pstu_err_not_found">Öğrenci bulunamadı. Sayfayı yenileyin.</string>
     <string name="pstu_err_not_manual">Yalnızca elle eklenen öğrenci silinebilir. Pasife alabilirsiniz.</string>
-    <string name="pstu_err_passive">Pasif öğrenci kursa yazılamaz. Önce öğrenciyi aktif yapın.</string>
+    <string name="pstu_err_passive">Pasif öğrenci kursa eklenemez. Önce öğrenciyi aktif yapın.</string>
     <string name="pstu_err_phone">Telefon numarası geçerli değil.</string>
     <string name="pstu_err_plan">Bu işlem Profesyonel planda. Planınızı Kursbul uygulamasından yükseltebilirsiniz.</string>
     <string name="pstu_err_start">Geçerli bir tarih seçin (2000’den önce ve bir yıldan fazla ilerisi olamaz).</string>
-    <string name="pstu_err_too_many">Bir öğrenciyi aynı anda en çok 20 kursa yazabilirsiniz.</string>
+    <string name="pstu_err_too_many">Bir öğrenciyi aynı anda en çok 20 kursa ekleyebilirsiniz.</string>
     <string name="pstu_first_dues">İlk aidat dönemi</string>
     <string name="pstu_first_dues_hint">Boş bırakırsanız kaydın başladığı ay kullanılır.</string>
     <string name="pstu_from">Başlangıç: %1$s</string>
@@ -2254,7 +2274,7 @@
     <string name="pstu_note">Not</string>
     <string name="pstu_open">Devam ediyor</string>
     <string name="pstu_page_title">Öğrenci bilgileri</string>
-    <string name="pstu_passive_hint">Pasife aldığınızda elle yazılan kurs kayıtları bugün biter ve öğrenci yeni bir kursa yazılamaz. Başvuruyla açılan kayıtlar önce kurstan çıkarılmalıdır.</string>
+    <string name="pstu_passive_hint">Pasife aldığınızda elle eklenen kurs kayıtları bugün biter ve öğrenci yeni bir kursa eklenemez. Başvuruyla açılan kayıtlar önce kurstan çıkarılmalıdır.</string>
     <string name="pstu_personal">Kişisel bilgiler</string>
     <string name="pstu_personal_amount">Kişisel ücret</string>
     <string name="pstu_personal_amount_hint">Boş bırakırsanız kursun ücreti kullanılır.</string>
@@ -2290,7 +2310,6 @@
     <string name="pstu_v_guardian_contact">Veli telefonu ya da e-postasından en az birini yazın.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">En fazla %1$d karakter yazabilirsiniz.</string>
     <!-- Kurum › Aidat -->
-    <string name="pdp_excel_web">Excel’e aktarma şimdilik web panelinde.</string>
     <string name="pdp_status_title">Ödeme durumu</string>
     <string name="pdp_filter_all">Hepsi</string>
     <string name="pdp_filter_paid">Zamanında ödenenler</string>
@@ -2421,7 +2440,65 @@
     <string name="peq_v_quantity_invalid">Adedi rakamlarla, tam sayı olarak yazın.</string>
     <string name="peq_v_quantity_range">Adet izin verilen aralıkta değil.</string>
     <string name="peq_v_quantity_required">Adedi yazın.</string>
-    <string name="peq_web_only">Excel’den yükleme, Excel’e aktarma ve malzeme geçmişi şimdilik web panelinde.</string>
+    <string name="pxl_export">Excel’e aktar</string>
+    <string name="pxl_kvkk">Dosyada öğrenci adları ve notlarınız var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
+    <string name="pxl_ack">Okudum, sorumluluk bende</string>
+    <string name="pxl_ack_required">İndirmek için kutuyu işaretleyin.</string>
+    <string name="pxl_from_required">Başlangıç tarihini seçin.</string>
+    <string name="pxl_to_before_from">Bitiş tarihi başlangıçtan önce olamaz.</string>
+    <string name="pxl_range_too_long">En çok 366 günlük bir aralık seçebilirsiniz.</string>
+    <string name="pxl_too_large">Seçtiğiniz aralıkta çok fazla satır var. Daha kısa bir aralık seçin.</string>
+    <string name="pxl_download">İndir</string>
+    <string name="pxl_saved">Dosya indirildi.</string>
+    <string name="pxl_rate_limited">Bir saatte en çok 30 dosya indirebilirsiniz. Biraz sonra tekrar deneyin.</string>
+    <string name="pxl_file_attendance">yoklama</string>
+    <string name="pxl_file_dues">aidat</string>
+    <string name="pxl_file_equipment">malzeme</string>
+    <string name="pxl_file_applicants">basvurular</string>
+    <string name="pxl_file_stats">istatistikler</string>
+    <string name="pxl_choose_course">Kurs seçin</string>
+    <string name="pxl_kvkk_applicants">Dosyada başvuranların adları, telefonları ve başvuru bilgileri var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
+    <string name="pxl_saved_all_courses">Dosya indirildi. Dosyada tüm kurslarınız var.</string>
+    <string name="pxl_template_file">malzeme-sablonu.xlsx</string>
+    <string name="pxl_import">Excel’den yükle</string>
+    <string name="pxl_import_intro">Önce dosya kontrol edilir; siz onaylamadan hiçbir şey kaydedilmez.</string>
+    <string name="pxl_file_title">Dosyayı seçin</string>
+    <string name="pxl_pick">Dosya seç</string>
+    <string name="pxl_file_hint">.xlsx veya .csv, en çok 1 MB ve 500 satır.</string>
+    <string name="pxl_template_title">Şablon</string>
+    <string name="pxl_template">Şablonu indir</string>
+    <string name="pxl_rule_columns">Sütunlar: Malzeme tipi, Adet ve isteğe bağlı Not. Başlıklar ilk satırda olmalı.</string>
+    <string name="pxl_rule_same">Aynı malzeme tipi dosyada birden çok kez geçerse adetler toplanır.</string>
+    <string name="pxl_rule_existing">Kurumunuzda zaten olan bir malzemenin adedi, dosyadaki adet kadar artar.</string>
+    <string name="pxl_bad_type">Yalnızca .xlsx veya .csv dosyası yükleyebilirsiniz.</string>
+    <string name="pxl_too_big">Dosya 1 MB’tan büyük. Daha küçük bir dosya seçin ya da dosyayı bölün.</string>
+    <string name="pxl_unreadable">Dosya okunamadı. Şablonu indirip malzemeleri onun içine yazın.</string>
+    <string name="pxl_empty">Dosyada malzeme satırı yok. Başlık satırının altına malzemeleri yazın.</string>
+    <string name="pxl_headings">İlk satırda Malzeme tipi ve Adet başlıkları olmalı (Not isteğe bağlı). Şablonu indirip kullanın.</string>
+    <string name="pxl_too_many_rows">Dosyada en çok 500 satır olabilir. Dosyayı daha küçük dosyalara bölün.</string>
+    <string name="pxl_check_rate">Bir saatte en çok 30 dosya kontrol edebilirsiniz. Biraz sonra tekrar deneyin.</string>
+    <string name="pxl_preview_title">Dosyanın kontrolü</string>
+    <string name="pxl_preview_hint">İşaretini kaldırdığınız satır atlanır.</string>
+    <string name="pxl_row_new">Yeni, adet: %1$d</string>
+    <string name="pxl_row_exists">Var: %1$d → %2$d</string>
+    <string name="pxl_row_merged">Birleştirilen satırlar: %1$s</string>
+    <string name="pxl_row_error">Hatalı satır: %1$d</string>
+    <string name="pxl_summary_title">Özet</string>
+    <string name="pxl_sum_new">Eklenecek yeni malzeme tipi: %1$d</string>
+    <string name="pxl_sum_increase">Adedi artacak malzeme: %1$d</string>
+    <string name="pxl_sum_unchanged">Adedi değişmeyecek malzeme: %1$d</string>
+    <string name="pxl_sum_skipped">Atlanacak satır: %1$d</string>
+    <string name="pxl_sum_errors">Hatalı, aktarılmayacak satır: %1$d</string>
+    <string name="pxl_confirm">Onayla ve aktar</string>
+    <string name="pxl_nothing">İçe aktarılacak bir şey yok.</string>
+    <string name="pxl_stock_changed">Siz bakarken stok değişti. Yeni hâlini kontrol edip yeniden onaylayın.</string>
+    <string name="pxl_another">Başka bir dosya yükle</string>
+    <string name="pxl_done_title">İçe aktarma tamamlandı</string>
+    <string name="pxl_done_created">Eklenen malzeme tipi: %1$d</string>
+    <string name="pxl_done_increased">Adedi artırılan malzeme: %1$d</string>
+    <string name="pxl_done_skipped">Atlanan satır: %1$d</string>
+    <string name="pxl_done_unchanged">Adedi değişmeyen malzeme: %1$d</string>
+    <string name="pxl_to_list">Malzeme listesine git</string>
     <string name="peq_who">Kime verilecek?</string>
     <string name="peq_who_course">Tüm kurs</string>
     <string name="peq_who_students">Öğrenciler</string>
@@ -2537,4 +2614,35 @@
         <item quantity="one">İlk %1$d ay ücretsiz</item>
         <item quantity="other">İlk %1$d ay ücretsiz</item>
     </plurals>
+    <string name="phis_load_error">Kayıtlar yüklenemedi.</string>
+    <string name="phis_from">Başlangıç tarihi</string>
+    <string name="phis_to">Bitiş tarihi</string>
+    <string name="phis_range_order">Başlangıç tarihi bitiş tarihinden sonra olamaz.</string>
+    <string name="phis_note">Not: %1$s</string>
+    <string name="phis_attendance_summary" tools:ignore="PluralsCandidate">%1$d yoklama: %2$d kez geldi, %3$d kez gelmedi</string>
+    <string name="phis_attendance_empty">Bu öğrenci için kayıtlı yoklama yok.</string>
+    <string name="phis_attendance_empty_filter">Seçtiğiniz kurs ve tarihlerde yoklama yok.</string>
+    <string name="phis_dues_intro">Öğrencinin kurumunuzdaki tüm kurslardaki aidat kayıtları, yeniden eskiye.</string>
+    <string name="phis_dues_empty">Bu öğrenci için aidat kaydı yok.</string>
+    <string name="phis_paid_on">Ödeme tarihi: %1$s</string>
+    <string name="phis_held_now" tools:ignore="PluralsCandidate">Şu an elinde: %1$d adet</string>
+    <string name="phis_equipment_none">Bu öğrenciye henüz malzeme verilmedi.</string>
+    <string name="phis_quantity" tools:ignore="PluralsCandidate">%1$d adet</string>
+    <string name="phis_given_away">Verildi, geri alınmayacak</string>
+    <string name="phis_returned">Geri alındı</string>
+    <string name="phis_returned_on">Geri alınış tarihi: %1$s</string>
+    <string name="phis_more">Daha fazla göster</string>
+    <string name="phis_give_hint">Malzeme vermek için Malzeme sayfasında malzemeyi seçin.</string>
+    <string name="pstu_keep_discount">İndirimli fiyat bu öğrenciye kalsın</string>
+    <string name="pstu_keep_discount_hint">Kursun şu anki indirimli fiyatı %1$s. İşaretlerseniz indirim bittikten sonra da bu öğrenci için bu fiyat geçerli olur.</string>
+    <string name="peq_history_none">Henüz kayıt yok.</string>
+    <string name="peq_history_by">Kaydeden: %1$s</string>
+    <string name="peq_history_given" tools:ignore="PluralsCandidate">%1$s için %2$d adet verildi (geri alınacak)</string>
+    <string name="peq_history_given_away" tools:ignore="PluralsCandidate">%1$s için %2$d adet verildi (geri alınmayacak)</string>
+    <string name="peq_history_returned" tools:ignore="PluralsCandidate">Geri alınan: %1$d adet</string>
+    <string name="peq_history_damaged" tools:ignore="PluralsCandidate">%1$d hasarlı</string>
+    <string name="peq_history_lost" tools:ignore="PluralsCandidate">%1$d kayıp</string>
+    <string name="peq_history_adjustment">%1$s %2$s, toplam %3$d</string>
+    <string name="peq_reason_purchased">Satın alındı</string>
+    <string name="peq_reason_import">Excel’den yüklendi</string>
 </resources>

@@ -19,7 +19,7 @@ public enum class StudentProblem { BIRTH_REQUIRED, BIRTH_INVALID, GUARDIAN_CONTA
 public data class StudentFieldProblem(val validation: ValidationError? = null, val student: StudentProblem? = null, val max: Int = 0)
 
 /** A course chosen while adding a student; an empty [startDate] means today. */
-public data class CourseChoice(val courseId: String, val name: String, val startDate: String = "")
+public data class CourseChoice(val courseId: String, val name: String, val startDate: String = "", val keepDiscount: Boolean = false)
 
 /** The add / edit form of a kurum's student (web `panel/studentForm.ts`). */
 public object StudentForms {
@@ -134,6 +134,7 @@ public object StudentForms {
                 JsonObject(buildMap {
                     put("courseId", JsonPrimitive(c.courseId))
                     if (c.startDate.isNotEmpty()) put("startDate", JsonPrimitive(c.startDate))
+                    if (c.keepDiscount) put("keepDiscountedPrice", JsonPrimitive(true))
                 })
             })
         }

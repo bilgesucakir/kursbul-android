@@ -17,6 +17,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody
 import java.io.IOException
 import java.time.Clock
 import java.time.Duration
@@ -71,18 +72,24 @@ public class ApiClient(
     private val base: HttpUrl = baseUrl
 
     /** Sends [request] and returns the 2xx body text (empty for 204). */
-    public suspend fun send(request: ApiRequest): String {
-        request.bearer?.let { return exchange(request, it) }
+    public suspend fun send(request: ApiRequest): String = authorised(request, "application/json") { it.string() }
+
+    /** GETs a file (the Excel exports): the bytes of the 2xx answer. */
+    public suspend fun download(path: List<String>, query: List<Pair<String, String>> = emptyList()): ByteArray =
+        authorised(ApiRequest("GET", path, query), "*/*") { it.bytes() }
+
+    private suspend fun <T> authorised(request: ApiRequest, accept: String, read: (ResponseBody) -> T): T {
+        request.bearer?.let { return exchange(request, it, accept, read) }
         val source = auth
-        if (!request.authenticated || source == null) return exchange(request, null)
+        if (!request.authenticated || source == null) return exchange(request, null, accept, read)
 
         val token = source.accessToken() ?: throw ApiError(401, ApiError.UNAUTHENTICATED)
         try {
-            return exchange(request, token)
+            return exchange(request, token, accept, read)
         } catch (e: ApiError) {
             if (e.status != 401) throw e
             val fresh = source.refreshAfterRejected(token) ?: throw e
-            return exchange(request, fresh)
+            return exchange(request, fresh, accept, read)
         }
         }
 
@@ -100,9 +107,9 @@ public class ApiClient(
 
     public fun <B> encode(serializer: KSerializer<B>, value: B): String = json.encodeToString(serializer, value)
 
-    private suspend fun exchange(request: ApiRequest, bearer: String?): String {
+    private suspend fun <T> exchange(request: ApiRequest, bearer: String?, accept: String, read: (ResponseBody) -> T): T {
         val url = PathSegments.build(base, apiPrefix, request.path, request.query)
-        val builder = Request.Builder().url(url).header("Accept", "application/json")
+        val builder = Request.Builder().url(url).header("Accept", accept)
         if (bearer != null) builder.header("Authorization", "Bearer $bearer")
         val file = request.file
         val body = when {
@@ -122,11 +129,11 @@ public class ApiClient(
         }
         response.use { r ->
             val text = try {
+                if (r.isSuccessful) return read(r.body)
                 r.body.string()
             } catch (e: IOException) {
                 throw ApiNetworkException(e)
             }
-            if (r.isSuccessful) return text
             throw ApiError(
                 status = r.code,
                 code = errorCode(json, text),

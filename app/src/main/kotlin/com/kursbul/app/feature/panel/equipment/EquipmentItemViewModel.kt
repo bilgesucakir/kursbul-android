@@ -11,6 +11,7 @@ import com.kursbul.core.api.EquipmentGive
 import com.kursbul.core.api.EquipmentGiveCourse
 import com.kursbul.core.api.EquipmentGiveStudent
 import com.kursbul.core.api.EquipmentIncrease
+import com.kursbul.core.api.EquipmentHistoryEntry
 import com.kursbul.core.api.EquipmentItem
 import com.kursbul.core.api.EquipmentLoan
 import com.kursbul.core.api.EquipmentReturn
@@ -24,6 +25,7 @@ import com.kursbul.core.panel.DuesRules
 import com.kursbul.core.panel.DuesRules.Result
 import com.kursbul.core.panel.EquipmentRules
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -73,6 +75,11 @@ data class EquipmentItemState(
     val returnQuantity: String = "",
     val condition: String = "SAGLAM",
     val returnedOn: String = DuesRules.today().toString(),
+    val history: List<EquipmentHistoryEntry> = emptyList(),
+    val historyPage: Int = 0,
+    val historyPages: Int = 0,
+    /** Null while it loads the first time, then whether the last read failed. */
+    val historyFailed: Boolean? = null,
     val askDelete: Boolean = false,
     val deleted: Boolean = false,
 ) {
@@ -86,6 +93,8 @@ class EquipmentItemViewModel(
     private val api: EquipmentAdmin,
     private val students: StudentAdmin,
     private val providers: Providers,
+    /** Opened from "Geri al" on the student page: that loan's dialog opens once. */
+    private var returnLoan: String? = null,
 ) : ViewModel() {
     private val _state = MutableStateFlow(EquipmentItemState())
     val state: StateFlow<EquipmentItemState> = _state.asStateFlow()
@@ -110,11 +119,30 @@ class EquipmentItemViewModel(
                 val item = api.get(providerId, itemId)
                 val loans = runCatching { api.openLoans(providerId, itemId).items }.getOrDefault(emptyList())
                 _state.update { it.copy(loading = false, item = item, loans = loans, name = item.name, note = item.note.orEmpty(), notice = notice ?: it.notice) }
+                loans.firstOrNull { it.id == returnLoan && it.returnable }?.let(::openReturn)
+                returnLoan = null
+                history(0)
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
                 val missing = (e as? ApiError)?.status == 404
                 _state.update { it.copy(loading = false, notFound = missing, failed = !missing) }
+            }
+        }
+    }
+
+    private var historyJob: Job? = null
+
+    fun history(page: Int) {
+        historyJob?.cancel()
+        historyJob = viewModelScope.launch {
+            try {
+                val h = api.history(providerId, itemId, page)
+                _state.update { it.copy(history = h.items, historyPage = page, historyPages = h.pages, historyFailed = false) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                _state.update { it.copy(historyFailed = true) }
             }
         }
     }

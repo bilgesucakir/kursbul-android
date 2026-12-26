@@ -1,5 +1,6 @@
 package com.kursbul.app.feature.panel
 
+import androidx.annotation.StringRes
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.Membership
@@ -32,6 +33,10 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
     private var job: Job? = null
     private var accountId: String? = null
 
+    /** Set after creating or joining a kurum: the panel opens Bilgiler once, which shows this line. */
+    var pendingWelcome: Int? = null
+        private set
+
     fun load(accountId: String) {
         this.accountId = accountId
         job?.cancel()
@@ -59,6 +64,14 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
         }
     }
 
+    /** The account has a kurum now (created or joined): read it, then greet with [text] on Bilgiler. */
+    fun welcome(@StringRes text: Int) {
+        pendingWelcome = text
+        reload()
+    }
+
+    fun takeWelcome(): Int? = pendingWelcome.also { pendingWelcome = null }
+
     fun reload() {
         accountId?.let { load(it) }
     }
@@ -72,6 +85,7 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
     fun reset() {
         job?.cancel()
         accountId = null
+        pendingWelcome = null
         _state.value = PanelState.Idle
     }
 }

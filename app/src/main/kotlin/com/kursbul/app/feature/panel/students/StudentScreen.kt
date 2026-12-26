@@ -60,7 +60,10 @@ private fun shown(iso: String?): String = iso?.let { runCatching { LocalDate.par
  * [onBack] says whether anything was saved, so the list can reload.
  */
 @Composable
-fun StudentScreen(providerId: String, studentId: String, canWrite: Boolean, created: Boolean, onBack: (changed: Boolean) -> Unit) {
+fun StudentScreen(providerId: String, studentId: String, canWrite: Boolean, equipmentWrite: Boolean, created: Boolean, equipmentRefresh: Int, links: StudentLinks, onBack: (changed: Boolean) -> Unit) {
+    val history = appViewModel(key = "student-history-$providerId-$studentId") { c, _ -> StudentHistoryViewModel(providerId, studentId, c.studentAdmin) }
+    val past by history.state.collectAsStateWithLifecycle()
+    LaunchedEffect(equipmentRefresh) { if (equipmentRefresh > 0) history.loadEquipment() }
     val vm = appViewModel(key = "student-$providerId-$studentId") { c, _ -> StudentViewModel(providerId, studentId, c.studentAdmin, c.providers, created) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
@@ -95,6 +98,9 @@ fun StudentScreen(providerId: String, studentId: String, canWrite: Boolean, crea
                     onToggle = vm::toggleStatus,
                 )
                 EnrolmentsCard(state, canWrite, vm)
+                AttendanceCard(past, s.enrolments.map { it.courseId to it.courseName }.distinctBy { it.first }, history, links)
+                DuesHistoryCard(past, history, links)
+                EquipmentHistoryCard(past, equipmentWrite, history, links)
                 if (canWrite && StudentForms.canDelete(s.source)) {
                     PanelGroupCard(title = stringResource(R.string.pstu_remove_title), tone = PanelTone.CRAFTS) {
                         Text(stringResource(R.string.pstu_remove_rule), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
@@ -154,7 +160,7 @@ private fun StatusCard(status: String, origin: String, canWrite: Boolean, workin
         Text(origin, style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
         if (canWrite) {
             Text(stringResource(R.string.pstu_passive_hint), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
-            SecondaryButton(text = stringResource(if (active) R.string.pstu_make_passive else R.string.pstu_make_active), onClick = onToggle, enabled = !working)
+            SecondaryButton(text = stringResource(if (active) R.string.pstu_make_passive else R.string.pstu_make_active), onClick = onToggle, enabled = !working, warn = active)
         }
     }
 }
@@ -179,6 +185,7 @@ private fun EnrolmentsCard(state: StudentState, canWrite: Boolean, vm: StudentVi
                     LabeledDropdown(label = stringResource(R.string.pstu_course), options = choices.map { it.id to it.name }, selected = state.addCourse, onSelect = vm::pickCourse)
                     DateField(label = stringResource(R.string.pstu_start_date), value = state.addStart, onChange = vm::addStart, clearable = true)
                     Text(stringResource(R.string.pstu_start_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    choices.firstOrNull { it.id == state.addCourse && it.hasActiveDiscount }?.let { KeepDiscountRow(it, state.addKeep, vm::addKeep) }
                     PrimaryButton(text = stringResource(R.string.pstu_enrol), onClick = vm::enrol, enabled = state.addCourse != null && !state.working, busy = state.working && state.addCourse != null)
                 }
             }
@@ -215,7 +222,7 @@ private fun EnrolmentRow(e: Enrolment, canWrite: Boolean, working: Boolean, vm: 
             Text(stringResource(sourceRes(e.source)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
             if (canWrite && e.open) {
                 Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    QuietButton(text = stringResource(R.string.pstu_edit), onClick = { vm.openEdit(e) }, enabled = !working)
+                    SecondaryButton(text = stringResource(R.string.pstu_edit), onClick = { vm.openEdit(e) }, enabled = !working, icon = R.drawable.ic_pencil, fill = false)
                     if (StudentForms.canEndHere(e.open, e.applicationId)) {
                         QuietButton(text = stringResource(R.string.pstu_end_title), onClick = { vm.askEnd(e) }, enabled = !working, danger = true)
                     }

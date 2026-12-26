@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.panel.courses.DateField
@@ -65,7 +66,7 @@ private fun day(iso: String): String = runCatching { LocalDate.parse(iso).format
  * The Excel export stays on the web.
  */
 @Composable
-fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, slots: List<ScheduleSlot>, canWrite: Boolean) {
+fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, courseName: String, slots: List<ScheduleSlot>, canWrite: Boolean) {
     val vm = appViewModel(key = "course-att-$courseId-$canWrite") { c, _ ->
         CourseAttendanceViewModel(providerId, courseId, c.attendance, c.courseMembers, slots, canWrite)
     }
@@ -90,6 +91,7 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, slots:
             )
         }
     }
+    ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = courseName) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
     if (canWrite) {
         PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_plus, modifier = Modifier.fillMaxWidth())
     }

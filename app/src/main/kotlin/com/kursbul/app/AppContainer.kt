@@ -121,6 +121,7 @@ class AppContainer(context: Context, baseUrl: HttpUrl, deviceModel: String?) {
     val teamAdmin: com.kursbul.core.api.TeamAdmin = com.kursbul.core.api.TeamAdminApi(api)
     val studentAdmin: com.kursbul.core.api.StudentAdmin = com.kursbul.core.api.StudentAdminApi(api)
     val duesOverview: com.kursbul.core.api.DuesOverview = com.kursbul.core.api.DuesOverviewApi(api)
+    val excel: com.kursbul.core.api.ExcelFiles = com.kursbul.core.api.ExcelApi(api)
     val equipmentAdmin: com.kursbul.core.api.EquipmentAdmin = com.kursbul.core.api.EquipmentAdminApi(api)
     val attendance: com.kursbul.core.api.Attendance = com.kursbul.core.api.AttendanceApi(api)
     val duesStaff: com.kursbul.core.api.DuesStaff = com.kursbul.core.api.DuesStaffApi(api)

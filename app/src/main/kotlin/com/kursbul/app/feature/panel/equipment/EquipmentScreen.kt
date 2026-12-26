@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.dues.day
@@ -41,6 +42,7 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.ExcelButton
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -180,13 +182,14 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
 
 /** [canWrite] is the EQUIPMENT plan feature; [refreshKey] goes up when an item page changed something. */
 @Composable
-fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBack: () -> Unit, onOpen: (String) -> Unit) {
+fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBack: () -> Unit, onOpen: (String) -> Unit, onImport: () -> Unit) {
     val vm = appViewModel(key = "equipment-$providerId") { c, _ -> EquipmentListViewModel(providerId, c.equipmentAdmin) }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     LaunchedEffect(refreshKey) { if (refreshKey > 0) vm.refresh() }
     LaunchedEffect(state.createdId) { state.createdId?.let { vm.createdShown(); vm.refresh(); onOpen(it) } }
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_equipment), onBack) }, quiet = true) {
+        if (canWrite && !state.adding) ExcelButton(text = stringResource(R.string.pxl_import), onClick = onImport, icon = R.drawable.ic_upload)
         if (!canWrite) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.peq_plan_notice))
         else if (state.adding) AddCard(state, vm)
         else PrimaryButton(text = stringResource(R.string.peq_add), onClick = { vm.openAdd(true) }, icon = R.drawable.ic_plus)
@@ -201,7 +204,7 @@ fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBa
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                     state.items.forEach { ItemRow(it, onOpen = { onOpen(it.id) }) }
                 }
-                if (state.pages > 1) PagerNav(current = state.page, total = state.pages, onPage = vm::goTo)
+                if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
             }
         }
         if (state.overdue.isNotEmpty()) {
@@ -222,7 +225,7 @@ fun EquipmentScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBa
                 }
             }
         }
-        Text(stringResource(R.string.peq_web_only), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false) { equipment(providerId) }
     }
 }
 

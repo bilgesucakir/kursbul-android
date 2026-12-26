@@ -63,6 +63,8 @@ public data class PanelCourse(
     val priceAmount: Double? = null,
     val currency: String? = null,
     val billingPeriod: BillingPeriod? = null,
+    val discountedPriceAmount: Double? = null,
+    val hasActiveDiscount: Boolean = false,
     @Serializable(with = InstantSerializer::class) val updatedAt: Instant? = null,
 )
 

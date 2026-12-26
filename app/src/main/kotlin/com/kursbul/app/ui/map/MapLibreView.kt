@@ -1,5 +1,13 @@
 package com.kursbul.app.ui.map
 
+import com.kursbul.core.panel.MapPoi
+import com.kursbul.core.panel.NearbyStop
+import com.kursbul.core.panel.NearbyStops
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.coroutines.resume
+import org.maplibre.android.style.sources.VectorSource
+import org.maplibre.geojson.Point
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -85,7 +93,53 @@ class MapController {
         map?.moveCamera(CameraUpdateFactory.newLatLngZoom(LatLng(lat, lng), zoom))
     }
 
+    internal var view: MapView? = null
+
+    /**
+     * The stops around a point, read from the tiles the map loads (no request of our own). The camera goes over the area for a moment and
+     * comes back. Null when the map is not available.
+     */
+    suspend fun stopsAround(lat: Double, lng: Double): List<NearbyStop>? {
+        val before = map?.cameraPosition ?: return null
+        val found = mutableListOf<MapPoi>()
+        try {
+            for ((a, b) in NearbyStops.viewpoints(lat, lng)) {
+                found += poisAt(a, b) ?: return null
+            }
+        } finally {
+            map?.moveCamera(CameraUpdateFactory.newCameraPosition(before))
+        }
+        return NearbyStops.find(found, lat, lng)
+    }
+
+    private suspend fun poisAt(lat: Double, lng: Double): List<MapPoi>? {
+        val v = view ?: return null
+        val settled = withTimeoutOrNull(TILES_TIMEOUT_MS) {
+            suspendCancellableCoroutine { go ->
+                val idle = object : MapView.OnDidBecomeIdleListener {
+                    override fun onDidBecomeIdle() {
+                        v.removeOnDidBecomeIdleListener(this)
+                        if (go.isActive) go.resume(Unit)
+                    }
+                }
+                v.addOnDidBecomeIdleListener(idle)
+                go.invokeOnCancellation { v.removeOnDidBecomeIdleListener(idle) }
+                jumpTo(lat, lng, NearbyStops.TILE_ZOOM.toDouble())
+                map?.triggerRepaint()
+            }
+        }
+        val source = style?.getSourceAs<VectorSource>("openmaptiles")
+        if (settled == null || source == null) return null
+        return source.querySourceFeatures(arrayOf("poi"), null).mapNotNull { f ->
+            val at = f.geometry() as? Point ?: return@mapNotNull null
+            fun text(k: String) = if (f.hasNonNullValueForProperty(k)) f.getProperty(k).asString.trim() else ""
+            MapPoi(text("name:tr").ifEmpty { text("name") }.ifEmpty { text("name:latin") }, text("class"), text("subclass"), at.latitude(), at.longitude())
+        }
+    }
+
     companion object {
+        private const val TILES_TIMEOUT_MS = 8_000L
+
         /** left, top, right, bottom in dp: room on top for the status chip (about 68 dp) and the 65 dp pin that stands above its point and the attribution button below. */
         val FIT_PADDING_DP = intArrayOf(48, 150, 48, 64)
     }
@@ -151,6 +205,7 @@ fun MapLibreView(
             if (now.isAtLeast(Lifecycle.State.STARTED)) mapView.onStop()
             mapView.onDestroy()
             controller.map = null
+            controller.view = null
             controller.style = null
         }
     }
@@ -159,6 +214,7 @@ fun MapLibreView(
     LaunchedEffect(mapView) {
         mapView.getMapAsync { map ->
             controller.map = map
+            controller.view = mapView
             controller.density = density
             map.cameraPosition = CameraPosition.Builder().target(LatLng(startLat, startLng)).zoom(startZoom).build()
             val ui = map.uiSettings

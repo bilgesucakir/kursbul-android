@@ -92,6 +92,8 @@ class NewStudentViewModel(private val providerId: String, private val api: Stude
 
     fun start(id: String, v: String) = _state.update { s -> s.copy(chosen = s.chosen.map { if (it.courseId == id) it.copy(startDate = v) else it }, badStarts = s.badStarts - id) }
 
+    fun keep(id: String, on: Boolean) = _state.update { s -> s.copy(chosen = s.chosen.map { if (it.courseId == id) it.copy(keepDiscount = on) else it }) }
+
     fun save() {
         val s = _state.value
         if (s.saving) return
@@ -154,6 +156,7 @@ fun StudentNewScreen(providerId: String, onBack: () -> Unit, onCreated: (String)
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (c.id in state.badStarts) colors.error else colors.muted,
                                 )
+                                if (c.hasActiveDiscount) KeepDiscountRow(c, choice.keepDiscount) { vm.keep(c.id, it) }
                             }
                         }
                     }

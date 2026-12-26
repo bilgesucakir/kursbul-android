@@ -198,7 +198,7 @@ fun PrimaryButton(
     }
 }
 
-/** The soft blue button (no border). */
+/** The soft blue button (no border); [warn] makes it orange, for a step back that keeps the data (Pasife al, web `.btn.warn`). */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -208,17 +208,19 @@ fun SecondaryButton(
     @androidx.annotation.DrawableRes icon: Int? = null,
     /** false: as wide as its text (a button at the end of a row), not the whole width. */
     fill: Boolean = true,
+    warn: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
+    val soft = (if (warn) colors.warningSoft else colors.primarySoft).compositeOver(colors.surface)
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = (if (fill) modifier.fillMaxWidth() else modifier).defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.primarySoft.compositeOver(colors.surface),
-            contentColor = colors.primaryText,
-            disabledContainerColor = colors.primarySoft.compositeOver(colors.surface).copy(alpha = 0.5f),
+            containerColor = soft,
+            contentColor = if (warn) colors.warning else colors.primaryText,
+            disabledContainerColor = soft.copy(alpha = 0.5f),
             disabledContentColor = colors.faint,
         ),
     ) {
@@ -227,6 +229,30 @@ fun SecondaryButton(
             androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
         }
         Text(text = text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+/** Every Excel button of the panel, import and export alike (web `.btn.excel` in the quiet panel): the sports green with dark text. */
+@Composable
+fun ExcelButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false, @androidx.annotation.DrawableRes icon: Int = R.drawable.ic_download) {
+    val colors = KursbulTheme.colors
+    Button(
+        onClick = onClick,
+        enabled = enabled && !busy,
+        modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
+        shape = KursbulShapes.control,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = colors.typeSports,
+            contentColor = colors.onType,
+            disabledContainerColor = colors.typeSports.copy(alpha = 0.5f),
+            disabledContentColor = colors.onType,
+        ),
+    ) {
+        if (!busy) {
+            ButtonIcon(icon)
+            androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
+        }
+        Text(text = if (busy) stringResource(R.string.action_working) else text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 
@@ -263,13 +289,27 @@ fun QuietButton(
 
 enum class MessageKind { INFO, SUCCESS, ERROR }
 
+/** True inside the kurum panel ([PageFrame] quiet): its messages have ink text on the D3 tints, as the web's `.d3-quiet .alert`. */
+val LocalQuietPanel = androidx.compose.runtime.staticCompositionLocalOf { false }
+
+/** The panel's yellow notice (web `.alert.warning`) with its own content, e.g. the KVKK sentence and its tick box. */
+@Composable
+fun WarningBox(modifier: Modifier = Modifier, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    val colors = KursbulTheme.colors
+    Column(
+        modifier = modifier.fillMaxWidth().background(colors.typeMusic.copy(alpha = 0.22f).compositeOver(colors.surface), KursbulShapes.card).padding(KursbulSpacing.s3),
+        content = content,
+    )
+}
+
 /** A tinted block at the top of the content (the web `PageMessage`): errors stay, nothing floats. */
 @Composable
 fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
+    val quiet = LocalQuietPanel.current
     val (soft, ink) = when (kind) {
-        MessageKind.INFO -> colors.primarySoft to colors.primaryText
-        MessageKind.SUCCESS -> colors.successSoft to colors.success
+        MessageKind.INFO -> colors.primarySoft to (if (quiet) colors.ink else colors.primaryText)
+        MessageKind.SUCCESS -> if (quiet) colors.typeSports.copy(alpha = 0.2f) to colors.ink else colors.successSoft to colors.success
         MessageKind.ERROR -> colors.errorSoft to colors.error
     }
     Box(

@@ -161,9 +161,9 @@ fun PanelCourseScreen(
                         }
                         if (tab == CourseTab.INFO) InfoTab(course) else ScheduleTab(course)
                     }
-                    CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, onOpenApplication)
+                    CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, course.name, onOpenApplication)
                     CourseTab.MEMBERS -> CourseMembersTab(providerId, courseId, archived = course.courseStatus == CourseStatus.ARCHIVED)
-                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
+                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.name, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
                     CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED)
                     CourseTab.SPACE -> CourseSpaceTab(
                         providerId, courseId,

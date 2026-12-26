@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.ui.components.DangerButton
@@ -108,6 +109,7 @@ fun ColumnScope.CourseDuesTab(providerId: String, course: ProviderCourse, canWri
         }
     }
 
+    ExportSection(key = "dues-${course.id}", name = stringResource(R.string.pxl_file_dues), courseName = course.name) { c -> dues(providerId, course.id, c.from, c.to.ifEmpty { null }) }
     PeriodBar(state, vm)
 
     when {

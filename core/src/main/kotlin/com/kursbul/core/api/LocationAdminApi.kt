@@ -60,6 +60,19 @@ public data class GeocodeResult(val candidates: List<GeocodeCandidate> = emptyLi
 @Serializable
 internal data class GeocodeRequest(val addressLine: String, val neighborhoodId: Int)
 
+/** A stop the person ticked among the suggestions; it comes from the map, so the lines and the wheelchair access are unknown. */
+@Serializable
+public data class TransitStopRequest(
+    val stopName: String,
+    val mode: String,
+    val distanceM: Int,
+    val lineRefs: List<String>,
+    val wheelchair: String,
+    val source: String,
+) {
+    public constructor(s: com.kursbul.core.panel.NearbyStop) : this(s.name, s.mode, s.distanceM, emptyList(), "UNKNOWN", "OSM")
+}
+
 /** Kurum › Konumlar. Ids in the path. */
 public interface LocationAdmin {
     public suspend fun list(providerId: String): List<AdminLocation>
@@ -69,6 +82,7 @@ public interface LocationAdmin {
     public suspend fun delete(providerId: String, locationId: String)
     /** Suggestions only; 502/503 mean "place the pin by hand". */
     public suspend fun geocode(providerId: String, addressLine: String, neighborhoodId: Int): GeocodeResult
+    public suspend fun addStop(providerId: String, locationId: String, body: TransitStopRequest): AdminTransitStop
     public suspend fun deleteStop(providerId: String, locationId: String, stopId: String)
 }
 
@@ -81,6 +95,8 @@ public class LocationAdminApi(private val api: ApiClient) : LocationAdmin {
     override suspend fun delete(providerId: String, locationId: String): Unit = api.delete(base(providerId, locationId))
     override suspend fun geocode(providerId: String, addressLine: String, neighborhoodId: Int): GeocodeResult =
         api.post(base(providerId, "geocode"), GeocodeRequest(addressLine, neighborhoodId))
+    override suspend fun addStop(providerId: String, locationId: String, body: TransitStopRequest): AdminTransitStop =
+        api.post(base(providerId, locationId, "transit-stops"), body)
     override suspend fun deleteStop(providerId: String, locationId: String, stopId: String): Unit =
         api.delete(base(providerId, locationId, "transit-stops", stopId))
 }

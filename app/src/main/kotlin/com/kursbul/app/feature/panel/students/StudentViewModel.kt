@@ -47,6 +47,7 @@ data class StudentState(
     val courses: List<PanelCourse> = emptyList(),
     val addCourse: String? = null,
     val addStart: String = "",
+    val addKeep: Boolean = false,
     val ending: Enrolment? = null,
     val endDate: String = "",
     val edit: EnrolmentEdit? = null,
@@ -163,7 +164,8 @@ class StudentViewModel(
         act(StudentNotice(if (to == "PASSIVE") R.string.pstu_made_passive else R.string.pstu_made_active, true)) { api.setStatus(providerId, studentId, to) }
     }
 
-    fun pickCourse(id: String?) = _state.update { it.copy(addCourse = id) }
+    fun pickCourse(id: String?) = _state.update { it.copy(addCourse = id, addKeep = false) }
+    fun addKeep(on: Boolean) = _state.update { it.copy(addKeep = on) }
     fun addStart(v: String) = _state.update { it.copy(addStart = v) }
 
     fun enrol() {
@@ -174,8 +176,9 @@ class StudentViewModel(
             return
         }
         act(StudentNotice(R.string.pstu_added, true)) {
-            api.enrol(providerId, studentId, EnrolRequest(course, s.addStart.ifEmpty { null }))
-            _state.update { it.copy(addCourse = null, addStart = "") }
+            val keep = s.addKeep && s.courses.any { it.id == course && it.hasActiveDiscount }
+            api.enrol(providerId, studentId, EnrolRequest(course, s.addStart.ifEmpty { null }, if (keep) true else null))
+            _state.update { it.copy(addCourse = null, addStart = "", addKeep = false) }
         }
     }
 

@@ -66,7 +66,12 @@ public data class StudentQuery(
 )
 
 @Serializable
-public data class EnrolRequest(val courseId: String, val startDate: String? = null)
+public data class EnrolRequest(
+    val courseId: String,
+    val startDate: String? = null,
+    /** The student keeps the discounted price after the discount ends; only for a course with a running discount. */
+    val keepDiscountedPrice: Boolean? = null,
+)
 
 @Serializable
 internal data class StatusRequest(val status: String)
@@ -89,6 +94,11 @@ public interface StudentAdmin {
     public suspend fun enrol(providerId: String, studentId: String, body: EnrolRequest): Enrolment
     public suspend fun endEnrolment(providerId: String, studentId: String, enrolmentId: String, endDate: String?): Enrolment
     public suspend fun updateEnrolment(providerId: String, studentId: String, enrolmentId: String, body: JsonObject): Enrolment
+
+    /** Reads, open on every plan: the yoklamas, the aidat records and the equipment ([status] OPEN or CLOSED) of the student. */
+    public suspend fun attendance(providerId: String, studentId: String, courseId: String?, from: String?, to: String?, page: Int): StudentAttendancePage
+    public suspend fun dues(providerId: String, studentId: String, page: Int): Page<DuesRecord>
+    public suspend fun equipment(providerId: String, studentId: String, status: String, page: Int, size: Int = LIST_SIZE): StudentEquipment
 
     public companion object {
         public const val LIST_SIZE: Int = 10
@@ -122,4 +132,11 @@ public class StudentAdminApi(private val api: ApiClient) : StudentAdmin {
         else api.post(base(providerId, studentId, "enrolments", enrolmentId, "end"), EndRequest(endDate))
     override suspend fun updateEnrolment(providerId: String, studentId: String, enrolmentId: String, body: JsonObject): Enrolment =
         api.put(base(providerId, studentId, "enrolments", enrolmentId), body)
+
+    private fun paging(page: Int, size: Int = StudentAdmin.LIST_SIZE) = listOf("page" to page.toString(), "size" to size.toString())
+    override suspend fun attendance(providerId: String, studentId: String, courseId: String?, from: String?, to: String?, page: Int): StudentAttendancePage =
+        api.get(base(providerId, studentId, "attendance"), listOfNotNull(courseId?.let { "courseId" to it }, from?.let { "from" to it }, to?.let { "to" to it }) + paging(page))
+    override suspend fun dues(providerId: String, studentId: String, page: Int): Page<DuesRecord> = api.get(base(providerId, studentId, "dues"), paging(page))
+    override suspend fun equipment(providerId: String, studentId: String, status: String, page: Int, size: Int): StudentEquipment =
+        api.get(base(providerId, studentId, "equipment"), paging(page, size) + ("status" to status))
 }

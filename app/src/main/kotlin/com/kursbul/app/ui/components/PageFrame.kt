@@ -50,6 +50,7 @@ fun PageFrame(
     onRefresh: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalQuietPanel provides quiet) {
     Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
@@ -68,6 +69,7 @@ fun PageFrame(
             content()
             Spacer(Modifier.height(KursbulSpacing.s4))
         }
+    }
     }
     }
 }

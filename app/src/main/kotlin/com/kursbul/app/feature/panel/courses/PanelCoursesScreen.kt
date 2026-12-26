@@ -83,7 +83,7 @@ fun PanelCoursesScreen(providerId: String, courseLimit: Int?, onBack: () -> Unit
             )
             else -> {
                 state.items.forEach { CourseRow(it, onOpen = { onOpen(it.id) }) }
-                if (state.totalPages > 1) PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo)
+                if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
             }
         }
     }

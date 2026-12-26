@@ -24,6 +24,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.applications.PillDropdown
@@ -148,10 +149,10 @@ fun DuesPageScreen(providerId: String, onBack: () -> Unit, onOpenCourse: (String
     val vm = appViewModel(key = "dues-page-$providerId") { c, _ -> DuesPageViewModel(providerId, c.duesOverview, c.providers) }
     val state by vm.state.collectAsStateWithLifecycle()
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_dues), onBack) }, quiet = true) {
+        ExportSection(key = "dues-$providerId", name = stringResource(R.string.pxl_file_dues)) { c -> dues(providerId, null, c.from, c.to.ifEmpty { null }) }
         StatusCard(state, vm)
         TotalsCard(state, vm)
         CoursesCard(state.courses, onOpenCourse)
-        Text(stringResource(R.string.pdp_excel_web), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted)
     }
 }
 
@@ -179,7 +180,7 @@ private fun StatusCard(state: DuesPageState, vm: DuesPageViewModel) {
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) { state.rows.forEach { StatusRow(it) } }
-                if (state.pages > 1) PagerNav(current = state.page, total = state.pages, onPage = vm::goTo)
+                if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
             }
         }
     }

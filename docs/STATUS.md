@@ -6,12 +6,15 @@ Last updated: 2026-12-26.
 
 Owner decision 2026-12-25: finish this list, then continue with iOS. Where the older notes below disagree, this list is right.
 
-**To build**
-1. **Google sign-in in the Play build** (owner, in the consoles): register the SHA-1 of the Play app signing key as an Android OAuth client ([setup.md](setup.md) section 2).
+**To build:** nothing.
 
-Built 2026-12-26 (see "The Android gaps" below): creating a kurum, the student page's Yoklama, Aidat and Malzeme, keeping the discounted price, suggested stops, equipment history, Excel import and export.
+**Setup done 2026-12-26:** Google sign-in (an Android OAuth client for each of the three Play signing keys) and Apple sign-in (the three keys in `assetlinks.json`, live) for the Play version ([setup.md](setup.md) sections 2 and 2a). Not tried on a phone yet.
 
-**To test on a real phone** (the owner will borrow one)
+Built 2026-12-26 (see "The Android gaps" below): creating a kurum, the student page's Yoklama, Aidat and Malzeme, keeping the discounted price, suggested stops, equipment history, Excel import and export, also on Başvurular and İstatistikler. Merged 2026-12-26 (PR #26).
+
+**To test on a real phone** (planned for 2026-12-27; steps in [setup.md](setup.md) section 5a). The upload with `versionCode` 2 comes after it.
+- Google and Apple sign-in in the version installed from Play.
+- Creating a kurum, saving suggested stops, importing from Excel (not tried against the live API yet).
 - Test purchase, upgrade, downgrade, cancel, restore ([setup.md](setup.md) section 5, step 6); then `GOOGLE_PLAY_ALLOW_TEST_PURCHASES` back to `false`.
 - Push while signed in as a kurum: new application, withdrawn application, join request, message; a tap opens the right page.
 
@@ -294,7 +297,7 @@ As the web StatsView and the phone layout of the approved mock (kursbul-vue-ui `
 - **Durak öner** on Konumlar (`core/.../panel/NearbyStops.kt`, `MapController.stopsAround`): the web rules (bus 800 m, rail and ferry 1200 m, at most 20). The stops are read from the map's own tiles; the small map moves over the area for a moment and comes back. Only ticked stops are saved.
 - **Equipment history** on the item page, 10 a page.
 - **Excel** (`feature/panel/excel/`, `core/.../api/ExcelApi.kt`, `core/.../panel/ExcelRules.kt`): "Excel'e aktar" on Öğrenciler (attendance of all or one course), Aidat, Malzeme and the course tabs Yoklama and Aidat, with the KVKK tick; the system's save dialog asks where. Colours as on the web: every Excel button is the sports green with dark text (`ExcelButton`), the KVKK notice is yellow (`WarningBox`), and messages inside the panel have ink text. "Excel'den yükle" on Malzeme (EQUIPMENT only): template, check, rows to skip, confirm; a stock that changed meanwhile is checked again.
-- **Excel, part 2** (2026-12-26): "Excel'e aktar" also on İstatistikler (`StatsExport`: the period on the page, every course, no tick) and on Başvurular (the page asks for the course; the course tab does not). Every file name offered ends with the day, `yoklama-voleybol-26-12-2026.xlsx` (`ExcelRules.fileName`), as the API names them. Checked on the emulator against the live API: the İstatistikler file was saved, the Başvurular form opens. The new look of the files comes with the API branch `feat/excel-design`.
+- **Excel, part 2** (2026-12-26): "Excel'e aktar" also on İstatistikler (`StatsExport`: the period on the page, every course, no tick) and on Başvurular (the page asks for the course; the course tab does not). Every file name offered ends with the day, `yoklama-voleybol-26-12-2026.xlsx` (`ExcelRules.fileName`), as the API names them. Checked on the emulator against the live API: the İstatistikler file was saved, the Başvurular form opens. The new look of the files is live (kursbul-api PR #91).
 - **Fixed**: the page buttons on Başvurular, Kurslar, Öğrenciler, Aidat and Malzeme were one page off (the lists count from 0, `PagerNav` from 1).
 - **Student page, owner feedback**: "Pasife al" is orange (`SecondaryButton(warn = …)`), "Düzenle" and "Geri al" are tinted buttons with an icon, and the wording is "Başka bir kursa ekle" / "Kursa ekle". The web still says "Başka bir kursa yaz" / "Kursa yaz".
 - **Downloads tried on the emulator** (2026-12-26): all six saved an .xlsx file (attendance of all courses and of one course, dues of all courses and of one course, equipment, empty template). The API side of the files is the old plain layout; better files are proposed, see the examples the owner was sent.

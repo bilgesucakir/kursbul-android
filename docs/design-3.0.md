@@ -107,7 +107,7 @@ Type icons (our own outline set, 24 dp, stroke 2.2): `ic_type_sports` (volleybal
 
 All inside `PageFrame(quiet = true)`; the parts read `LocalQuietPanel`.
 
-- **Buttons:** `PrimaryButton` blue for saving; `GoButton` sports green with dark text for publish, contact and Excel; `DangerButton(soft = true)` soft red with red text and the circled X on a page, full coral only in dialogs (and "Başvuruya kapat" on the course page). Corners come from `controlShape()`. `SecondaryButton(compact = true)` has narrower sides, for three buttons in one row (Malzeme list).
+- **Buttons:** `PrimaryButton` blue for saving; `GoButton` sports green with dark text for publish, contact and Excel; `DangerButton(soft = true)` soft red with red text and the circled X on a page, full coral only in dialogs (and "Başvuruya kapat" on the course page). Corners come from `controlShape()`. `SecondaryButton(compact = true)` has narrower sides, for three buttons in one row (Malzeme list). `DangerButton(compact = true)` is a low box close around its text (Engelle in a conversation's head); the tap area stays 48 dp.
 - **Under the header:** a card or a full-width button may overlap the coloured stripe; a small chip may not, so a page that starts with chips has an `s5` space first.
 - **Messages:** `MessageBox` with an × (`onClose`); success closes by itself. Warning yellow, error coral tint.
 - **Headings:** a small round dot in the page's tone (`SectionCard` / `PanelGroupCard`, `DotHeading`). No dot inside a tinted label.
@@ -115,7 +115,7 @@ All inside `PageFrame(quiet = true)`; the parts read `LocalQuietPanel`.
 - **Numbers:** `ToneTile` (a soft tile in one tone); a coloured line on the left of a row is `leftBar`.
 - **Fields:** the active field has a 2 dp ring in `focus`; `optional()` adds "(isteğe bağlı)"; `DateField(min, max, error)` greys the other days; dropdowns can have group headings.
 - **Filters:** a set filter is a `RemovableChip`; `RemoveButton` for pictures and rows.
-- **Conversation on the kurum side:** white head, own messages blue, the other side grey, no initials, blue send button, the course name is a blue link to the course.
+- **Conversation on the kurum side:** white head, own messages blue, the other side grey, no initials, a bare blue send icon inside the field (no box), the course name is a blue link to the course.
 
 ## Maps (`ui/map/`, `feature/search/SearchMapPane.kt`, `VenueMap.kt`)
 No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#RRGGBB` for the style (`toMapColor()`).

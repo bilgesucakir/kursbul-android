@@ -51,6 +51,7 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -438,10 +439,32 @@ fun DangerButton(
     soft: Boolean = false,
     /** false: as wide as its text. */
     wide: Boolean = true,
+    /** A low box close around its text, for a page's head; the area to tap stays 48 dp. */
+    compact: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
     val fill = if (soft) colors.errorSoft.compositeOver(colors.surface) else colors.danger
     val ink = if (soft) colors.error else colors.onDanger
+    if (compact) {
+        androidx.compose.material3.Surface(
+            onClick = onClick,
+            enabled = enabled,
+            modifier = modifier.semantics { role = androidx.compose.ui.semantics.Role.Button },
+            shape = controlShape(),
+            color = if (enabled) fill else fill.copy(alpha = 0.5f),
+            contentColor = ink,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+                modifier = Modifier.padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
+            ) {
+                if (icon != null) Icon(painterResource(icon), contentDescription = null, modifier = Modifier.size(18.dp))
+                Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+            }
+        }
+        return
+    }
     Button(
         onClick = onClick,
         enabled = enabled,

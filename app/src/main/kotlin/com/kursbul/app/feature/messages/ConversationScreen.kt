@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -309,7 +308,7 @@ private fun KurumThreadHead(conversation: Conversation, busy: Boolean, onBack: (
                 )
             }
         }
-        if (!conversation.blockedByMe) DangerButton(text = stringResource(R.string.msg_block), onClick = onBlock, enabled = !busy, icon = R.drawable.ic_x_circle, soft = true, wide = false)
+        if (!conversation.blockedByMe) DangerButton(text = stringResource(R.string.msg_block), onClick = onBlock, enabled = !busy, icon = R.drawable.ic_x_circle, soft = true, compact = true)
     }
 }
 
@@ -526,10 +525,10 @@ private fun ThreadFooter(
 private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSend: () -> Unit) {
     val colors = KursbulTheme.colors
     val left = ChatLogic.charsLeft(state.draft)
-    // The kurum's send button is the panel's blue, the user's the sports green (web `.composer.quiet .send`)
+    // The kurum's send button is a bare blue icon (owner 2026-12-26), the user's a sports green circle (web `.composer.quiet .send`)
     val kurum = LocalKurumSide.current
-    val sendFill = if (kurum) colors.primary else colors.typeSports
-    val sendInk = if (kurum) colors.onPrimary else colors.onType
+    val sendFill = if (kurum) Color.Transparent else colors.typeSports
+    val sendInk = if (kurum) colors.primaryText else colors.onType
     val problem = when (val p = state.problem) {
         SendProblem.Empty -> stringResource(R.string.msg_required)
         SendProblem.TooLong -> pluralStringResource(R.plurals.msg_too_long, Chat.MESSAGE_MAX, Chat.MESSAGE_MAX)
@@ -538,13 +537,16 @@ private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSe
     }
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         problem?.let { MessageBox(MessageKind.ERROR, it) }
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        // The send button sits inside the field, at its right, as on the web
+        Box {
             OutlinedTextField(
                 value = state.draft,
                 onValueChange = onDraft,
-                modifier = Modifier.weight(1f).heightIn(min = KursbulSpacing.target),
+                modifier = Modifier.fillMaxWidth(),
                 enabled = !state.sending,
                 maxLines = 5,
+                // Keeps the text clear of the button
+                trailingIcon = { Spacer(Modifier.size(KursbulSpacing.target)) },
                 textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
                 shape = controlShape(),
                 placeholder = { Text(stringResource(R.string.msg_composer_hint), style = MaterialTheme.typography.bodyLarge, color = colors.faint) },
@@ -564,14 +566,14 @@ private fun Composer(state: ConversationUiState, onDraft: (String) -> Unit, onSe
             FilledIconButton(
                 onClick = onSend,
                 enabled = !state.sending,
-                modifier = Modifier.size(KursbulSpacing.target),
+                modifier = Modifier.align(Alignment.CenterEnd).padding(end = KursbulSpacing.s1).size(KursbulSpacing.target),
                 shape = if (kurum) KursbulShapes.quiet else KursbulShapes.pill,
                 colors = IconButtonDefaults.filledIconButtonColors(
                     // Green send (owner 2026-12-20): the sports green is a type colour, so the icon is onType (dark), never white.
                     containerColor = sendFill,
                     contentColor = sendInk,
-                    disabledContainerColor = sendFill.copy(alpha = 0.5f),
-                    disabledContentColor = sendInk,
+                    disabledContainerColor = if (kurum) Color.Transparent else sendFill.copy(alpha = 0.5f),
+                    disabledContentColor = if (kurum) colors.faint else sendInk,
                 ),
             ) {
                 Icon(painterResource(R.drawable.ic_send), contentDescription = stringResource(R.string.msg_send))

@@ -42,7 +42,7 @@ import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.Enrolment
@@ -156,7 +156,7 @@ fun StudentScreen(providerId: String, studentId: String, canWrite: Boolean, equi
 private fun StatusCard(status: String, origin: String, canWrite: Boolean, working: Boolean, onToggle: () -> Unit) {
     val active = status == "ACTIVE"
     PanelGroupCard(title = stringResource(R.string.pstu_status_title), tone = PanelTone.EDUCATION) {
-        StatusPill(text = stringResource(if (active) R.string.pstu_status_active else R.string.pstu_status_passive), kind = if (active) PillKind.SUCCESS else PillKind.WARNING)
+        QuietPill(text = stringResource(if (active) R.string.pstu_status_active else R.string.pstu_status_passive), kind = if (active) PillKind.SUCCESS else PillKind.WARNING)
         Text(origin, style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
         if (canWrite) {
             Text(stringResource(R.string.pstu_passive_hint), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
@@ -211,7 +211,7 @@ private fun EnrolmentRow(e: Enrolment, canWrite: Boolean, working: Boolean, vm: 
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                 Text(e.courseName, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.weight(1f, fill = false))
-                StatusPill(text = stringResource(if (e.open) R.string.pstu_open else R.string.pstu_ended_pill), kind = if (e.open) PillKind.SUCCESS else PillKind.NEUTRAL)
+                QuietPill(text = stringResource(if (e.open) R.string.pstu_open else R.string.pstu_ended_pill), kind = if (e.open) PillKind.SUCCESS else PillKind.NEUTRAL)
             }
             Text(
                 if (e.endDate == null) stringResource(R.string.pstu_from, shown(e.startDate)) else stringResource(R.string.pstu_from_to, shown(e.startDate), shown(e.endDate)),

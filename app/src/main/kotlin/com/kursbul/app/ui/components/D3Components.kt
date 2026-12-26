@@ -1,8 +1,10 @@
 package com.kursbul.app.ui.components
 
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 
@@ -54,6 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.kursbul.app.R
 import com.kursbul.app.ui.theme.KursbulColors
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -274,6 +277,90 @@ fun D3Card(modifier: Modifier = Modifier, padding: PaddingValues = PaddingValues
     )
 }
 
+/** A row inside a card as its own quiet block (the web's `--field` rows: sessions, blocked kurums, payments). */
+@Composable
+fun FieldBlock(modifier: Modifier = Modifier, shape: androidx.compose.ui.graphics.Shape = KursbulShapes.card, content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        modifier = modifier.fillMaxWidth().background(KursbulTheme.colors.field, shape).padding(horizontal = 14.dp, vertical = 11.dp),
+        content = content,
+    )
+}
+
+/** A white card with a thick coloured bar on its [top] (a course, the code's info box) or its left edge (an application), cut by the card's corners. */
+@Composable
+fun BarCard(bar: Color, modifier: Modifier = Modifier, top: Boolean = true, content: @Composable ColumnScope.() -> Unit) {
+    val thick = if (top) 8.dp else 7.dp
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(KursbulShapes.card)
+            .background(KursbulTheme.colors.surface)
+            .drawBehind { drawRect(bar, size = if (top) Size(size.width, thick.toPx()) else Size(thick.toPx(), size.height)) }
+            .padding(KursbulSpacing.s4)
+            .padding(top = if (top) thick else 0.dp, start = if (top) 0.dp else KursbulSpacing.s1),
+        content = content,
+    )
+}
+
+/** A solid pill on the band: the course type in its colour (with the icon) or the branch in the action blue (web `.typepill`, `.tag`). */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun TypeAndBranch(type: CourseType, typeName: String?, branch: String, modifier: Modifier = Modifier) {
+    val colors = KursbulTheme.colors
+    androidx.compose.foundation.layout.FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        val style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold)
+        if (typeName != null) {
+            Row(
+                modifier = Modifier
+                    .heightIn(min = KursbulSpacing.touch)
+                    .background(colors.typeColor(type), KursbulShapes.pill)
+                    .padding(start = KursbulSpacing.s1 + 1.dp, end = KursbulSpacing.s4),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+            ) {
+                TypeDot(type, inverted = true)
+                Text(text = typeName, style = style, color = if (type == CourseType.UNKNOWN) colors.onPrimary else colors.onType)
+            }
+        }
+        if (branch.isNotEmpty()) {
+            Row(
+                modifier = Modifier.heightIn(min = KursbulSpacing.touch).background(colors.primary, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s4),
+                verticalAlignment = Alignment.CenterVertically,
+            ) { Text(text = branch, style = style, color = colors.onPrimary) }
+        }
+    }
+}
+
+/** A small glass label on the band (web `.glass`): a badge, a place, a count. [solid]: white with navy text ("not accepting"). */
+@Composable
+fun GlassPill(text: String, modifier: Modifier = Modifier, @DrawableRes icon: Int? = null, solid: Boolean = false) {
+    val colors = KursbulTheme.colors
+    val ink = if (solid) colors.band else colors.onBand
+    Row(
+        modifier = modifier
+            .heightIn(min = KursbulSpacing.s6)
+            .background(if (solid) colors.onBand else colors.glassStrong, KursbulShapes.pill)
+            .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        if (icon != null) Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(16.dp))
+        Text(text = text, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold), color = ink)
+    }
+}
+
+/** A coloured circle with an icon (web `.dot`): key facts of a course, contact rows, venues. */
+@Composable
+fun IconCircle(@DrawableRes icon: Int, fill: Color, ink: Color, modifier: Modifier = Modifier, size: Dp = 38.dp) {
+    Box(modifier = modifier.size(size).background(fill, KursbulShapes.pill), contentAlignment = Alignment.Center) {
+        Icon(painterResource(icon), contentDescription = null, tint = ink, modifier = Modifier.size(size * 0.53f))
+    }
+}
+
 /** A section of a page: a card whose heading has a coloured bar in front of it (the web card heading). */
 @Composable
 fun SectionCard(
@@ -287,10 +374,10 @@ fun SectionCard(
     val colors = KursbulTheme.colors
     D3Card(modifier = modifier) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-            Box(Modifier.size(width = 5.dp, height = 22.dp).background(accent, KursbulShapes.pill))
+            Box(Modifier.size(width = 7.dp, height = 23.dp).background(accent, RoundedCornerShape(4.dp)))
             Text(
                 text = title,
-                style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT)),
+                style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight(KursbulType.BLACK_WEIGHT), letterSpacing = (-0.025).em),
                 color = colors.ink,
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
@@ -335,7 +422,7 @@ fun <T> SegmentedSwitch(options: List<Pair<T, String>>, selected: T, onSelect: (
     }
 }
 
-/** The danger button: the art coral with the dark type text on it (never white on coral). */
+/** The danger button of a dialog: the art coral with the dark type text on it (never white on coral). [soft]: on a page, the web's red tint. */
 @Composable
 fun DangerButton(
     text: String,
@@ -343,25 +430,28 @@ fun DangerButton(
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
     @androidx.annotation.DrawableRes icon: Int? = null,
+    soft: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
+    val fill = if (soft) colors.errorSoft.compositeOver(colors.surface) else colors.danger
+    val ink = if (soft) colors.error else colors.onDanger
     Button(
         onClick = onClick,
         enabled = enabled,
         modifier = modifier.fillMaxWidth().defaultMinSize(minHeight = KursbulSpacing.target),
         shape = KursbulShapes.control,
         colors = ButtonDefaults.buttonColors(
-            containerColor = colors.danger,
-            contentColor = colors.onDanger,
-            disabledContainerColor = colors.danger.copy(alpha = 0.5f),
-            disabledContentColor = colors.onDanger,
+            containerColor = fill,
+            contentColor = ink,
+            disabledContainerColor = fill.copy(alpha = 0.5f),
+            disabledContentColor = ink,
         ),
     ) {
         if (icon != null) {
             ButtonIcon(icon)
             androidx.compose.foundation.layout.Spacer(Modifier.width(KursbulSpacing.s2))
         }
-        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold), maxLines = 1)
+        Text(text = text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = if (soft) FontWeight.SemiBold else FontWeight.ExtraBold), maxLines = 1)
     }
 }
 

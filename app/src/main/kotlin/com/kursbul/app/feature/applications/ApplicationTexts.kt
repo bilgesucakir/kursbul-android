@@ -33,12 +33,15 @@ fun ApplicationStatus.textRes(): Int = when (this) {
     ApplicationStatus.UNKNOWN -> R.string.status_unknown
 }
 
-/** The pill colour of a status, as on the web: green = accepted, amber = waiting for the tryout, red = a negative end, grey = sent or in review. */
-fun ApplicationStatus.pillKind(): PillKind = when (ApplicationStatuses.tone(this)) {
-    ApplicationStatuses.Tone.OK -> PillKind.SUCCESS
-    ApplicationStatuses.Tone.WARN -> PillKind.WARNING
-    ApplicationStatuses.Tone.BAD -> PillKind.DANGER
-    ApplicationStatuses.Tone.NEUTRAL -> PillKind.NEUTRAL
+/** The pill colour of a status, one per status as on the web (`.d3-theme .pill`). */
+fun ApplicationStatus.pillKind(): PillKind = when (this) {
+    ApplicationStatus.SUBMITTED -> PillKind.SENT
+    ApplicationStatus.IN_REVIEW -> PillKind.INFO
+    ApplicationStatus.TRYOUT_PENDING -> PillKind.WARNING
+    ApplicationStatus.ACCEPTED -> PillKind.SUCCESS
+    ApplicationStatus.REJECTED, ApplicationStatus.REMOVED, ApplicationStatus.COURSE_DELETED -> PillKind.DANGER
+    ApplicationStatus.LEFT -> PillKind.LEFT
+    ApplicationStatus.WITHDRAWN, ApplicationStatus.UNKNOWN -> PillKind.NEUTRAL
 }
 
 @StringRes

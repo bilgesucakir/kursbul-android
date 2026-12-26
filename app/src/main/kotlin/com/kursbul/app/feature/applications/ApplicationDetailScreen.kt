@@ -1,9 +1,12 @@
 package com.kursbul.app.feature.applications
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Column
@@ -24,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.mycourses.PillAction
 import com.kursbul.app.feature.profile.formatMoment
 import com.kursbul.app.feature.search.BackChip
 import com.kursbul.app.feature.search.FactRow
@@ -141,17 +145,23 @@ private fun DetailContent(
             }
         }
         if (sent) {
-            D3Card {
-                Text(
-                    text = stringResource(R.string.appdetail_sent_title),
-                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                    color = colors.success,
-                )
+            // The web's full green card with a tick
+            Column(modifier = Modifier.fillMaxWidth().background(colors.typeSports, KursbulShapes.card).padding(KursbulSpacing.s4)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                    Box(Modifier.size(KursbulSpacing.typeDot).background(colors.onType, KursbulShapes.pill), contentAlignment = Alignment.Center) {
+                        Icon(painterResource(R.drawable.ic_check), contentDescription = null, tint = colors.typeSports, modifier = Modifier.size(KursbulSpacing.typeDotIcon))
+                    }
+                    Text(
+                        text = stringResource(R.string.appdetail_sent_title),
+                        style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                        color = colors.onType,
+                    )
+                }
                 Text(
                     text = stringResource(R.string.appdetail_sent_text, app.providerName),
                     style = MaterialTheme.typography.bodyLarge,
-                    color = colors.ink,
-                    modifier = Modifier.padding(top = KursbulSpacing.s1),
+                    color = colors.onType,
+                    modifier = Modifier.padding(top = KursbulSpacing.s2),
                 )
             }
         }
@@ -162,12 +172,13 @@ private fun DetailContent(
         val canLeave = ApplicationStatuses.canLeave(app.status)
         val canHealth = ApplicationStatuses.canWithdrawHealth(app)
         if (canWithdraw || canLeave || canHealth) {
-            SectionCard(title = stringResource(R.string.appdetail_actions), accent = colors.typeArt) {
+            SectionCard(title = stringResource(R.string.appdetail_actions), accent = colors.typeSports) {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
-                    if (canWithdraw) DangerButton(text = stringResource(R.string.appdetail_withdraw), onClick = { vm.ask(PendingAction.WITHDRAW) }, enabled = !state.busy, icon = R.drawable.ic_undo)
-                    if (canLeave) DangerButton(text = stringResource(R.string.appdetail_leave), onClick = { vm.ask(PendingAction.LEAVE) }, enabled = !state.busy, icon = R.drawable.ic_leave)
+                    val coral = colors.typeArt.copy(alpha = 0.16f)
+                    if (canWithdraw) PillAction(text = stringResource(R.string.appdetail_withdraw), icon = R.drawable.ic_undo, fill = coral, ink = colors.saved, enabled = !state.busy, onClick = { vm.ask(PendingAction.WITHDRAW) })
+                    if (canLeave) PillAction(text = stringResource(R.string.appdetail_leave), icon = R.drawable.ic_leave, fill = coral, ink = colors.saved, enabled = !state.busy, onClick = { vm.ask(PendingAction.LEAVE) })
                     if (canHealth) {
-                        SecondaryButton(text = stringResource(R.string.appdetail_health_withdraw), onClick = { vm.ask(PendingAction.WITHDRAW_HEALTH) }, enabled = !state.busy, icon = R.drawable.ic_x_circle)
+                        PillAction(text = stringResource(R.string.appdetail_health_withdraw), icon = R.drawable.ic_x_circle, fill = colors.field, ink = colors.ink, enabled = !state.busy, onClick = { vm.ask(PendingAction.WITHDRAW_HEALTH) })
                     }
                 }
             }
@@ -181,23 +192,27 @@ internal fun ApplicationCards(app: ApplicationDetail) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
     app.tryout?.let { tryout ->
-        SectionCard(title = stringResource(R.string.appdetail_tryout), accent = colors.warning) {
+        SectionCard(title = stringResource(R.string.appdetail_tryout)) {
+            TintBox(colors.primarySoft) {
             FactRow(stringResource(R.string.appdetail_tryout_when), formatMoment(tryout.at, locale)?.let { stringResource(R.string.appdetail_tryout_time, it) })
             FactRow(stringResource(R.string.appdetail_tryout_place), tryout.place)
             FactRow(stringResource(R.string.appdetail_tryout_notes), tryout.notes)
+            }
         }
     }
     if (app.rejectionReason != null || !app.rejectionNote.isNullOrBlank() || !app.removalNote.isNullOrBlank()) {
-        SectionCard(title = stringResource(R.string.appdetail_decision), accent = colors.error) {
+        SectionCard(title = stringResource(R.string.appdetail_decision)) {
+            TintBox(colors.errorSoft) {
             FactRow(stringResource(R.string.appdetail_reason), app.rejectionReason?.let { stringResource(it.textRes()) })
             FactRow(stringResource(R.string.appdetail_reason_note), app.rejectionNote)
             FactRow(stringResource(R.string.appdetail_removal_note), app.removalNote)
+            }
         }
     }
 
     SectionCard(title = stringResource(R.string.appdetail_details)) { Answers(app) }
     app.health?.let { health ->
-        SectionCard(title = stringResource(R.string.appdetail_health), accent = colors.typeEducation) {
+        SectionCard(title = stringResource(R.string.appdetail_health)) {
             Text(text = stringResource(R.string.appdetail_health_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             FactRow(stringResource(R.string.appdetail_height), health.heightCm?.let { stringResource(R.string.appdetail_height_value, it) })
             FactRow(stringResource(R.string.appdetail_weight), health.weightKg?.let { stringResource(R.string.appdetail_weight_value, formatWeight(it)) })
@@ -209,7 +224,7 @@ internal fun ApplicationCards(app: ApplicationDetail) {
     // Süreç: every step newest first, its status as the pill in the status colours at the left, the time at the right (owner 2026-12-23)
     val steps = ApplicationStatuses.steps(app)
     if (steps.isNotEmpty()) {
-        SectionCard(title = stringResource(R.string.appdetail_history), accent = colors.typeMusic) {
+        SectionCard(title = stringResource(R.string.appdetail_history)) {
             for (step in steps) {
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     StatusPill(stringResource(step.status.textRes()), step.status.pillKind(), modifier = Modifier.weight(1f, fill = false))
@@ -224,6 +239,16 @@ internal fun ApplicationCards(app: ApplicationDetail) {
             }
         }
     }
+}
+
+/** The facts of the tryout or the decision in a tinted block (web Outcome). */
+@Composable
+private fun TintBox(tint: androidx.compose.ui.graphics.Color, content: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxWidth().background(tint.compositeOver(KursbulTheme.colors.surface), KursbulShapes.control).padding(KursbulSpacing.s4),
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+        content = content,
+    )
 }
 
 @Composable
@@ -295,7 +320,7 @@ private fun ConfirmDialog(
     }
     AlertDialog(
         onDismissRequest = { if (!busy) vm.cancel() },
-        containerColor = colors.surface,
+        containerColor = colors.raised,
         shape = KursbulShapes.card,
         title = { Text(text = stringResource(title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = { Text(text = text, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },

@@ -93,7 +93,7 @@ fun SecurityScreen(account: Account, onBack: () -> Unit) {
             }
         }
 
-        SectionCard(title = stringResource(R.string.security_email_title)) {
+        SectionCard(title = stringResource(R.string.security_email_title), accent = colors.typeSports) {
             Text(text = stringResource(R.string.security_email_current, account.email), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
             when (state.stage) {
                 EmailStage.REQUEST -> {

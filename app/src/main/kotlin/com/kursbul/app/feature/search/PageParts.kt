@@ -1,5 +1,6 @@
 package com.kursbul.app.feature.search
 
+import androidx.annotation.DrawableRes
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,24 +11,29 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import com.kursbul.app.ui.components.FieldBlock
+import com.kursbul.app.ui.components.IconCircle
 import com.kursbul.app.ui.components.Refreshable
-import com.kursbul.app.ui.components.CourseTypesInOrder
-import com.kursbul.app.ui.components.typeColor
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -43,6 +49,7 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.SectionCard
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
@@ -89,6 +96,7 @@ fun <T> LoadedPage(
                             text = stringResource(notFoundText),
                             actionText = stringResource(R.string.action_back),
                             onAction = onBack,
+                            primary = true,
                         )
                         is LoadState.Failed -> ErrorState(title = stringResource(failedTitle), detail = state.error.text(), onRetry = onRetry)
                         is LoadState.Ready -> Unit
@@ -127,14 +135,6 @@ fun BackRow(onBack: () -> Unit, onReport: (() -> Unit)? = null) {
     }
 }
 
-/** Counts a page's sections so each one takes the next of the five type colours (owner 2026-12-20: one colour per section, like the web). */
-class SectionCounter {
-    private var n = 0
-    fun next(): Int = n++
-}
-
-val LocalSectionCounter = compositionLocalOf<SectionCounter?> { null }
-
 /** The scrolling column of a loaded page: its [band] first, then the page's cards rising over the band's foot. */
 @Composable
 fun PageColumn(
@@ -144,7 +144,6 @@ fun PageColumn(
     onRefresh: (() -> Unit)? = LocalPageRefresh.current?.onRefresh,
     content: @Composable () -> Unit,
 ) {
-    val counter = remember { SectionCounter() }
     Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
     Column(modifier = Modifier.fillMaxSize().verticalScroll(scrollState)) {
         Band(content = band)
@@ -155,21 +154,71 @@ fun PageColumn(
                 .padding(bottom = KursbulSpacing.s6),
             verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4),
         ) {
-            CompositionLocalProvider(LocalSectionCounter provides counter) { content() }
+            content()
         }
     }
     }
 }
 
-/** A titled block: a white card whose heading has a coloured bar in front of it (the web `.block`). */
+/** A titled block: a white card whose heading has a bar in [accent] in front of it. Each section keeps one colour on every course and kurum, as on the web. */
 @Composable
-fun Section(title: String, content: @Composable () -> Unit) {
-    // The index is kept for the section's life, so a section that recomposes alone keeps its colour
-    val counter = LocalSectionCounter.current
-    val index = remember(counter) { counter?.next() }
-    val colors = KursbulTheme.colors
-    val accent = index?.let { colors.typeColor(CourseTypesInOrder[it % CourseTypesInOrder.size]) } ?: colors.primary
+fun Section(title: String, accent: Color, content: @Composable () -> Unit) {
     SectionCard(title = title, accent = accent) { content() }
+}
+
+/** A small heading inside a section (web `.sub`): Program, Ücret, Ekipman in one card. */
+@Composable
+fun SubHeading(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+        color = KursbulTheme.colors.ink,
+        modifier = modifier.semantics { heading() },
+    )
+}
+
+/** A fact as its own quiet tile (web `.info`): the label small, the value under it. A blank value draws nothing. */
+@Composable
+fun FactTile(label: String, value: String?) {
+    if (value.isNullOrBlank()) return
+    FieldBlock { FactRow(label, value) }
+}
+
+/** A day pill and its hours (web `.day` + `.time`). */
+@Composable
+fun DayRow(day: String, time: String, muted: Boolean = false) {
+    val colors = KursbulTheme.colors
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+        Text(
+            text = day,
+            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+            color = colors.primaryText,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(min = 116.dp).background(colors.primarySoft, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+        )
+        Text(text = time, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = if (muted) colors.muted else colors.ink)
+    }
+}
+
+/** A tappable contact (web `.tap`): a grey pill with a blue icon circle and the phone, the address or the account name. [description] is read out. */
+@Composable
+fun TapRow(@DrawableRes icon: Int, text: String, description: String, onClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .defaultMinSize(minHeight = KursbulSpacing.target)
+            .clip(KursbulShapes.pill)
+            .background(colors.field)
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = description }
+            .padding(start = 6.dp, top = KursbulSpacing.s1, bottom = KursbulSpacing.s1, end = KursbulSpacing.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        IconCircle(icon, fill = colors.primary, ink = colors.onPrimary, size = 34.dp)
+        Text(text = text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+    }
 }
 
 /** A label with its value under it (the web `.fact`). A blank value draws nothing. */
@@ -183,49 +232,11 @@ fun FactRow(label: String, value: String?) {
     }
 }
 
-/** A label and a tappable blue value (phone, email, website). */
-@Composable
-fun LinkFactRow(label: String, value: String, onClick: () -> Unit) {
-    val colors = KursbulTheme.colors
-    Column {
-        Text(text = label, style = MaterialTheme.typography.labelMedium, color = colors.muted)
-        InlineLink(text = value, onClick = onClick)
-    }
-}
-
-/**
- * A blue link-looking text that starts exactly where the text above it starts (no button padding, unlike QuietButton),
- * with the full touch height. Used for phone, email, website and the kurum name on a course page.
- */
-@Composable
-fun InlineLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.bodyLarge,
-        color = KursbulTheme.colors.primaryText,
-        modifier = modifier
-            .defaultMinSize(minHeight = KursbulSpacing.target)
-            .clickable(role = Role.Button, onClick = onClick)
-            .wrapContentHeight(Alignment.CenterVertically),
-    )
-}
-
 /** A Turkish phone as the API stores it ("+905321234567") in the usual groups "+90 532 123 45 67" (web formatPhone); anything else as it is. */
 fun formatPhone(phone: String): String {
     val m = Regex("^\\+90(\\d{3})(\\d{3})(\\d{2})(\\d{2})$").matchEntire(phone.trim()) ?: return phone
     val (a, b, c, d) = m.destructured
     return "+90 $a $b $c $d"
-}
-
-/** Two texts on one line, the left one strong: "Pazartesi" and "17:30–19:00". */
-@Composable
-fun PairRow(start: String, end: String) {
-    val colors = KursbulTheme.colors
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-        // The label wraps when long; the value keeps its place at the right on the same row (owner 2026-12-23)
-        Text(text = start, style = MaterialTheme.typography.titleSmall, color = colors.ink, modifier = Modifier.weight(1f).padding(end = KursbulSpacing.s3))
-        Text(text = end, style = MaterialTheme.typography.bodyLarge, color = colors.ink, softWrap = false)
-    }
 }
 
 /** Body text the kurum wrote, shown as plain text (line breaks kept, never markup). */

@@ -38,6 +38,7 @@ import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.SoftPill
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -79,6 +80,7 @@ fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: (
                             actionText = stringResource(R.string.msg_empty_action),
                             onAction = onFindCourses,
                             actionIcon = R.drawable.ic_search,
+                            primary = true,
                         )
                     }
                 }
@@ -136,10 +138,10 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Text(text = time, style = MaterialTheme.typography.bodySmall, color = if (unread) colors.primaryText else colors.muted, maxLines = 1)
+                    Text(text = time, style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal), color = if (unread) colors.ink else colors.muted, maxLines = 1)
                 }
                 row.courseName?.takeIf { it.isNotBlank() }?.let {
-                    Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    SoftPill(it)
                 }
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(
@@ -157,16 +159,16 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
     }
 }
 
-/** The unread count as a small blue number. */
+/** The unread count: a dark number on the coral (web `.badge`). */
 @Composable
 internal fun UnreadBadge(count: Int) {
     val colors = KursbulTheme.colors
     Text(
         text = if (count > 99) "99+" else count.toString(),
         style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-        color = colors.onPrimary,
+        color = colors.onType,
         maxLines = 1,
-        modifier = Modifier.background(colors.primary, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2, vertical = KursbulSpacing.s1),
+        modifier = Modifier.background(colors.typeArt, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2, vertical = KursbulSpacing.s1),
     )
 }
 

@@ -92,6 +92,17 @@ public data class SearchFilters(
         if (f.districtId == null) f = f.copy(neighborhoodId = null)
         if (f.onlineOnly) f = f.copy(neighborhoodId = null)
         if (f.includeOnline && f.lat == null && f.cityId == null) f = f.copy(includeOnline = false)
+        fun Int?.within(max: Int) = this?.takeIf { it in 0..max }
+        fun Double?.within(max: Int) = this?.takeIf { it >= 0 && it <= max }
+        f = f.copy(
+            branchIds = f.branchIds.sorted().take(MAX_IDS).toSet(),
+            minPrice = f.minPrice.within(MAX_PRICE),
+            maxPrice = f.maxPrice.within(MAX_PRICE),
+            minSessionsPerWeek = f.minSessionsPerWeek.within(MAX_SESSIONS),
+            maxSessionsPerWeek = f.maxSessionsPerWeek.within(MAX_SESSIONS),
+            minHoursPerWeek = f.minHoursPerWeek.within(MAX_HOURS),
+            maxHoursPerWeek = f.maxHoursPerWeek.within(MAX_HOURS),
+        )
         val lo = f.minPrice
         val hi = f.maxPrice
         if (lo != null && hi != null && hi < lo) f = f.copy(maxPrice = null)
@@ -107,8 +118,6 @@ public data class SearchFilters(
         val d1 = f.dateFrom
         val d2 = f.dateTo
         if (d1 != null && d2 != null && d2 < d1) f = f.copy(dateTo = null)
-        if (f.minSessionsPerWeek != null && f.minSessionsPerWeek !in 0..100) f = f.copy(minSessionsPerWeek = null)
-        if (f.maxSessionsPerWeek != null && f.maxSessionsPerWeek !in 0..100) f = f.copy(maxSessionsPerWeek = null)
         if (f.free == true) f = f.copy(minPrice = null, maxPrice = null, discounted = false)
         if (CourseType.SPORTS !in f.types) f = f.copy(gender = null, para = false, tryoutRequired = null)
         if (CourseType.EDUCATION !in f.types) f = f.copy(grade = null)
@@ -238,5 +247,11 @@ public data class SearchFilters(
 
         public const val MAX_QUERY_LENGTH: Int = 100
         public const val MAX_PAGE_SIZE: Int = 50
+
+        /** The API's limits (doc 18), the same as on the web. */
+        public const val MAX_PRICE: Int = 1_000_000
+        public const val MAX_SESSIONS: Int = 100
+        public const val MAX_HOURS: Int = 168
+        public const val MAX_IDS: Int = 50
     }
 }

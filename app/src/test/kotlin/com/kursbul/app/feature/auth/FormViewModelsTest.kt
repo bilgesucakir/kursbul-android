@@ -373,7 +373,7 @@ class FormViewModelsTest {
         vm.onCode("123")
         vm.onNewPassword("YeniSifre123")
         vm.confirm()
-        assertEquals(ErrorText.Plain(R.string.validation_code_six), vm.state.value.error)
+        assertEquals(ErrorText.Plain(R.string.validation_code_six), vm.state.value.codeError)
         assertFalse("confirmReset" in backend.calls)
     }
 

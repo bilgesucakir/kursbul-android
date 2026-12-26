@@ -305,6 +305,7 @@
     <string name="badge_free_trial">Free trial lesson</string>
     <string name="badge_tryout">Tryout required</string>
     <string name="badge_para">Para sport (adapted sport)</string>
+    <string name="course_plan">Schedule, price and equipment</string>
     <string name="course_schedule">Schedule</string>
     <string name="course_schedule_none">No schedule given.</string>
     <plurals name="course_sessions">
@@ -326,6 +327,7 @@
     <string name="equipment_cost">Approximate cost</string>
     <string name="course_place">Place</string>
     <string name="course_place_only_district">The exact address of this course is not shown; only the area is.</string>
+    <string name="course_know">Before you come</string>
     <string name="course_access">Accessibility</string>
     <string name="access_approach">Approach</string>
     <string name="access_types">Disability types supported</string>
@@ -349,6 +351,12 @@
     <string name="provider_load_error">The provider could not be loaded.</string>
     <string name="provider_about">About</string>
     <string name="provider_contact">Contact</string>
+    <plurals name="provider_course_count">
+        <item quantity="one">%1$d course</item>
+        <item quantity="other">%1$d courses</item>
+    </plurals>
+    <string name="social_other">Other link</string>
+    <string name="social_link_cd">%1$s: %2$s</string>
     <string name="provider_website">Website</string>
     <string name="provider_hours">Opening hours</string>
     <string name="provider_closed">Closed</string>
@@ -544,8 +552,8 @@
     <string name="range_min">At least</string>
     <string name="range_max">At most</string>
     <string name="group_dates">Date range</string>
-    <string name="date_from">Start (YYYY-MM-DD)</string>
-    <string name="date_to">End (YYYY-MM-DD)</string>
+    <string name="date_from">Start</string>
+    <string name="date_to">End</string>
     <string name="tag_sessions_min">At least %1$s lessons a week</string>
     <string name="tag_sessions_max">At most %1$s lessons a week</string>
     <string name="tag_hours_min">At least %1$s hours a week</string>
@@ -757,6 +765,12 @@
     <string name="apps_load_error">Your applications could not be loaded.</string>
     <string name="apps_empty_title">You have no applications yet.</string>
     <string name="apps_empty_text">When you find a course and apply, your applications show up here.</string>
+    <string name="apps_flow_title">How an application moves</string>
+    <string name="apps_flow_sent">Your application reaches the provider.</string>
+    <string name="apps_flow_review">They read it and send you a message if they have a question.</string>
+    <string name="apps_flow_tryout">Some courses first ask for a tryout or a trial lesson.</string>
+    <string name="apps_flow_accepted">Once accepted, the course appears under My courses.</string>
+    <string name="apps_flow_note">You get a notification at every step. While you wait for an answer you can withdraw your application.</string>
     <string name="apps_empty_action">Find courses</string>
     <string name="apps_empty_filter_title">You have no applications with this status.</string>
     <string name="apps_empty_filter_text">Look at another status or show all.</string>
@@ -1056,7 +1070,7 @@
     <string name="mycourses_space_2">Upcoming and past events</string>
     <string name="mycourses_space_3">Messages with the organisation</string>
     <string name="mycourses_space_note">If the organisation gave you an invite code, you can join the course with Join with an invite code.</string>
-    <string name="mycourses_open_space">Open the course space of %1$s</string>
+    <string name="mycourses_go_space">Go to course space</string>
     <string name="mycourses_place">Place: %1$s</string>
     <string name="space_label">Course space</string>
     <string name="space_load_error">The course space could not be loaded</string>
@@ -1077,7 +1091,6 @@
     <string name="space_no_past">No past events.</string>
     <string name="space_more">Show more</string>
     <string name="space_open_link">Open the link</string>
-    <string name="space_week_title">Weekly lessons</string>
     <string name="space_no_schedule">The organisation has not added a schedule yet.</string>
     <string name="space_no_student">The organisation has not added you as a student yet, so attendance and fees cannot be shown.</string>
     <string name="space_att_title">Lessons</string>
@@ -1156,8 +1169,8 @@
     <string name="notif_course_unavailable">A course you applied to is no longer available</string>
     <string name="notif_health_withdrawn">An applicant withdrew their health information consent</string>
     <string name="notif_new_application">New application</string>
-    <string name="notif_dues_first">The monthly fee for %1$s is due each month between these days: %2$d–%3$d.</string>
-    <string name="notif_dues_last">Today is the last day to pay this month\'s fee for %1$s (%2$d).</string>
+    <string name="notif_dues_first">%1$s fee payment dates: %2$s</string>
+    <string name="notif_dues_last">Today is the last day to pay this month\'s fee for %1$s.</string>
     <string name="notif_other">New notification</string>
     <string name="notif_app_submitted">Your application was received</string>
     <string name="notif_app_in_review">Your application is being reviewed</string>

@@ -42,7 +42,7 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -149,7 +149,7 @@ private fun StudentsSection(state: CourseMembersState) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                 Text(s.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.ink, modifier = Modifier.weight(1f))
                 s.age?.let { Text(stringResource(R.string.pm_age, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
-                if (s.status == "PASSIVE") StatusPill(stringResource(R.string.pm_passive), PillKind.NEUTRAL)
+                if (s.status == "PASSIVE") QuietPill(stringResource(R.string.pm_passive), PillKind.NEUTRAL)
             }
         }
         if (state.studentsMore) Text(stringResource(R.string.pm_students_more), style = MaterialTheme.typography.bodySmall, color = colors.muted)
@@ -175,7 +175,7 @@ private fun CodeSection(state: CourseMembersState, vm: CourseMembersViewModel) {
                     color = colors.ink,
                     modifier = Modifier.background(colors.field, KursbulShapes.quiet).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
                 )
-                StatusPill(stringResource(code.stateText()), code.stateKind())
+                QuietPill(stringResource(code.stateText()), code.stateKind())
             }
             code.expiresAt?.let { Text(stringResource(R.string.pm_ends, day(it)), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
             SecondaryButton(

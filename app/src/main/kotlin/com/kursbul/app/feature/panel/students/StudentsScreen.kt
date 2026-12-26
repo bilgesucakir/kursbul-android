@@ -37,7 +37,7 @@ import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -143,6 +143,6 @@ private fun StudentRow(s: StudentSummary, onOpen: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
         )
         Text(stringResource(sourceRes(s.source)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-        if (s.status == "PASSIVE") StatusPill(text = stringResource(R.string.pstu_status_passive), kind = PillKind.WARNING)
+        if (s.status == "PASSIVE") QuietPill(text = stringResource(R.string.pstu_status_passive), kind = PillKind.WARNING)
     }
 }

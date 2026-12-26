@@ -30,7 +30,7 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -69,7 +69,7 @@ private fun TitleWithPill(title: String, pill: String, kind: PillKind) = Row(
     modifier = Modifier.fillMaxWidth(),
 ) {
     Strong(title, Modifier.weight(1f))
-    StatusPill(text = pill, kind = kind)
+    QuietPill(text = pill, kind = kind)
 }
 
 @Composable

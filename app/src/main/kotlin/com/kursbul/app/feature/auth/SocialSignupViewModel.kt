@@ -13,6 +13,7 @@ import com.kursbul.core.api.ApiException
 import com.kursbul.core.model.SignInOutcome
 import com.kursbul.core.model.SignUpAccountType
 import com.kursbul.core.model.SocialCompleteRequest
+import com.kursbul.core.validation.NAME_MAX
 import com.kursbul.core.validation.ValidationError
 import com.kursbul.core.validation.birthDateIso
 import com.kursbul.core.validation.checkBirthDate
@@ -81,9 +82,9 @@ class SocialSignupViewModel(
         }
     }
 
-    fun onFirstName(v: String) = _state.update { it.copy(firstName = v) }
+    fun onFirstName(v: String) = _state.update { it.copy(firstName = v.take(NAME_MAX)) }
 
-    fun onLastName(v: String) = _state.update { it.copy(lastName = v) }
+    fun onLastName(v: String) = _state.update { it.copy(lastName = v.take(NAME_MAX)) }
 
     fun onDay(v: Int?) = _state.update { it.copy(day = v) }
 

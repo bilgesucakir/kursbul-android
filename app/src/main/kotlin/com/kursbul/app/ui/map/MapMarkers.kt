@@ -9,14 +9,13 @@ import android.graphics.Typeface
 import androidx.core.graphics.createBitmap
 import androidx.compose.ui.graphics.toArgb
 import com.kursbul.app.ui.theme.KursbulColors
-import com.kursbul.app.ui.theme.MapDefaultMarkerColor
 import com.kursbul.core.search.MapArea
 import org.maplibre.android.maps.Style
 
 /**
  * The marker pictures of the maps, drawn with a Canvas and added to the style as images, so a symbol layer can place them.
  * They copy the web: the search pin is the 28 x 38 teardrop of `PinMap.vue` (48 x 65 dp, tip on the point), the bubble is a round count
- * badge, and the venue marker is MapLibre's own default marker.
+ * badge, and the venue marker is MapLibre's own default marker in the action blue (web `main.css`).
  */
 object MapMarkers {
     private const val PIN_W_DP = 48f
@@ -101,7 +100,7 @@ object MapMarkers {
             cubicTo(26f, 25f, 13.5f, 40f, 13.5f, 40f)
             close()
         }
-        canvas.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = MapDefaultMarkerColor.toArgb() })
+        canvas.drawPath(body, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.primary.toArgb() })
         canvas.drawPath(
             body,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {

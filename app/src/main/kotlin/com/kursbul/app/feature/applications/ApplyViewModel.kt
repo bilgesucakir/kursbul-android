@@ -15,6 +15,7 @@ import com.kursbul.core.applications.Apply
 import com.kursbul.core.applications.ApplyErrors
 import com.kursbul.core.applications.ApplyField
 import com.kursbul.core.applications.ApplyForm
+import com.kursbul.core.applications.ApplyLimits
 import com.kursbul.core.applications.ApplyStep
 import com.kursbul.core.applications.CourseRules
 import com.kursbul.core.applications.rules
@@ -24,6 +25,7 @@ import com.kursbul.core.model.ApplicationRelationship
 import com.kursbul.core.model.GuardianRelationship
 import com.kursbul.core.model.LegalVersions
 import com.kursbul.core.model.PublicCourse
+import com.kursbul.core.validation.NAME_MAX
 import com.kursbul.core.validation.birthDateIso
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -200,9 +202,9 @@ class ApplyViewModel(
         }
     }
 
-    fun setFirstName(v: String) = edit { it.copy(firstName = v) }
+    fun setFirstName(v: String) = edit { it.copy(firstName = v.take(NAME_MAX)) }
 
-    fun setLastName(v: String) = edit { it.copy(lastName = v) }
+    fun setLastName(v: String) = edit { it.copy(lastName = v.take(NAME_MAX)) }
 
     fun setBirthDate(day: Int?, month: Int?, year: Int?) {
         _state.update { it.copy(day = day, month = month, year = year) }
@@ -213,25 +215,25 @@ class ApplyViewModel(
 
     fun setGrade(v: Int) = edit { it.copy(grade = v) }
 
-    fun setPhone(v: String) = edit { it.copy(phone = v) }
+    fun setPhone(v: String) = edit { it.copy(phone = v.take(ApplyLimits.PHONE)) }
 
-    fun setGuardianFirstName(v: String) = edit { it.copy(guardianFirstName = v) }
+    fun setGuardianFirstName(v: String) = edit { it.copy(guardianFirstName = v.take(NAME_MAX)) }
 
-    fun setGuardianLastName(v: String) = edit { it.copy(guardianLastName = v) }
+    fun setGuardianLastName(v: String) = edit { it.copy(guardianLastName = v.take(NAME_MAX)) }
 
-    fun setGuardianPhone(v: String) = edit { it.copy(guardianPhone = v) }
+    fun setGuardianPhone(v: String) = edit { it.copy(guardianPhone = v.take(ApplyLimits.PHONE)) }
 
     fun setGuardianRelationship(v: GuardianRelationship) = edit { it.copy(guardianRelationship = v) }
 
-    fun setNotes(v: String) = edit { it.copy(notes = v) }
+    fun setNotes(v: String) = edit { it.copy(notes = v.take(ApplyLimits.NOTES)) }
 
-    fun setHeight(v: String) = edit { it.copy(height = v) }
+    fun setHeight(v: String) = edit { it.copy(height = v.take(HEIGHT_CHARS)) }
 
-    fun setWeight(v: String) = edit { it.copy(weight = v) }
+    fun setWeight(v: String) = edit { it.copy(weight = v.take(WEIGHT_CHARS)) }
 
     fun setSupportNeeds(v: Boolean) = edit { it.copy(hasSupportNeeds = v) }
 
-    fun setSupportText(v: String) = edit { it.copy(supportNeedsText = v) }
+    fun setSupportText(v: String) = edit { it.copy(supportNeedsText = v.take(ApplyLimits.SUPPORT_TEXT)) }
 
     fun setPrivacyConsent(v: Boolean) = edit { it.copy(privacyConsent = v) }
 
@@ -330,3 +332,7 @@ class ApplyViewModel(
         }
     }
 }
+
+/** "250" cm and "120,5" kg: no more characters fit, as on the web. */
+private const val HEIGHT_CHARS = 3
+private const val WEIGHT_CHARS = 5

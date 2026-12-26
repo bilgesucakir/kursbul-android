@@ -289,7 +289,7 @@ private fun StateCard(content: @Composable () -> Unit) {
     D3Card(modifier = Modifier.pullUp(KursbulSpacing.overlap).padding(horizontal = KursbulSpacing.s4)) { content() }
 }
 
-/** The funnel next to the search field: a glass pill on the band while no filter is set, the action blue while any is. */
+/** The funnel next to the search field: a glass pill on the band while no filter is set, white with a navy icon while any is. */
 @Composable
 private fun FilterButton(active: Boolean, count: Int, onClick: () -> Unit) {
     val colors = KursbulTheme.colors
@@ -298,7 +298,7 @@ private fun FilterButton(active: Boolean, count: Int, onClick: () -> Unit) {
         modifier = Modifier
             .size(KursbulSpacing.fieldBox)
             .clip(KursbulShapes.pill)
-            .background(if (active) colors.primary else colors.glassStrong)
+            .background(if (active) colors.onBand else colors.glassStrong)
             .clickable(role = Role.Button, onClickLabel = description, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
@@ -306,7 +306,7 @@ private fun FilterButton(active: Boolean, count: Int, onClick: () -> Unit) {
         Icon(
             painter = painterResource(if (active) R.drawable.ic_filter_filled else R.drawable.ic_filter),
             contentDescription = null,
-            tint = colors.onBand,
+            tint = if (active) colors.band else colors.onBand,
         )
     }
 }

@@ -43,7 +43,7 @@ import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -145,7 +145,7 @@ private fun AttendanceRow(item: AttendanceSummary, withStudent: Boolean, onOpen:
                 modifier = Modifier.weight(1f),
             )
             if (withStudent) item.studentPresent?.let {
-                StatusPill(stringResource(if (it) R.string.pat_came else R.string.pat_missed), if (it) PillKind.SUCCESS else PillKind.NEUTRAL)
+                QuietPill(stringResource(if (it) R.string.pat_came else R.string.pat_missed), if (it) PillKind.SUCCESS else PillKind.NEUTRAL)
             }
         }
         Text(stringResource(R.string.pat_counts, item.presentCount, item.absentCount), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
@@ -218,7 +218,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
-                            StatusPill(stringResource(if (r.present) R.string.pat_came else R.string.pat_missed), if (r.present) PillKind.SUCCESS else PillKind.NEUTRAL)
+                            QuietPill(stringResource(if (r.present) R.string.pat_came else R.string.pat_missed), if (r.present) PillKind.SUCCESS else PillKind.NEUTRAL)
                         }
                     }
                     if (r.passive) Text(stringResource(R.string.pat_passive), style = MaterialTheme.typography.bodySmall, color = colors.muted)

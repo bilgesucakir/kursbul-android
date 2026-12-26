@@ -41,6 +41,8 @@ import com.kursbul.app.feature.search.EnumTexts
 import com.kursbul.app.feature.search.FactRow
 import com.kursbul.app.feature.search.LoadedPage
 import com.kursbul.app.feature.search.PageColumn
+import com.kursbul.app.feature.search.branchText
+import com.kursbul.app.feature.search.currentLocale
 import com.kursbul.app.platform.openInBrowser
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.BirthDateFields
@@ -55,7 +57,7 @@ import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SectionCard
-import com.kursbul.app.ui.components.TypeDot
+import com.kursbul.app.ui.components.TypeAndBranch
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -116,12 +118,7 @@ private fun ApplyContent(course: PublicCourse, state: ApplyUiState, vm: ApplyVie
         scrollState = scroll,
         band = {
             BackChip(onBack)
-            if (typeName != null) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    TypeDot(card.type)
-                    Text(text = typeName, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.onBand)
-                }
-            }
+            TypeAndBranch(card.type, typeName, branchText(card, currentLocale()))
             BandTitle(stringResource(R.string.apply_title))
             Text(text = card.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.onBand)
             Text(text = card.provider.name, style = MaterialTheme.typography.bodyLarge, color = colors.onBandSoft)

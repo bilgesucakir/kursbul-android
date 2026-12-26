@@ -35,7 +35,7 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.ApplicationDetail
@@ -68,7 +68,7 @@ fun PanelApplicationScreen(providerId: String, applicationId: String, starter: B
                 com.kursbul.app.ui.components.D3Card {
                     androidx.compose.foundation.layout.Column(verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(com.kursbul.app.ui.theme.KursbulSpacing.s2)) {
                         Text(text = app.courseName, style = MaterialTheme.typography.titleMedium, color = KursbulTheme.colors.ink)
-                        StatusPill(text = stringResource(app.status.textRes()), kind = app.status.pillKind())
+                        QuietPill(text = stringResource(app.status.textRes()), kind = app.status.pillKind())
                     }
                 }
                 state.notice?.let { MessageBox(if (it.success) MessageKind.SUCCESS else MessageKind.ERROR, stringResource(it.text)) }

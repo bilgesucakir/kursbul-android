@@ -1,5 +1,11 @@
 package com.kursbul.app.feature.mycourses
 
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 
 import androidx.compose.ui.semantics.semantics
@@ -9,6 +15,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.ui.res.painterResource
+import com.kursbul.app.ui.components.DangerButton
+import com.kursbul.app.ui.components.DialogButtons
+import com.kursbul.app.ui.components.FieldBlock
 import com.kursbul.app.ui.components.iconRes
 import com.kursbul.app.ui.components.typeColor
 
@@ -30,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +78,7 @@ import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.app.ui.theme.KursbulType
 import com.kursbul.core.model.Account
 import com.kursbul.core.model.CourseDues
 import com.kursbul.core.model.CourseEvent
@@ -142,10 +151,11 @@ fun CourseSpaceScreen(
                             card?.level?.let { l -> com.kursbul.app.feature.search.EnumTexts.level(l)?.let { stringResource(it) } },
                         ).filter { it.isNotBlank() }.joinToString(", ")
                         if (audience.isNotEmpty()) Text(audience, style = MaterialTheme.typography.bodyMedium, color = colors.onBandSoft)
-                        ViewChips(selected = state.view, onSelect = vm::show)
                     }
                 }
             }
+            // The parts rise over the band, the chosen one blue (web .seg)
+            if (head != null) item(key = "tabs") { ViewChips(selected = state.view, onSelect = vm::show, modifier = Modifier.pullUp(KursbulSpacing.overlap)) }
             when {
                 state.headError != null -> item(key = "error") {
                     D3Card(modifier = lift) { ErrorState(title = stringResource(R.string.space_load_error), detail = state.headError?.text().orEmpty(), onRetry = vm::retry) }
@@ -163,7 +173,7 @@ fun CourseSpaceScreen(
                 head == null -> item(key = "loading") { D3Card(modifier = lift) { LoadingBlock() } }
                 else -> {
                     item(key = "part") {
-                        Column(modifier = lift, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                        Column(modifier = side, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
                             when (state.view) {
                                 SpaceView.ANNOUNCEMENTS -> PartView(state.announcements, vm::retryPart) { list ->
                                     if (list.isEmpty()) {
@@ -172,7 +182,7 @@ fun CourseSpaceScreen(
                                         for (a in list) {
                                             D3Card {
                                                 if (a.pinned) StatusPill(stringResource(R.string.space_pinned), PillKind.WARNING)
-                                                Text(a.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
+                                                Text(a.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight.Black), color = colors.ink)
                                                 Text(a.body, style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.padding(top = KursbulSpacing.s1))
                                                 formatMoment(a.createdAt, LocalConfiguration.current.locales[0])?.let {
                                                     Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(top = KursbulSpacing.s1))
@@ -209,23 +219,32 @@ fun CourseSpaceScreen(
                                     } else {
                                         for (s in a.students) {
                                             val title = if (a.students.size > 1) listOf(s.firstName, s.lastName).joinToString(" ").trim() else stringResource(R.string.space_att_title)
-                                            SectionCard(title = title, accent = colors.typeSports) {
-                                                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                                            SectionCard(title = title) {
+                                                val held = s.summary.sessionCount
+                                                val rate = if (held > 0) s.summary.presentCount * 100 / held else 0
+                                                FlowRow(
+                                                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+                                                    verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+                                                    itemVerticalAlignment = Alignment.CenterVertically,
+                                                ) {
                                                     StatusPill(stringResource(R.string.space_att_present, s.summary.presentCount), PillKind.SUCCESS)
                                                     StatusPill(stringResource(R.string.space_att_absent, s.summary.absentCount), PillKind.DANGER)
+                                                    if (held > 0) Text(stringResource(R.string.space_att_rate, rate), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Black), color = colors.ink)
                                                 }
-                                                if (s.summary.sessionCount > 0) {
-                                                    val rate = s.summary.presentCount * 100 / s.summary.sessionCount
-                                                    Text(stringResource(R.string.space_att_rate, rate), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                                                if (held > 0) {
+                                                    // The green meter (its number is written above it)
+                                                    Box(Modifier.fillMaxWidth().height(10.dp).background(colors.field, KursbulShapes.pill)) {
+                                                        Box(Modifier.fillMaxWidth(rate / 100f).height(10.dp).background(colors.typeSports, KursbulShapes.pill))
+                                                    }
                                                 }
                                                 if (s.sessions.isEmpty()) {
                                                     Text(stringResource(R.string.space_att_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                                                 }
-                                                for (session in s.sessions) {
+                                                for (session in s.sessions) FieldBlock(shape = KursbulShapes.control) {
                                                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                                                         Text(
                                                             "${day(session.heldDate)} ${CourseText.hhmm(session.heldTime)}".trim(),
-                                                            style = MaterialTheme.typography.bodyMedium,
+                                                            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold),
                                                             color = colors.ink,
                                                         )
                                                         StatusPill(
@@ -280,7 +299,7 @@ fun CourseSpaceScreen(
             titleContentColor = colors.ink,
             textContentColor = colors.muted,
             shape = KursbulShapes.card,
-            title = { Text(stringResource(R.string.space_leave_title), style = MaterialTheme.typography.titleLarge) },
+            title = { Text(stringResource(R.string.space_leave_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold)) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(stringResource(R.string.space_leave_text, head?.courseName.orEmpty()), style = MaterialTheme.typography.bodyLarge)
@@ -303,18 +322,23 @@ fun CourseSpaceScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = vm::leave, enabled = !state.busy && state.leaveFor != null) {
-                    Text(stringResource(if (state.busy) R.string.action_working else R.string.space_leave_confirm), color = colors.danger)
+                DialogButtons(stringResource(R.string.action_cancel), vm::dismissLeave, cancelEnabled = !state.busy) {
+                    DangerButton(
+                        text = stringResource(if (state.busy) R.string.action_working else R.string.space_leave_confirm),
+                        onClick = vm::leave,
+                        enabled = !state.busy && state.leaveFor != null,
+                        icon = R.drawable.ic_leave,
+                        modifier = it,
+                    )
                 }
             },
-            dismissButton = { TextButton(onClick = vm::dismissLeave, enabled = !state.busy) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }
 
-/** The parts as chips on the band, sideways; the chosen one is filled. */
+/** The parts as pills under the band, sideways; the chosen one is blue. */
 @Composable
-private fun ViewChips(selected: SpaceView, onSelect: (SpaceView) -> Unit) {
+private fun ViewChips(selected: SpaceView, onSelect: (SpaceView) -> Unit, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
     val names = mapOf(
         SpaceView.ANNOUNCEMENTS to R.string.space_announcements,
@@ -323,15 +347,19 @@ private fun ViewChips(selected: SpaceView, onSelect: (SpaceView) -> Unit) {
         SpaceView.ATTENDANCE to R.string.space_attendance,
         SpaceView.DUES to R.string.space_dues,
     )
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.selectableGroup()) {
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = KursbulSpacing.s4),
+        modifier = modifier.selectableGroup(),
+    ) {
         items(SpaceView.entries, key = { it.name }) { v ->
             val on = v == selected
             Text(
                 text = stringResource(names.getValue(v)),
                 style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (on) colors.band else colors.onBand,
+                color = if (on) colors.onPrimary else colors.ink,
                 modifier = Modifier
-                    .background(if (on) colors.onBand else colors.glassStrong, KursbulShapes.pill)
+                    .background(if (on) colors.primary else colors.surface, KursbulShapes.pill)
                     .selectable(selected = on, role = Role.Tab, onClick = { onSelect(v) })
                     .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
             )
@@ -387,23 +415,9 @@ private fun EventCard(e: CourseEvent) {
     D3Card {
       Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
         // The date block on the left (web `.date`): the day big, the short month under it, in Istanbul time
-        val day = e.startsAt?.atZone(istanbul)
-        if (day != null) {
-            Column(
-                modifier = Modifier.size(52.dp).background(colors.band, KursbulShapes.control),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.Center,
-            ) {
-                Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = colors.onBand)
-                Text(
-                    day.month.getDisplayName(java.time.format.TextStyle.SHORT, locale),
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-                    color = colors.onBand,
-                )
-            }
-        }
+        DateBlock(e.startsAt, locale)
       Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-        Text(e.title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
+        Text(e.title, style = MaterialTheme.typography.titleLarge.copy(fontSize = KursbulType.cardTitle, fontWeight = FontWeight.Black), color = colors.ink)
         // As the web formatEventRange: the same day shows only the end time
         val start = formatMoment(e.startsAt, locale, istanbul)
         val startDay = e.startsAt?.atZone(istanbul)?.toLocalDate()
@@ -421,11 +435,30 @@ private fun EventCard(e: CourseEvent) {
     }
 }
 
+/** The navy date block of an event (web `.date`): the day big, the short month under it, in Istanbul time. The words beside it hold the date for screen readers. */
+@Composable
+internal fun DateBlock(at: java.time.Instant?, locale: Locale) {
+    val colors = KursbulTheme.colors
+    val day = at?.atZone(java.time.ZoneId.of("Europe/Istanbul")) ?: return
+    Column(
+        modifier = Modifier.size(52.dp).background(colors.band, KursbulShapes.control).clearAndSetSemantics { },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(day.dayOfMonth.toString(), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = colors.onBand)
+        Text(
+            day.month.getDisplayName(java.time.format.TextStyle.SHORT, locale),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+            color = colors.onBand,
+        )
+    }
+}
+
 @Composable
 private fun DuesView(d: CourseDues) {
     val colors = KursbulTheme.colors
     val locale = LocalConfiguration.current.locales[0]
-    SectionCard(title = stringResource(R.string.space_dues_period), accent = colors.typeCrafts) {
+    SectionCard(title = stringResource(R.string.space_dues_period)) {
         val price = d.priceAmount
         Text(
             when {
@@ -433,42 +466,58 @@ private fun DuesView(d: CourseDues) {
                 price == null -> stringResource(R.string.space_dues_no_price)
                 else -> PriceFormat.money(price, d.currency, locale)
             },
-            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
             color = colors.ink,
         )
         val from = d.reminder.startDay
         val to = d.reminder.endDay
         if (d.reminder.enabled && from != null && to != null) {
-            Text(stringResource(R.string.space_dues_reminder, from, to), style = MaterialTheme.typography.bodyMedium, color = colors.ink)
+            Text(stringResource(R.string.space_dues_reminder, from, to), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
-        Text(stringResource(R.string.space_dues_note), style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
     if (d.students.isEmpty() && !d.courseFree) EmptyCard(R.string.space_no_student)
     for (s in d.students) {
         val name = listOf(s.firstName, s.lastName).joinToString(" ").trim()
-        if (d.students.size > 1) Text(name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
-        SectionCard(title = stringResource(R.string.space_dues_due), accent = colors.typeArt) {
-            s.paidUntil?.let { Text(stringResource(R.string.space_dues_paid_until, day(it)), style = MaterialTheme.typography.bodyMedium, color = colors.ink) }
-            if (s.due.isEmpty()) Text(stringResource(R.string.space_dues_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        // One card per student, its parts under small headings (web dues-student)
+        val parts: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
+            s.paidUntil?.let { Text(stringResource(R.string.space_dues_paid_until, day(it)), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) }
+            SubTitle(stringResource(R.string.space_dues_due))
+            if (s.due.isEmpty()) StatusPill(stringResource(R.string.space_dues_none), PillKind.SUCCESS)
             for (due in s.due) DueRow(due, d.currency, locale)
-        }
-        SectionCard(title = stringResource(R.string.space_dues_history), accent = colors.typeEducation) {
+            SubTitle(stringResource(R.string.space_dues_history))
             if (s.payments.isEmpty()) Text(stringResource(R.string.space_dues_history_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             for (p in s.payments) PaymentRow(p, d.currency, locale)
         }
+        if (d.students.size > 1) SectionCard(title = name, content = parts) else D3Card { Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), content = parts) }
     }
+    if (d.students.isNotEmpty()) Text(stringResource(R.string.space_dues_note), style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(horizontal = KursbulSpacing.s2))
 }
 
 @Composable
+private fun SubTitle(text: String) {
+    Text(text, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = KursbulTheme.colors.ink, modifier = Modifier.padding(top = KursbulSpacing.s1).semantics { heading() })
+}
+
+/** What is still to pay stands out: a yellow tint and bar, coral when late (web `.row.due`). */
+@Composable
 private fun DueRow(due: DuesDue, currency: String?, locale: Locale) {
     val colors = KursbulTheme.colors
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    val bar = if (due.overdue) colors.typeArt else colors.typeMusic
+    val tint = bar.copy(alpha = if (due.overdue) 0.16f else 0.14f).compositeOver(colors.field)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(KursbulShapes.control)
+            .background(tint)
+            .drawBehind { drawRect(bar, size = androidx.compose.ui.geometry.Size(5.dp.toPx(), size.height)) }
+            .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(period(due.periodStart, due.periodEnd), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+            Text(period(due.periodStart, due.periodEnd), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
             due.dueDate?.let { Text(stringResource(R.string.space_dues_due_by, day(it)), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
         }
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(PriceFormat.money(due.amount, currency, locale), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+            Text(PriceFormat.money(due.amount, currency, locale), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = if (due.overdue) colors.saved else colors.ink)
             if (due.overdue) StatusPill(stringResource(R.string.space_dues_overdue), PillKind.DANGER)
         }
     }
@@ -477,12 +526,14 @@ private fun DueRow(due: DuesDue, currency: String?, locale: Locale) {
 @Composable
 private fun PaymentRow(p: DuesPayment, currency: String?, locale: Locale) {
     val colors = KursbulTheme.colors
-    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.control).padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
+        horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(p.periodLabel ?: period(p.periodStart, p.periodEnd), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
             Text(stringResource(R.string.space_dues_paid_on, day(p.paidOn)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
         }
-        Text(PriceFormat.money(p.amount, currency, locale), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        Text(PriceFormat.money(p.amount, currency, locale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Black), color = colors.ink)
     }
 }
 
@@ -514,7 +565,7 @@ private fun SpaceTypePill(type: com.kursbul.core.model.CourseType) {
 
 /** A full-width round button of the side card, in its own colours (web `.acts .btn`, `.act-list .btn`). */
 @Composable
-private fun PillAction(text: String, @androidx.annotation.DrawableRes icon: Int, fill: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, onClick: () -> Unit, enabled: Boolean = true) {
+internal fun PillAction(text: String, @androidx.annotation.DrawableRes icon: Int, fill: androidx.compose.ui.graphics.Color, ink: androidx.compose.ui.graphics.Color, onClick: () -> Unit, enabled: Boolean = true) {
     Row(
         modifier = Modifier
             .fillMaxWidth()

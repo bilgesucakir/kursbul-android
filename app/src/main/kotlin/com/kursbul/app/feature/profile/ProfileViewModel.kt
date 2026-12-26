@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.model.Account
 import com.kursbul.core.model.UpdateProfileRequest
@@ -33,6 +34,8 @@ data class ProfileFormState(
     val phone: String,
     val firstNameError: ValidationError? = null,
     val lastNameError: ValidationError? = null,
+    /** The API refused the phone number (INVALID_PHONE). */
+    val phoneError: ErrorText? = null,
     val busy: Boolean = false,
     val message: ProfileMessage? = null,
     /** False: the details are shown as text (view mode); true: the name and phone are text fields. */
@@ -80,7 +83,7 @@ class ProfileViewModel(
 
     fun onLastName(value: String) = _state.update { it.copy(lastName = value.take(NAME_MAX), lastNameError = null, message = null) }
 
-    fun onPhone(value: String) = _state.update { it.copy(phone = value.take(PHONE_MAX), message = null) }
+    fun onPhone(value: String) = _state.update { it.copy(phone = value.take(PHONE_MAX), phoneError = null, message = null) }
 
     fun save() {
         val s = _state.value
@@ -91,7 +94,7 @@ class ProfileViewModel(
             _state.update { it.copy(firstNameError = firstError, lastNameError = lastError, message = ProfileMessage.FixFields) }
             return
         }
-        _state.update { it.copy(busy = true, message = null, firstNameError = null, lastNameError = null) }
+        _state.update { it.copy(busy = true, message = null, firstNameError = null, lastNameError = null, phoneError = null) }
         viewModelScope.launch {
             try {
                 val saved = backend.updateProfile(
@@ -126,7 +129,10 @@ class ProfileViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                _state.update { it.copy(busy = false, message = ProfileMessage.Failed(e.toErrorText())) }
+                val badPhone = (e as? ApiError)?.code == "INVALID_PHONE"
+                _state.update {
+                    if (badPhone) it.copy(busy = false, phoneError = e.toErrorText(), message = ProfileMessage.FixFields) else it.copy(busy = false, message = ProfileMessage.Failed(e.toErrorText()))
+                }
             }
         }
     }

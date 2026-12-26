@@ -6,6 +6,7 @@ import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.toErrorText
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.MyCourses
+import com.kursbul.core.api.SearchApi
 import com.kursbul.core.model.CourseEvent
 import com.kursbul.core.model.MyCourse
 import com.kursbul.core.model.MyCourseJoin
@@ -19,6 +20,8 @@ import kotlinx.coroutines.launch
 
 data class MyCoursesUiState(
     val courses: List<MyCourse> = emptyList(),
+    val page: Int = 1,
+    val totalPages: Int = 1,
     val events: List<CourseEvent> = emptyList(),
     val pending: List<MyCourseJoin> = emptyList(),
     val loading: Boolean = true,
@@ -37,9 +40,13 @@ data class MyCoursesUiState(
 
 /**
  * Kurslarım (web MyCoursesView, API docs 20 and 21): the courses the account is accepted to, then the next events and the invite-code joins
- * still waiting. The courses decide the page; the events and the joins are extras, and when they fail the courses still show.
+ * still waiting. The courses come in pages of 10, like every list of the phone. The courses decide the page; the events and the joins are extras, and when they fail the courses still show.
  */
-class MyCoursesViewModel(private val accountId: String, private val api: MyCourses) : ViewModel() {
+class MyCoursesViewModel(
+    private val accountId: String,
+    private val api: MyCourses,
+    private val pageSize: Int = SearchApi.PAGE_SIZE,
+) : ViewModel() {
     private val _state = MutableStateFlow(MyCoursesUiState())
     val state: StateFlow<MyCoursesUiState> = _state.asStateFlow()
     private var job: Job? = null
@@ -50,6 +57,13 @@ class MyCoursesViewModel(private val accountId: String, private val api: MyCours
     }
 
     fun retry() = load(pulled = false)
+
+    /** Another page of the courses; the rows on screen stay until the answer comes. */
+    fun goTo(page: Int) {
+        val s = _state.value
+        if (page < 1 || page > s.totalPages || page == s.page || s.loading) return
+        load(pulled = true, page = page)
+    }
 
     /** Pull to refresh: asks again and keeps the page until the answer comes. */
     fun refresh() = load(pulled = true)
@@ -63,15 +77,31 @@ class MyCoursesViewModel(private val accountId: String, private val api: MyCours
         if (!_state.value.loading) load(pulled = true)
     }
 
-    private fun load(pulled: Boolean) {
+    private fun load(pulled: Boolean, page: Int = _state.value.page) {
         job?.cancel()
         _state.update { if (pulled) it.copy(refreshing = true) else it.copy(loading = true, error = null) }
         job = viewModelScope.launch {
             try {
-                val courses = api.courses(accountId).items
+                val answer = api.courses(accountId, page - 1, pageSize)
+                if (answer.items.isEmpty() && page > 1) {
+                    // A page past the end (a course was left): the last page that exists
+                    load(pulled, answer.totalPages.coerceIn(1, page - 1))
+                    return@launch
+                }
                 val pending = extra { api.pendingJoins(accountId).items }
                 val events = extra { api.upcomingEvents(accountId).items.take(MAX_EVENTS) }
-                _state.update { it.copy(courses = courses, pending = pending, events = events, loading = false, refreshing = false, error = null) }
+                _state.update { 
+                    it.copy(
+                        courses = answer.items,
+                        page = page,
+                        totalPages = answer.totalPages.coerceAtLeast(1),
+                        pending = pending,
+                        events = events,
+                        loading = false,
+                        refreshing = false,
+                        error = null,
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {

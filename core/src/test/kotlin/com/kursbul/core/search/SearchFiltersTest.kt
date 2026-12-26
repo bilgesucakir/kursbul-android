@@ -39,6 +39,17 @@ class SearchFiltersTest {
     }
 
     @Test
+    fun numbersOverTheLimitsOfTheApiAreLeftOut() {
+        val over = SearchFilters(minPrice = 1_000_001, minSessionsPerWeek = 101, minHoursPerWeek = 168.5, maxHoursPerWeek = -1.0).query()
+        for (key in listOf("minPrice", "minSessionsPerWeek", "minHoursPerWeek", "maxHoursPerWeek")) assertNull(over[key], key)
+        val atTheEdge = SearchFilters(maxPrice = 1_000_000, maxSessionsPerWeek = 100, maxHoursPerWeek = 168.0).query()
+        assertEquals("1000000", atTheEdge["maxPrice"])
+        assertEquals("100", atTheEdge["maxSessionsPerWeek"])
+        assertEquals("168.0", atTheEdge["maxHoursPerWeek"])
+        assertEquals(50, SearchFilters(branchIds = (1..60).toSet()).query()["branchIds"]?.split(",")?.size)
+    }
+
+    @Test
     fun aDistrictNeedsItsCityAndAPlaceAsksForOnlineCoursesToo() {
         assertNull(SearchFilters(districtId = 5).query()["districtId"])
         val q = SearchFilters(cityId = 34, districtId = 5).query()

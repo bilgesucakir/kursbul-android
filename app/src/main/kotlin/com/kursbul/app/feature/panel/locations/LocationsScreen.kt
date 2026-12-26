@@ -49,7 +49,7 @@ import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -156,7 +156,7 @@ private fun ListBody(state: LocationsState, limit: Int?, vm: LocationsViewModel)
                         color = colors.ink,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    if (l.primary) StatusPill(text = stringResource(R.string.ploc_primary), kind = PillKind.SUCCESS)
+                    if (l.primary) QuietPill(text = stringResource(R.string.ploc_primary), kind = PillKind.SUCCESS)
                 }
                 Text(describe(l), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {

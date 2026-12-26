@@ -47,12 +47,14 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.kursbul.app.R
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.resolve
@@ -90,6 +92,8 @@ fun KursbulTextField(
     readOnly: Boolean = false,
     /** False for a free text (a note): the box grows to several lines and Enter starts a new one. */
     singleLine: Boolean = true,
+    /** The davet kodu: large, wide-spaced capitals in the middle of a tall field (web `.code-field`). */
+    code: Boolean = false,
 ) {
     val colors = KursbulTheme.colors
     var visible by remember { mutableStateOf(false) }
@@ -98,18 +102,23 @@ fun KursbulTextField(
         OutlinedTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth().heightIn(min = KursbulSpacing.target),
+            modifier = Modifier.fillMaxWidth().heightIn(min = if (code) 72.dp else KursbulSpacing.target),
             enabled = enabled,
             readOnly = readOnly,
             singleLine = singleLine,
             minLines = if (singleLine) 1 else 3,
             isError = error != null,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(color = colors.ink),
+            textStyle = if (code) {
+                MaterialTheme.typography.headlineMedium.copy(color = colors.ink, fontWeight = FontWeight.Black, letterSpacing = 0.2.em, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+            } else {
+                MaterialTheme.typography.bodyLarge.copy(color = colors.ink)
+            },
             shape = KursbulShapes.control,
             visualTransformation = if (secret && !visible) PasswordVisualTransformation() else VisualTransformation.None,
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (secret) KeyboardType.Password else keyboardType,
                 imeAction = imeAction,
+                capitalization = if (code) androidx.compose.ui.text.input.KeyboardCapitalization.Characters else androidx.compose.ui.text.input.KeyboardCapitalization.Unspecified,
             ),
             keyboardActions = KeyboardActions(onAny = { onImeAction?.invoke() }),
             trailingIcon = if (secret) {
@@ -287,7 +296,7 @@ fun QuietButton(
     }
 }
 
-enum class MessageKind { INFO, SUCCESS, ERROR }
+enum class MessageKind { INFO, SUCCESS, WARNING, ERROR }
 
 /** True inside the kurum panel ([PageFrame] quiet): its messages have ink text on the D3 tints, as the web's `.d3-quiet .alert`. */
 val LocalQuietPanel = androidx.compose.runtime.staticCompositionLocalOf { false }
@@ -304,11 +313,12 @@ fun WarningBox(modifier: Modifier = Modifier, content: @Composable androidx.comp
 
 /** A tinted block at the top of the content (the web `PageMessage`): errors stay, nothing floats. */
 @Composable
-fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier) {
+fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     val colors = KursbulTheme.colors
     val quiet = LocalQuietPanel.current
     val (soft, ink) = when (kind) {
-        MessageKind.INFO -> colors.primarySoft to (if (quiet) colors.ink else colors.primaryText)
+        MessageKind.INFO -> colors.primarySoft to colors.ink
+        MessageKind.WARNING -> colors.warningSoft to colors.ink
         MessageKind.SUCCESS -> if (quiet) colors.typeSports.copy(alpha = 0.2f) to colors.ink else colors.successSoft to colors.success
         MessageKind.ERROR -> colors.errorSoft to colors.error
     }
@@ -319,7 +329,10 @@ fun MessageBox(kind: MessageKind, text: String, modifier: Modifier = Modifier) {
             .padding(KursbulSpacing.s3)
             .semantics { liveRegion = if (kind == MessageKind.ERROR) LiveRegionMode.Assertive else LiveRegionMode.Polite },
     ) {
-        Text(text = text, style = MaterialTheme.typography.bodyLarge, color = ink)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = ink, modifier = Modifier.weight(1f))
+            action?.invoke()
+        }
     }
 }
 
@@ -401,8 +414,17 @@ fun <T> DropdownField(
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, containerColor = colors.raised) {
             for ((value, name) in options) {
+                val on = name == shown
                 DropdownMenuItem(
-                    text = { Text(text = name, style = MaterialTheme.typography.bodyLarge, color = colors.ink) },
+                    // The chosen row is soft blue, as in the web's lists
+                    modifier = if (on) Modifier.background(colors.primarySoft) else Modifier,
+                    text = {
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Normal),
+                            color = if (on) colors.primaryText else colors.ink,
+                        )
+                    },
                     onClick = {
                         onSelect(value)
                         open = false

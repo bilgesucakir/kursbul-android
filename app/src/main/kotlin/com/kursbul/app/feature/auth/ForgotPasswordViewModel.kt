@@ -7,6 +7,8 @@ import com.kursbul.app.data.AuthBackend
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.ui.toErrorText
 import com.kursbul.core.api.ApiException
+import com.kursbul.core.validation.EMAIL_MAX
+import com.kursbul.core.validation.PASSWORD_MAX
 import com.kursbul.core.validation.ValidationError
 import com.kursbul.core.validation.checkEmail
 import com.kursbul.core.validation.checkNewPassword
@@ -26,6 +28,8 @@ data class ForgotUiState(
     val newPassword: String = "",
     val emailError: ValidationError? = null,
     val passwordError: ValidationError? = null,
+    /** The code is not six digits yet. */
+    val codeError: ErrorText? = null,
     val busy: Boolean = false,
     val error: ErrorText? = null,
     val info: ErrorText? = null,
@@ -40,11 +44,11 @@ class ForgotPasswordViewModel(private val backend: AuthBackend) : ViewModel() {
     private val _state = MutableStateFlow(ForgotUiState())
     val state: StateFlow<ForgotUiState> = _state.asStateFlow()
 
-    fun onEmail(v: String) = _state.update { it.copy(email = v) }
+    fun onEmail(v: String) = _state.update { it.copy(email = v.take(EMAIL_MAX)) }
 
-    fun onCode(v: String) = _state.update { it.copy(code = v.filter(Char::isDigit).take(6)) }
+    fun onCode(v: String) = _state.update { it.copy(code = v.filter(Char::isDigit).take(6), codeError = null) }
 
-    fun onNewPassword(v: String) = _state.update { it.copy(newPassword = v) }
+    fun onNewPassword(v: String) = _state.update { it.copy(newPassword = v.take(PASSWORD_MAX)) }
 
     /** The web's "Yeni şifre belirleyin" button: the person already has a code. */
     fun haveCode() = _state.update { it.copy(step = ForgotStep.CONFIRM, error = null, info = null) }
@@ -78,15 +82,12 @@ class ForgotPasswordViewModel(private val backend: AuthBackend) : ViewModel() {
         if (s.busy) return
         val emailError = checkEmail(s.email)
         val passwordError = checkNewPassword(s.newPassword)
-        if (emailError != null || passwordError != null) {
-            _state.update { it.copy(emailError = emailError, passwordError = passwordError) }
+        val codeError = if (s.code.length == 6) null else ErrorText.Plain(R.string.validation_code_six)
+        if (emailError != null || passwordError != null || codeError != null) {
+            _state.update { it.copy(emailError = emailError, passwordError = passwordError, codeError = codeError) }
             return
         }
-        if (s.code.length != 6) {
-            _state.update { it.copy(error = ErrorText.Plain(R.string.validation_code_six)) }
-            return
-        }
-        _state.update { it.copy(emailError = null, passwordError = null, busy = true, error = null) }
+        _state.update { it.copy(emailError = null, passwordError = null, codeError = null, busy = true, error = null) }
         viewModelScope.launch {
             try {
                 backend.confirmPasswordReset(s.email.trim(), s.code, s.newPassword)

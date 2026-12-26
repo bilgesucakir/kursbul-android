@@ -91,10 +91,10 @@ Font: Figtree variable font (`res/font/figtree.ttf`, already bundled), weights 4
 | `BandTitle`, `BandLead`, `BandChip` | white heavy title, sentence, glass pill (back, Kapat, Kurs bulmama yardım et) | h1 / `.pill` on the band |
 | `TypePills`, `TypeDot` | five type pills on the band, sideways scroll; chosen = type colour with dark text | `TypePills.vue` |
 | `CourseRow` (feature/search) | type-colour logo square with initials, branch pill, name, kurum, facts, price, heart | `CourseRowD3.vue` |
-| `PrimaryButton`, `SecondaryButton`, `DangerButton`, `QuietButton` | blue pill, soft blue pill, coral pill with dark text, plain link | `.btn` |
+| `PrimaryButton`, `SecondaryButton`, `DangerButton`, `QuietButton` | blue pill, soft blue pill, soft coral pill with coral text, plain link | `.btn` |
 | `DialogButtons` | a confirmation dialog's buttons: the action full width, Vazgeç as a full-width `SecondaryButton` under it | `ConfirmDialog` actions |
 | `KursbulTextField`, `DropdownField` | rounded (24 dp) field in `field` colour, no border; blue ring only when focused | `.field` |
-| `SectionCard`, `D3Card`, `SurfaceBox` | 16 dp white card; the section heading has a coloured bar (type colour on a course page via `LocalSectionAccent`) | card heading |
+| `SectionCard`, `D3Card`, `SurfaceBox` | 16 dp white card; the section heading has a coloured bar (the course and kurum pages give each section its own fixed colour, the same as the web: `Section(title, accent)`) | card heading |
 | `SegmentedSwitch` (`ChoiceTiles` uses it) | one rounded track in `field`, chosen segment blue | Görünüm switch |
 | `AuthFrame` | band with the big centred wordmark and the one-line pitch, then the card with the centred title | `AuthFrame.vue` |
 | `PageFrame` (`quiet = true` for the kurum panel) | band with the title, then the cards; the quiet one has a shorter band | `.d3-theme`, `.d3-quiet` |
@@ -107,7 +107,7 @@ Type icons (our own outline set, 24 dp, stroke 2.2): `ic_type_sports` (volleybal
 No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#RRGGBB` for the style (`toMapColor()`).
 - Basemap: OpenFreeMap `positron` (light) and `dark` (dark theme).
 - Search pin (as the web `PinMap.vue`): a teardrop (viewBox 28 x 38, drawn 48 x 65 dp, tip on the point), `primary` fill, `bg` ring 1.5, the count in `onPrimary` bold (13 / 11 from 10 / 9 from 100) or a white dot for one course. All pins are blue, no type colour. Wide-view bubble: `primary` disc, `bg` ring 2 dp, white bold count, 48 / 60 / 72 dp (under 10 / 10-99 / 100+). Drawn by `MapMarkers` as style images in one SymbolLayer.
-- Venue marker (course Yer, kurum Konumlar): MapLibre's own default marker as on the web, a light-blue teardrop (`MapDefaultMarkerColor`, `#3FB1CE`, in the theme file) with a white dot; no halo, no type colour.
+- Venue marker (course Yer, kurum Konumlar): MapLibre's own default marker in `primary` blue, as on the web, with a white dot; no halo, no type colour.
 - Status chip and pin card: `surface`, pill / card shapes; card text `ink` / `muted`; map background while loading `sunk`.
 
 ## Chat (Mesajlar)

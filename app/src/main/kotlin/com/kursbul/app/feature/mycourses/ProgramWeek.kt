@@ -32,8 +32,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.kursbul.app.R
-import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.SectionCard
+import com.kursbul.app.ui.components.D3Card
+import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.typeColor
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -66,7 +66,9 @@ fun ProgramWeek(
     val locale = LocalConfiguration.current.locales[0]
     val lesson = colors.typeColor(courseType)
     val days = Week.days(monday, today, data.slots, data.startDate, data.endDate, data.events, attendance)
-    SectionCard(title = stringResource(R.string.space_week_title), accent = colors.typeSports) {
+    // No heading: the tab above says Program (web)
+    D3Card {
+        Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
         // < 21 – 27 Aralık 2026 >   and "Bu hafta" when another week is shown
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             StepButton(R.drawable.ic_chevron_left, stringResource(R.string.space_week_prev)) { onWeek(-1) }
@@ -79,7 +81,7 @@ fun ProgramWeek(
             )
             StepButton(R.drawable.ic_chevron_right, stringResource(R.string.space_week_next)) { onWeek(1) }
         }
-        if (monday != Week.mondayOf(today)) QuietButton(text = stringResource(R.string.space_this_week), onClick = { onWeek(0) })
+        if (monday != Week.mondayOf(today)) SecondaryButton(text = stringResource(R.string.space_this_week), onClick = { onWeek(0) })
 
         // What the colours and marks mean (web legend)
         FlowRow(
@@ -96,6 +98,7 @@ fun ProgramWeek(
 
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             for (d in days) DayRow(d, lesson, locale)
+        }
         }
     }
 }
@@ -164,7 +167,7 @@ private fun DayRow(day: WeekDay, lesson: Color, locale: java.util.Locale) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(fill, RoundedCornerShape(12.dp))
+                    .background(fill, KursbulShapes.control)
                     .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2)
                     .clearAndSetSemantics { contentDescription = listOfNotNull(label, markText).joinToString(", ") },
                 verticalAlignment = Alignment.CenterVertically,
@@ -172,7 +175,7 @@ private fun DayRow(day: WeekDay, lesson: Color, locale: java.util.Locale) {
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(b.time, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = ink)
-                    if (b.title.isNotEmpty()) Text(b.title, style = MaterialTheme.typography.bodyMedium, color = ink)
+                    if (b.title.isNotEmpty()) Text(b.title, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = ink)
                 }
                 if (b.mark != null && markText != null) MarkPill(b.mark!!, markText)
             }

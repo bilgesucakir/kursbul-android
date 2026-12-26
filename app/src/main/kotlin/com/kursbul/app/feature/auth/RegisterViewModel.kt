@@ -11,6 +11,9 @@ import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.model.RegisterRequest
 import com.kursbul.core.model.SignUpAccountType
+import com.kursbul.core.validation.EMAIL_MAX
+import com.kursbul.core.validation.NAME_MAX
+import com.kursbul.core.validation.PASSWORD_MAX
 import com.kursbul.core.validation.ValidationError
 import com.kursbul.core.validation.birthDateIso
 import com.kursbul.core.validation.checkBirthDate
@@ -78,13 +81,13 @@ class RegisterViewModel(
         }
     }
 
-    fun onFirstName(v: String) = _state.update { it.copy(firstName = v) }
+    fun onFirstName(v: String) = _state.update { it.copy(firstName = v.take(NAME_MAX)) }
 
-    fun onLastName(v: String) = _state.update { it.copy(lastName = v) }
+    fun onLastName(v: String) = _state.update { it.copy(lastName = v.take(NAME_MAX)) }
 
-    fun onEmail(v: String) = _state.update { it.copy(email = v) }
+    fun onEmail(v: String) = _state.update { it.copy(email = v.take(EMAIL_MAX)) }
 
-    fun onPassword(v: String) = _state.update { it.copy(password = v) }
+    fun onPassword(v: String) = _state.update { it.copy(password = v.take(PASSWORD_MAX)) }
 
     fun onDay(v: Int?) = _state.update { it.copy(day = v) }
 

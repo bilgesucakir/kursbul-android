@@ -34,14 +34,14 @@ fun initialsOf(name: String, locale: Locale = Locale.forLanguageTag("tr-TR")): S
  * A file that does not load falls back to the initials too. The logo is decoration next to the kurum name, so it has no description of its own.
  */
 @Composable
-fun ProviderLogo(url: String?, name: String, size: Dp, modifier: Modifier = Modifier, typeColor: Color? = null) {
+fun ProviderLogo(url: String?, name: String, size: Dp, modifier: Modifier = Modifier, typeColor: Color? = null, ink: Color = KursbulTheme.colors.onType) {
     val colors = KursbulTheme.colors
     val fallback: @Composable () -> Unit = {
         Box(
             modifier = Modifier.size(size).background(typeColor ?: colors.primarySoft.compositeOver(colors.surface)),
             contentAlignment = Alignment.Center,
         ) {
-            Text(text = initialsOf(name), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = if (typeColor != null) colors.onType else colors.primaryText)
+            Text(text = initialsOf(name), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = if (typeColor != null) ink else colors.primaryText)
         }
     }
     Box(modifier = modifier.size(size).clip(KursbulShapes.logo).background(colors.sunk)) {
@@ -57,6 +57,15 @@ fun ProviderLogo(url: String?, name: String, size: Dp, modifier: Modifier = Modi
                 error = { fallback() },
             )
         }
+    }
+}
+
+/** The signed-in person's initials in a yellow circle (web Profil `.avatar`; there are no profile photos). */
+@Composable
+fun PersonAvatar(name: String, modifier: Modifier = Modifier, size: Dp = KursbulSpacing.logo) {
+    val colors = KursbulTheme.colors
+    Box(modifier = modifier.size(size).background(colors.typeMusic, KursbulShapes.pill), contentAlignment = Alignment.Center) {
+        Text(text = initialsOf(name), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black), color = colors.onType)
     }
 }
 

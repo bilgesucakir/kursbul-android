@@ -83,6 +83,17 @@ class ProfileViewModelTest {
     }
 
     @Test
+    fun aRefusedPhoneIsShownAtThePhone() {
+        backend.onUpdate = { throw apiError(400, "INVALID_PHONE") }
+        val vm = vm()
+        vm.save()
+        assertEquals(ErrorText.Plain(R.string.error_app_invalid_phone), vm.state.value.phoneError)
+        assertEquals(ProfileMessage.FixFields, vm.state.value.message)
+        vm.onPhone("0532")
+        assertNull(vm.state.value.phoneError)
+    }
+
+    @Test
     fun aRefusedSaveShowsOurWordsAndStopsBeingBusy() {
         backend.onUpdate = { throw apiError(400, "VALIDATION_FAILED") }
         val vm = vm()

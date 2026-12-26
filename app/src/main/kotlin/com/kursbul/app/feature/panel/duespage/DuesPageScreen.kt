@@ -40,7 +40,7 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -197,8 +197,8 @@ private fun StatusRow(r: DuesStatusRow) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             Text(r.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             when (r.overdue) {
-                true -> StatusPill(text = stringResource(R.string.pdp_overdue), kind = PillKind.DANGER)
-                false -> StatusPill(text = stringResource(R.string.pdp_paid), kind = PillKind.SUCCESS)
+                true -> QuietPill(text = stringResource(R.string.pdp_overdue), kind = PillKind.DANGER)
+                false -> QuietPill(text = stringResource(R.string.pdp_paid), kind = PillKind.SUCCESS)
                 null -> Unit
             }
         }

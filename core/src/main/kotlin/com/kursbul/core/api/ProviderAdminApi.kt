@@ -50,8 +50,16 @@ public data class ServiceArea(val districtId: Int, val districtName: String = ""
 @Serializable
 public data class ServiceAreasRequest(val districtIds: List<Int>)
 
+@Serializable
+public data class AcceptInvitationRequest(val token: String)
+
 /** Kurum › Bilgiler (and later Konumlar, Ekip, Ayarlar) on the kurum side. Ids in the path, never /me. */
 public interface ProviderAdmin {
+    /** `POST /providers` with `ProviderForms.createRequest`; 409 ALREADY_PROVIDER_MEMBER when the account has a kurum. */
+    public suspend fun create(body: JsonObject): ProviderDetail
+
+    /** Joins the kurum of an e-mailed invitation code; the account's e-mail must be the invited one. */
+    public suspend fun acceptInvitation(token: String): ProviderDetail
     public suspend fun get(providerId: String): ProviderDetail
     /** [body] is built by `ProviderForms.request` with every field, nulls included (a full replace). */
     public suspend fun update(providerId: String, body: JsonObject): ProviderDetail
@@ -64,6 +72,9 @@ public interface ProviderAdmin {
 public class ProviderAdminApi(private val api: ApiClient) : ProviderAdmin {
     private fun base(providerId: String, vararg more: String) = listOf("providers", providerId) + more
 
+    override suspend fun create(body: JsonObject): ProviderDetail = api.post(listOf("providers"), body)
+    override suspend fun acceptInvitation(token: String): ProviderDetail =
+        api.post(listOf("provider-invitations", "accept"), AcceptInvitationRequest(token))
     override suspend fun get(providerId: String): ProviderDetail = api.get(base(providerId))
     override suspend fun update(providerId: String, body: JsonObject): ProviderDetail = api.put(base(providerId), body)
     override suspend fun uploadLogo(providerId: String, file: FilePart): ImageRef = api.putFile(base(providerId, "logo"), file)

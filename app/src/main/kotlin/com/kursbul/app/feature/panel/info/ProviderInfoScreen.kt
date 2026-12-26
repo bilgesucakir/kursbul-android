@@ -77,7 +77,7 @@ fun ProviderInfoScreen(
     onLocations: () -> Unit,
     onProviderChanged: () -> Unit,
 ) {
-    val vm = appViewModel(key = "provider-info-$providerId") { c, _ -> ProviderInfoViewModel(providerId, role, c.providerAdmin, c.reference, onProviderChanged) }
+    val vm = appViewModel(key = "provider-info-$providerId") { c, _ -> ProviderInfoViewModel(providerId, role, c.providerAdmin, c.reference, onProviderChanged, c.panel.takeWelcome()) }
     val state by vm.state.collectAsStateWithLifecycle()
     var leaving by remember { mutableStateOf(false) }
     BackHandler(enabled = state.dirty && !leaving) { leaving = true }
@@ -89,6 +89,7 @@ fun ProviderInfoScreen(
             state.loading -> LoadingBlock()
             state.failed || p == null -> ErrorState(title = stringResource(R.string.pinfo_load_error), detail = "", onRetry = vm::retry)
             else -> {
+                state.welcome?.let { MessageBox(kind = MessageKind.SUCCESS, text = stringResource(it)) }
                 if (!p.completeness.complete) Incomplete(p.completeness.missing, onLocations)
                 BasicsCard(state, vm)
                 LogoCard(state, vm)
@@ -141,7 +142,7 @@ private fun Incomplete(missing: List<String>, onLocations: () -> Unit) {
 }
 
 @Composable
-private fun typeLabel(t: ProviderType): String = stringResource(
+internal fun typeLabel(t: ProviderType): String = stringResource(
     when (t) {
         ProviderType.CLUB -> R.string.pinfo_type_club
         ProviderType.SCHOOL -> R.string.pinfo_type_school

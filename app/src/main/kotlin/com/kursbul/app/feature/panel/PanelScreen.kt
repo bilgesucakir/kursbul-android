@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,6 +30,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.LocalAppContainer
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.create.CreateProviderForm
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.EmptyState
@@ -98,10 +100,13 @@ enum class PanelPage(
 fun PanelScreen(onOpen: (PanelPage) -> Unit) {
     val panel = LocalAppContainer.current.panel
     val state by panel.state.collectAsStateWithLifecycle()
+    LaunchedEffect(state is PanelState.Ready) {
+        if (state is PanelState.Ready && panel.pendingWelcome != null) onOpen(PanelPage.INFO)
+    }
     when (val s = state) {
         PanelState.Idle, PanelState.Loading -> PageFrame(header = { BandTitle(stringResource(R.string.tab_panel)) }, quiet = true) { LoadingBlock() }
         PanelState.NoProvider -> PageFrame(header = { BandTitle(stringResource(R.string.tab_panel)) }, quiet = true) {
-            SurfaceBox { EmptyState(title = stringResource(R.string.panel_none_title), text = stringResource(R.string.panel_none_text)) }
+            CreateProviderForm()
         }
         is PanelState.Failed -> PageFrame(header = { BandTitle(stringResource(R.string.tab_panel)) }, quiet = true) {
             SurfaceBox {

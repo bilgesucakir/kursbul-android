@@ -8,6 +8,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 public data class DuesRecord(
     val id: String,
+    val courseId: String = "",
+    val courseName: String = "",
     val studentId: String = "",
     val firstName: String = "",
     val lastName: String = "",

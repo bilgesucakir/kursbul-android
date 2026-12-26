@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
@@ -53,6 +54,9 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
     val colors = KursbulTheme.colors
     LaunchedEffect(refreshKey) { if (refreshKey > 0) vm.refresh() }
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_students), onBack) }, quiet = true) {
+        ExportSection(key = "attendance-$providerId", name = stringResource(R.string.pxl_file_attendance), courses = state.courses.map { it.id to it.name }) { c ->
+            attendance(providerId, c.courseId, c.from, c.to.ifEmpty { null })
+        }
         if (canWrite) PrimaryButton(text = stringResource(R.string.pstu_add), onClick = onAdd, icon = R.drawable.ic_plus)
         else MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pstu_plan_notice))
         state.counts?.let { c ->
@@ -77,7 +81,7 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                     state.items.forEach { StudentRow(it, onOpen = { onOpen(it.id) }) }
                 }
-                if (state.totalPages > 1) PagerNav(current = state.query.page, total = state.totalPages, onPage = vm::goTo)
+                if (state.totalPages > 1) PagerNav(current = state.query.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
             }
         }
     }

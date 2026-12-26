@@ -26,6 +26,8 @@ data class ApplicationsListState(
     val sort: ApplicationSort = PanelApplicationRules.defaultSort(PanelApplicationRules.DEFAULT_STATUS),
     val courseId: String? = null,
     val courses: List<CourseChoice> = emptyList(),
+    /** The courses an Excel file can be made of: a draft has no applications. */
+    val exportCourses: List<CourseChoice> = emptyList(),
     val items: List<ProviderApplicationRow> = emptyList(),
     val page: Int = 0,
     val totalPages: Int = 0,
@@ -112,7 +114,12 @@ class PanelApplicationsViewModel(
         viewModelScope.launch {
             try {
                 val page = providers.coursePage(providerId, null, CourseSort.NAME_ASC, 0, COURSES_SIZE)
-                _state.update { it.copy(courses = page.items.map { c -> CourseChoice(c.id, c.name) }) }
+                _state.update {
+                    it.copy(
+                        courses = page.items.map { c -> CourseChoice(c.id, c.name) },
+                        exportCourses = page.items.filter { c -> c.status != "DRAFT" }.map { c -> CourseChoice(c.id, c.name) },
+                    )
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {

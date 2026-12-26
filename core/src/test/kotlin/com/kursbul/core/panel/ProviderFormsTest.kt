@@ -32,6 +32,18 @@ class ProviderFormsTest {
     }
 
     @Test
+    fun createChecksOnlyItsOwnFieldsAndSendsNoVersion() {
+        val f = ProviderForms.Form(name = " Kulüp ", email = "Bilgi@Kulup.com", website = "ftp://x")
+        assertTrue(ProviderForms.validateNew(f).isEmpty())
+        assertEquals(setOf("name", "phone", "email"), ProviderForms.validateNew(ProviderForms.Form()).keys)
+        val body = ProviderForms.createRequest(f)
+        assertFalse("version" in body)
+        assertFalse("monthlySummaryEmail" in body)
+        assertEquals("\"Kulüp\"", body["name"].toString())
+        assertEquals("\"bilgi@kulup.com\"", body["email"].toString())
+    }
+
+    @Test
     fun validation() {
         val ok = ProviderForms.Form(name = "Kulüp", phone = "0212")
         assertTrue(ProviderForms.validate(ok).isEmpty())

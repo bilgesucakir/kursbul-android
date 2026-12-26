@@ -60,14 +60,14 @@ private const val TURKEY_LNG = 35.0
 
 /**
  * The pin of a location (web MapPicker). The small map in the form takes no gestures (the page scrolls over it); a tap opens the map
- * big, where a tap on the map puts the pin. Without a pin the map starts at the district centre, else the middle of Turkey.
+ * big ([controller] is the small map, which also finds the stops around the pin), where a tap on the map puts the pin. Without a pin the map starts at the district centre, else the middle of Turkey.
  */
 @Composable
-fun LocationPinMap(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, onPin: (Double?, Double?) -> Unit) {
+fun LocationPinMap(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, controller: MapController, onPin: (Double?, Double?) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     val colors = KursbulTheme.colors
     Box(Modifier.fillMaxWidth().height(180.dp).clip(KursbulShapes.card).background(colors.sunk)) {
-        PinMapBody(lat, lng, centre, interactive = false, onTap = null, modifier = Modifier.fillMaxSize())
+        PinMapBody(lat, lng, centre, interactive = false, onTap = null, modifier = Modifier.fillMaxSize(), controller = controller)
         Box(Modifier.matchParentSize().clickable(onClickLabel = stringResource(R.string.ploc_map_open), role = Role.Button) { open = true })
     }
     Text(
@@ -102,9 +102,8 @@ fun LocationPinMap(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, on
 }
 
 @Composable
-private fun PinMapBody(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, interactive: Boolean, onTap: ((Double, Double) -> Unit)?, modifier: Modifier) {
+private fun PinMapBody(lat: Double?, lng: Double?, centre: Pair<Double, Double>?, interactive: Boolean, onTap: ((Double, Double) -> Unit)?, modifier: Modifier, controller: MapController = rememberMapController()) {
     val colors = KursbulTheme.colors
-    val controller = rememberMapController()
     val density = LocalDensity.current.density
     if (controller.failed) {
         Text(stringResource(R.string.ploc_map_failed), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(KursbulSpacing.s4))

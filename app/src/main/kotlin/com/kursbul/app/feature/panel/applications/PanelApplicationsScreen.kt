@@ -53,6 +53,7 @@ import com.kursbul.core.model.CourseType
 import com.kursbul.core.panel.ApplicationSort
 import com.kursbul.core.panel.ProviderApplicationRow
 import com.kursbul.core.panel.StatusFilter
+import com.kursbul.app.feature.panel.excel.ExportSection
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -68,16 +69,34 @@ fun PanelApplicationsScreen(providerId: String, onBack: () -> Unit, onOpen: (Str
         refreshing = state.refreshing,
         onRefresh = vm::refresh,
     ) {
+        if (state.exportCourses.isNotEmpty()) {
+            ExportSection(
+                key = "applicants-$providerId",
+                name = stringResource(R.string.pxl_file_applicants),
+                dated = false,
+                courses = state.exportCourses.map { it.id to it.name },
+                courseRequired = true,
+                startCourse = state.courseId,
+                kvkk = R.string.pxl_kvkk_applicants,
+            ) { c -> applicants(providerId, checkNotNull(c.courseId)) }
+        }
         ApplicationsList(state, vm, oneCourse = false, onOpen = onOpen)
     }
 }
 
 /** The course's Başvurular tab: the same list for that course only (web CourseApplicationsTab). Call inside the course page's column. */
 @Composable
-fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, onOpen: (String) -> Unit) {
+fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, courseName: String, onOpen: (String) -> Unit) {
     val vm = appViewModel(key = "course-apps-$courseId") { c, _ -> PanelApplicationsViewModel(providerId, courseId, c.providerApplications, c.providers) }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
+    ExportSection(
+        key = "applicants-$courseId",
+        name = stringResource(R.string.pxl_file_applicants),
+        courseName = courseName,
+        dated = false,
+        kvkk = R.string.pxl_kvkk_applicants,
+    ) { applicants(providerId, courseId) }
     ApplicationsList(state, vm, oneCourse = true, onOpen = onOpen)
 }
 
@@ -93,7 +112,7 @@ private fun ColumnScope.ApplicationsList(state: ApplicationsListState, vm: Panel
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                 state.items.forEach { ApplicationRow(it, oneCourse, onOpen = { onOpen(it.id) }) }
             }
-            if (state.totalPages > 1) PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo)
+            if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
         }
     }
 }

@@ -51,6 +51,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.feature.panel.excel.StatsExport
+import com.kursbul.core.panel.DuesRules
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
@@ -83,6 +85,8 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
         refreshing = state.refreshing,
         onRefresh = vm::refresh,
     ) {
+        val period = StatsCards.query(state.days, DuesRules.today(), null)
+        StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null)
         Filters(state, onPeriod = vm::period, onCourse = vm::course)
         if (allFailed(state)) {
             ErrorState(title = stringResource(R.string.st_load_error), detail = "", onRetry = vm::retry)

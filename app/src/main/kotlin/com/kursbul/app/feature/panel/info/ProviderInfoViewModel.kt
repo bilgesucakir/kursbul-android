@@ -35,6 +35,8 @@ data class ProviderInfoState(
     val errors: Map<String, FormProblem> = emptyMap(),
     val busy: Boolean = false,
     val notice: InfoNotice? = null,
+    /** Right after creating or joining the kurum: the line on top of the page. */
+    @StringRes val welcome: Int? = null,
     /** 409 STALE_VERSION: someone saved first; "Son halini yükle" is offered. */
     val stale: Boolean = false,
     val logo: ImageRef? = null,
@@ -62,8 +64,9 @@ class ProviderInfoViewModel(
     private val api: ProviderAdmin,
     private val reference: ReferenceCatalog,
     private val onProviderChanged: () -> Unit,
+    @StringRes welcome: Int? = null,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ProviderInfoState())
+    private val _state = MutableStateFlow(ProviderInfoState(welcome = welcome))
     val state: StateFlow<ProviderInfoState> = _state.asStateFlow()
 
     init { load() }
@@ -114,7 +117,7 @@ class ProviderInfoViewModel(
             try {
                 val saved = api.update(providerId, ProviderForms.request(s.form, p.version, role))
                 val form = ProviderForms.fromProvider(saved)
-                _state.update { it.copy(busy = false, provider = saved, form = form, baseline = form, errors = emptyMap(), notice = InfoNotice(R.string.pinfo_saved, true)) }
+                _state.update { it.copy(busy = false, provider = saved, form = form, baseline = form, errors = emptyMap(), welcome = null, notice = InfoNotice(R.string.pinfo_saved, true)) }
                 onProviderChanged()
             } catch (e: CancellationException) {
                 throw e

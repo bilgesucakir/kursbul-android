@@ -209,6 +209,7 @@ fun KursbulAppShell(
                                         refreshKey = refresh,
                                         onBack = { navController.popBackStack() },
                                         onOpen = { id -> navController.navigate("${tab.route}-$PANEL_EQUIPMENT/$id") },
+                                        onImport = { navController.navigate("${tab.route}-$PANEL_EQUIPMENT_IMPORT") },
                                     )
                                 } else if (page == PanelPage.STUDENTS && ready != null) {
                                     val refresh by backStack.savedStateHandle.getStateFlow(STUDENTS_REFRESH, 0).collectAsState()
@@ -320,6 +321,7 @@ fun KursbulAppShell(
                             ) { backStack ->
                                 val id = backStack.arguments?.getString("id").orEmpty()
                                 val created = backStack.arguments?.getBoolean("created") == true
+                                val equipmentRefresh by backStack.savedStateHandle.getStateFlow(EQUIPMENT_REFRESH, 0).collectAsState()
                                 val panel by container.panel.state.collectAsState()
                                 val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
                                 if (ready != null) {
@@ -327,7 +329,14 @@ fun KursbulAppShell(
                                         providerId = ready.provider.id,
                                         studentId = id,
                                         canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STUDENT_MANAGEMENT),
+                                        equipmentWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.EQUIPMENT),
                                         created = created,
+                                        equipmentRefresh = equipmentRefresh,
+                                        links = com.kursbul.app.feature.panel.students.StudentLinks(
+                                            onAttendance = { navController.navigate("${tab.route}-$PANEL_COURSE/$it?tab=${com.kursbul.app.feature.panel.courses.CourseTab.ATTENDANCE.name}") },
+                                            onDues = { navController.navigate("${tab.route}-$PANEL_COURSE/$it?tab=${com.kursbul.app.feature.panel.courses.CourseTab.DUES.name}") },
+                                            onEquipment = { item, loan -> navController.navigate("${tab.route}-$PANEL_EQUIPMENT/$item" + loan?.let { "?loan=$it" }.orEmpty()) },
+                                        ),
                                         onBack = { changed ->
                                             navController.popBackStack()
                                             if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[STUDENTS_REFRESH] = (h.get<Int>(STUDENTS_REFRESH) ?: 0) + 1 }
@@ -351,7 +360,10 @@ fun KursbulAppShell(
                                     )
                                 }
                             }
-                            composable("${tab.route}-$PANEL_EQUIPMENT/{id}", arguments = listOf(navArgument("id") { type = NavType.StringType })) { backStack ->
+                            composable(
+                                "${tab.route}-$PANEL_EQUIPMENT/{id}?loan={loan}",
+                                arguments = listOf(navArgument("id") { type = NavType.StringType }, navArgument("loan") { type = NavType.StringType; nullable = true; defaultValue = null }),
+                            ) { backStack ->
                                 val id = backStack.arguments?.getString("id").orEmpty()
                                 val panel by container.panel.state.collectAsState()
                                 val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
@@ -359,7 +371,21 @@ fun KursbulAppShell(
                                     com.kursbul.app.feature.panel.equipment.EquipmentItemScreen(
                                         providerId = ready.provider.id,
                                         itemId = id,
+                                        returnLoan = backStack.arguments?.getString("loan"),
                                         canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.EQUIPMENT),
+                                        onBack = { changed ->
+                                            navController.popBackStack()
+                                            if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[EQUIPMENT_REFRESH] = (h.get<Int>(EQUIPMENT_REFRESH) ?: 0) + 1 }
+                                        },
+                                    )
+                                }
+                            }
+                            composable("${tab.route}-$PANEL_EQUIPMENT_IMPORT") {
+                                val panel by container.panel.state.collectAsState()
+                                val ready = panel as? com.kursbul.app.feature.panel.PanelState.Ready
+                                if (ready != null) {
+                                    com.kursbul.app.feature.panel.excel.EquipmentImportScreen(
+                                        providerId = ready.provider.id,
                                         onBack = { changed ->
                                             navController.popBackStack()
                                             if (changed) navController.currentBackStackEntry?.savedStateHandle?.let { h -> h[EQUIPMENT_REFRESH] = (h.get<Int>(EQUIPMENT_REFRESH) ?: 0) + 1 }
@@ -725,6 +751,7 @@ private const val PANEL_APPLICATION = "papp"
 private const val PANEL_STUDENT = "pstudent"
 private const val PANEL_STUDENT_NEW = "pstudent-new"
 private const val PANEL_EQUIPMENT = "pequipment"
+private const val PANEL_EQUIPMENT_IMPORT = "pequipimport"
 private const val PANEL_CONVERSATION = "pconversation"
 
 /** The saved-state key the Malzeme page reads: it goes up when an item page changed something. */

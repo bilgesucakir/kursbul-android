@@ -1221,8 +1221,20 @@
     <string name="panel_row_team">People who manage the provider with you</string>
     <string name="panel_row_settings">Deleting the organisation</string>
     <string name="panel_soon">This page comes to Android in a later step. For now you can use it in the provider panel at kursbul.app.</string>
-    <string name="panel_none_title">You have no provider yet</string>
-    <string name="panel_none_text">To publish courses, first create your provider at kursbul.app.</string>
+    <string name="pnew_title">Add your organisation</string>
+    <string name="pnew_submit">Create organisation</string>
+    <string name="pnew_done">Your organisation was created. Now complete its details.</string>
+    <string name="pnew_have_code">I have an invitation code</string>
+    <string name="pnew_code_title">Enter the invitation code</string>
+    <string name="pnew_code_intro">Enter the code a provider manager emailed you. Your account’s email address must be the one that was invited.</string>
+    <string name="pnew_code_label">Invitation code</string>
+    <string name="pnew_code_required">Enter the invitation code.</string>
+    <string name="pnew_code_submit">Accept invitation</string>
+    <string name="pnew_joined">Invitation accepted. You have joined the organisation.</string>
+    <string name="pnew_back">Create a new organisation</string>
+    <string name="pnew_err_member">Your account already manages an organisation. An account can belong to one organisation only.</string>
+    <string name="pnew_err_invitation">The invitation code is wrong, expired or revoked.</string>
+    <string name="pnew_err_email_mismatch">This invitation was sent to another email address. Sign in with the invited address.</string>
     <string name="panel_load_error">The provider could not be loaded.</string>
     <string name="panel_home_nothing">Nothing is waiting.</string>
     <string name="panel_home_nothing_hint">New applications, unread messages, draft courses, unpinned locations or an ending membership show up here.</string>
@@ -2077,7 +2089,15 @@
     <string name="ploc_other_access">Other accessibility measures (optional)</string>
     <string name="ploc_sec_transit">Nearby public transport</string>
     <string name="ploc_transit_none">No saved stops.</string>
-    <string name="ploc_transit_web">Stop suggestions are on the web panel for now.</string>
+    <string name="ploc_stops_suggest">Suggest stops</string>
+    <string name="ploc_stops_searching">Searching…</string>
+    <string name="ploc_stops_needs_pin">To get stop suggestions, place the pin on the map first.</string>
+    <string name="ploc_stops_map_failed">The map could not load, so stops cannot be suggested.</string>
+    <string name="ploc_stops_none">No stops to suggest nearby.</string>
+    <string name="ploc_stops_already">Already saved</string>
+    <string name="ploc_stops_keep">Save ticked stops</string>
+    <string name="ploc_stops_kept">Ticked stops saved.</string>
+    <string name="ploc_stops_credit">© OpenStreetMap contributors</string>
     <string name="ploc_meters" tools:ignore="PluralsCandidate">%1$d m</string>
     <string name="ploc_stop_remove">Remove the stop %1$s</string>
     <string name="ploc_stop_removed">Stop removed.</string>
@@ -2283,7 +2303,6 @@
     <string name="pstu_v_guardian_contact">Enter the guardian\'s phone or e-mail.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">You can enter at most %1$d characters.</string>
     <!-- Kurum › Aidat -->
-    <string name="pdp_excel_web">Exporting to Excel is on the web panel for now.</string>
     <string name="pdp_status_title">Payment status</string>
     <string name="pdp_filter_all">All</string>
     <string name="pdp_filter_paid">Paid on time</string>
@@ -2414,7 +2433,65 @@
     <string name="peq_v_quantity_invalid">Enter the quantity as a whole number.</string>
     <string name="peq_v_quantity_range">The quantity is out of the allowed range.</string>
     <string name="peq_v_quantity_required">Enter the quantity.</string>
-    <string name="peq_web_only">Importing from Excel, exporting to Excel and the equipment history are on the web panel for now.</string>
+    <string name="pxl_export">Export to Excel</string>
+    <string name="pxl_kvkk">The file has student names and your notes. Keep it safe and share it only with those who need it.</string>
+    <string name="pxl_ack">I have read this and take responsibility</string>
+    <string name="pxl_ack_required">Tick the box to download.</string>
+    <string name="pxl_from_required">Choose the from date.</string>
+    <string name="pxl_to_before_from">The to date cannot be before the from date.</string>
+    <string name="pxl_range_too_long">You can choose a range of at most 366 days.</string>
+    <string name="pxl_too_large">There are too many rows in the range you chose. Choose a shorter range.</string>
+    <string name="pxl_download">Download</string>
+    <string name="pxl_saved">The file was downloaded.</string>
+    <string name="pxl_rate_limited">You can download at most 30 files an hour. Try again in a moment.</string>
+    <string name="pxl_file_attendance">attendance</string>
+    <string name="pxl_file_dues">dues</string>
+    <string name="pxl_file_equipment">equipment</string>
+    <string name="pxl_file_applicants">applications</string>
+    <string name="pxl_file_stats">statistics</string>
+    <string name="pxl_choose_course">Choose a course</string>
+    <string name="pxl_kvkk_applicants">The file has applicants’ names, phone numbers and application details. Keep it safe and share it only with those who need it.</string>
+    <string name="pxl_saved_all_courses">The file was downloaded. It has all your courses.</string>
+    <string name="pxl_template_file">equipment-template.xlsx</string>
+    <string name="pxl_import">Upload from Excel</string>
+    <string name="pxl_import_intro">The file is checked first; nothing is saved until you confirm.</string>
+    <string name="pxl_file_title">Choose the file</string>
+    <string name="pxl_pick">Choose a file</string>
+    <string name="pxl_file_hint">.xlsx or .csv, at most 1 MB and 500 rows.</string>
+    <string name="pxl_template_title">Template</string>
+    <string name="pxl_template">Download the template</string>
+    <string name="pxl_rule_columns">Columns: Item type, Quantity and an optional Note. The headings must be in the first row.</string>
+    <string name="pxl_rule_same">If the same item type appears several times in the file, the quantities are added together.</string>
+    <string name="pxl_rule_existing">An item you already have gets the quantity of the file added to it.</string>
+    <string name="pxl_bad_type">You can only upload an .xlsx or .csv file.</string>
+    <string name="pxl_too_big">The file is larger than 1 MB. Choose a smaller file or split it.</string>
+    <string name="pxl_unreadable">The file could not be read. Download the template and write the equipment into it.</string>
+    <string name="pxl_empty">The file has no equipment rows. Write the equipment under the heading row.</string>
+    <string name="pxl_headings">The first row must have the headings Item type and Quantity (Note is optional). Download the template and use it.</string>
+    <string name="pxl_too_many_rows">The file can have at most 500 rows. Split it and upload the parts one by one.</string>
+    <string name="pxl_check_rate">You can check at most 30 files an hour. Try again in a moment.</string>
+    <string name="pxl_preview_title">Check of the file</string>
+    <string name="pxl_preview_hint">A row you untick is skipped.</string>
+    <string name="pxl_row_new">New, quantity: %1$d</string>
+    <string name="pxl_row_exists">Exists: %1$d → %2$d</string>
+    <string name="pxl_row_merged">Merged rows: %1$s</string>
+    <string name="pxl_row_error">Row with an error: %1$d</string>
+    <string name="pxl_summary_title">Summary</string>
+    <string name="pxl_sum_new">New item types to add: %1$d</string>
+    <string name="pxl_sum_increase">Items whose quantity goes up: %1$d</string>
+    <string name="pxl_sum_unchanged">Items that stay the same: %1$d</string>
+    <string name="pxl_sum_skipped">Rows to skip: %1$d</string>
+    <string name="pxl_sum_errors">Rows with errors, not imported: %1$d</string>
+    <string name="pxl_confirm">Confirm and import</string>
+    <string name="pxl_nothing">There is nothing to import.</string>
+    <string name="pxl_stock_changed">The stock changed while you were looking. Check the new state and confirm again.</string>
+    <string name="pxl_another">Upload another file</string>
+    <string name="pxl_done_title">Import finished</string>
+    <string name="pxl_done_created">Item types added: %1$d</string>
+    <string name="pxl_done_increased">Items whose quantity went up: %1$d</string>
+    <string name="pxl_done_skipped">Rows skipped: %1$d</string>
+    <string name="pxl_done_unchanged">Items unchanged: %1$d</string>
+    <string name="pxl_to_list">Go to the equipment list</string>
     <string name="peq_who">Who gets it?</string>
     <string name="peq_who_course">Whole course</string>
     <string name="peq_who_students">Students</string>
@@ -2530,4 +2607,35 @@
         <item quantity="one" tools:ignore="ImpliedQuantity">First month free</item>
         <item quantity="other">First %1$d months free</item>
     </plurals>
+    <string name="phis_load_error">The records could not be loaded.</string>
+    <string name="phis_from">From</string>
+    <string name="phis_to">To</string>
+    <string name="phis_range_order">The start date cannot be after the end date.</string>
+    <string name="phis_note">Note: %1$s</string>
+    <string name="phis_attendance_summary" tools:ignore="PluralsCandidate">%1$d lessons: came %2$d, missed %3$d</string>
+    <string name="phis_attendance_empty">There is no attendance recorded for this student.</string>
+    <string name="phis_attendance_empty_filter">No attendance for the chosen course and dates.</string>
+    <string name="phis_dues_intro">The student’s dues records in all courses of your organisation, newest first.</string>
+    <string name="phis_dues_empty">There are no dues records for this student.</string>
+    <string name="phis_paid_on">Paid on %1$s</string>
+    <string name="phis_held_now" tools:ignore="PluralsCandidate">Has now: %1$d</string>
+    <string name="phis_equipment_none">No equipment has been given to this student yet.</string>
+    <string name="phis_quantity" tools:ignore="PluralsCandidate">Quantity: %1$d</string>
+    <string name="phis_given_away">Given for good</string>
+    <string name="phis_returned">Returned</string>
+    <string name="phis_returned_on">Taken back on %1$s</string>
+    <string name="phis_more">Show more</string>
+    <string name="phis_give_hint">To give equipment, choose the item on the Equipment page.</string>
+    <string name="pstu_keep_discount">Keep the discounted price for this student</string>
+    <string name="pstu_keep_discount_hint">The course’s discounted price now is %1$s. If you tick this, the student keeps this price after the discount ends.</string>
+    <string name="peq_history_none">No entries yet.</string>
+    <string name="peq_history_by">Recorded by %1$s</string>
+    <string name="peq_history_given" tools:ignore="PluralsCandidate">%2$d given to %1$s (to be returned)</string>
+    <string name="peq_history_given_away" tools:ignore="PluralsCandidate">%2$d given to %1$s (not to be returned)</string>
+    <string name="peq_history_returned" tools:ignore="PluralsCandidate">Returned: %1$d</string>
+    <string name="peq_history_damaged" tools:ignore="PluralsCandidate">%1$d damaged</string>
+    <string name="peq_history_lost" tools:ignore="PluralsCandidate">%1$d lost</string>
+    <string name="peq_history_adjustment">%1$s %2$s, total %3$d</string>
+    <string name="peq_reason_purchased">Purchased</string>
+    <string name="peq_reason_import">Loaded from Excel</string>
 </resources>

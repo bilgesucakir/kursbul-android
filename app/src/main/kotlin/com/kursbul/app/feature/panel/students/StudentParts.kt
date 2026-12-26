@@ -186,3 +186,15 @@ internal fun StudentFormFields(
         }
     }
 }
+
+/** "İndirimli fiyat bu öğrenciye kalsın", only for a course with a running discount (web StudentEnrolments, StudentCoursePicker). */
+@Composable
+internal fun KeepDiscountRow(c: com.kursbul.core.model.PanelCourse, checked: Boolean, onChange: (Boolean) -> Unit) {
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    com.kursbul.app.feature.panel.courses.CheckRow(
+        text = stringResource(R.string.pstu_keep_discount),
+        checked = checked,
+        onChange = onChange,
+        hint = c.discountedPriceAmount?.let { stringResource(R.string.pstu_keep_discount_hint, com.kursbul.app.feature.search.PriceFormat.money(it, "TRY", locale)) },
+    )
+}

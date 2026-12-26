@@ -283,6 +283,12 @@ public object ProviderForms {
         return e
     }
 
+    /** The create page asks only for the type, the name and the contact: only their problems count (web `validateNewProvider`). */
+    public fun validateNew(f: Form): Map<String, FormProblem> = validate(f).filterKeys { it in setOf("name", "phone", "email") }
+
+    /** The POST body: no version, and no monthly summary choice (the API's default stays). */
+    public fun createRequest(f: Form): JsonObject = JsonObject(request(f, 0, null) - "version")
+
     /** The field an API error code belongs to (web `fieldForProviderErrorCode`). */
     public fun fieldForCode(code: String?): String? = when (code) {
         "CONTACT_REQUIRED", "INVALID_PHONE" -> "phone"

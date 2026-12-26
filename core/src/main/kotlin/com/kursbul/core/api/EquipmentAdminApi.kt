@@ -28,6 +28,7 @@ public data class EquipmentLoan(
     val expectedBackOn: String? = null,
     val outstandingQuantity: Int = 0,
     val overdue: Boolean = false,
+    val returnedOn: String? = null,
     val note: String? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
@@ -78,6 +79,8 @@ public interface EquipmentAdmin {
     public suspend fun giveCourse(providerId: String, itemId: String, body: EquipmentGiveCourse): EquipmentGiveResult
     public suspend fun returnLoan(providerId: String, itemId: String, loanId: String, body: EquipmentReturn)
     public suspend fun openLoans(providerId: String, itemId: String, size: Int = 100): EquipmentPage<EquipmentLoan>
+    /** Loans and adjustments, newest first. */
+    public suspend fun history(providerId: String, itemId: String, page: Int): EquipmentPage<EquipmentHistoryEntry>
     public suspend fun overdue(providerId: String, page: Int): EquipmentPage<EquipmentLoan>
 }
 
@@ -100,5 +103,7 @@ public class EquipmentAdminApi(private val api: ApiClient) : EquipmentAdmin {
     }
     override suspend fun openLoans(providerId: String, itemId: String, size: Int): EquipmentPage<EquipmentLoan> =
         api.get(base(providerId, itemId, "loans"), paging(0, size) + ("status" to "OPEN"))
+    override suspend fun history(providerId: String, itemId: String, page: Int): EquipmentPage<EquipmentHistoryEntry> =
+        api.get(base(providerId, itemId, "history"), paging(page))
     override suspend fun overdue(providerId: String, page: Int): EquipmentPage<EquipmentLoan> = api.get(base(providerId, "overdue"), paging(page))
 }

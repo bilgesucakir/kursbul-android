@@ -39,19 +39,22 @@ import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
+import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.api.EquipmentHistoryEntry
 import com.kursbul.core.api.EquipmentItem
+import kotlin.math.abs
 
 /** One equipment item. Without the EQUIPMENT plan feature ([canWrite] false) it only reads. [onBack] says whether anything changed. */
 @Composable
-fun EquipmentItemScreen(providerId: String, itemId: String, canWrite: Boolean, onBack: (changed: Boolean) -> Unit) {
+fun EquipmentItemScreen(providerId: String, itemId: String, canWrite: Boolean, returnLoan: String? = null, onBack: (changed: Boolean) -> Unit) {
     val vm = appViewModel(key = "equipment-item-$providerId-$itemId") { c, _ ->
-        EquipmentItemViewModel(providerId, itemId, c.equipmentAdmin, c.studentAdmin, c.providers)
+        EquipmentItemViewModel(providerId, itemId, c.equipmentAdmin, c.studentAdmin, c.providers, returnLoan.takeIf { canWrite })
     }
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
@@ -75,6 +78,7 @@ fun EquipmentItemScreen(providerId: String, itemId: String, canWrite: Boolean, o
                     }
                 }
                 LoansCard(state, canWrite, vm)
+                HistoryCard(state, vm)
                 if (canWrite) {
                     PanelGroupCard(title = stringResource(R.string.peq_remove_title), tone = PanelTone.CRAFTS) {
                         // While some are with students it surely has loans: say why instead of a button that can only fail. An item given
@@ -204,11 +208,63 @@ private fun LoansCard(state: EquipmentItemState, canWrite: Boolean, vm: Equipmen
                     style = MaterialTheme.typography.bodyMedium,
                     color = if (l.overdue) colors.error else colors.muted,
                 )
-                if (canWrite && l.returnable) QuietButton(text = stringResource(R.string.peq_take_back), onClick = { vm.openReturn(l) }, enabled = !state.working)
+                if (canWrite && l.returnable) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { vm.openReturn(l) }, enabled = !state.working, icon = R.drawable.ic_undo, fill = false)
                 if (!l.returnable) Text(stringResource(R.string.peq_not_returnable), style = MaterialTheme.typography.bodySmall, color = colors.muted)
             }
         }
     }
+}
+
+@Composable
+private fun HistoryCard(state: EquipmentItemState, vm: EquipmentItemViewModel) {
+    val colors = KursbulTheme.colors
+    PanelGroupCard(title = stringResource(R.string.psp_past), tone = PanelTone.EDUCATION) {
+        when {
+            state.historyFailed == true -> ErrorState(title = stringResource(R.string.phis_load_error), detail = "", onRetry = { vm.history(state.historyPage) })
+            state.historyFailed == null -> LoadingBlock()
+            state.history.isEmpty() -> Text(stringResource(R.string.peq_history_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            else -> {
+                for (e in state.history) {
+                    Column(modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.card).padding(KursbulSpacing.s4), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                        Text(day(e.day), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                        Text(historyText(e), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+                        val back = e.returnedQuantity ?: 0
+                        if (!e.isAdjustment && e.returnable == true && back > 0) Text(returnedText(e, back), style = MaterialTheme.typography.bodyMedium, color = colors.ink)
+                        e.byName?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.peq_history_by, it), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
+                    }
+                }
+                if (state.historyPages > 1) PagerNav(current = state.historyPage + 1, total = state.historyPages, onPage = { vm.history(it - 1) })
+            }
+        }
+    }
+}
+
+/** One line in words (web `describeHistory`): the reason, the signed change and the total after it, or who got how many. */
+@Composable
+private fun historyText(e: EquipmentHistoryEntry): String {
+    if (!e.isAdjustment) {
+        val text = if (e.returnable == true) R.string.peq_history_given else R.string.peq_history_given_away
+        return stringResource(text, e.name.ifBlank { stringResource(R.string.pstu_unnamed) }, e.quantity ?: 0)
+    }
+    val reason = when (e.reason) {
+        "PURCHASED" -> stringResource(R.string.peq_reason_purchased)
+        "EXCEL_IMPORT" -> stringResource(R.string.peq_reason_import)
+        "LOST" -> stringResource(R.string.peq_reason_lost)
+        "DAMAGED" -> stringResource(R.string.peq_reason_damaged)
+        "COUNT_CORRECTION" -> stringResource(R.string.peq_reason_count)
+        else -> e.reason.orEmpty()
+    }
+    val delta = e.delta ?: 0
+    return stringResource(R.string.peq_history_adjustment, reason, if (delta > 0) "+$delta" else "−${abs(delta)}", e.totalAfter ?: 0)
+}
+
+@Composable
+private fun returnedText(e: EquipmentHistoryEntry, back: Int): String {
+    val extra = listOfNotNull(
+        e.damagedQuantity?.takeIf { it > 0 }?.let { stringResource(R.string.peq_history_damaged, it) },
+        e.lostQuantity?.takeIf { it > 0 }?.let { stringResource(R.string.peq_history_lost, it) },
+    )
+    return stringResource(R.string.peq_history_returned, back) + if (extra.isEmpty()) "" else extra.joinToString(", ", " (", ")")
 }
 
 @Composable

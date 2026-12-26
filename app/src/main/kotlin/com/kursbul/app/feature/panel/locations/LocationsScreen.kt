@@ -55,11 +55,17 @@ import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.AdminLocation
 import com.kursbul.core.panel.LocationForms
+import com.kursbul.core.panel.NearbyStops
+import kotlinx.coroutines.launch
+import androidx.compose.runtime.rememberCoroutineScope
+import com.kursbul.app.ui.components.PagerNav
+import com.kursbul.app.ui.map.MapController
+import com.kursbul.app.ui.map.rememberMapController
 
 /**
  * Kurum › Konumlar (web LocationsView, docs/tabs/panel-provider.md section 2): the locations as cards with Düzenle and Sil, Konum ekle,
- * and the form in the list's place. "x/y konum" shows the Başlangıç limit. Stops are only shown and removed here: suggesting stops from
- * the map is web only for now.
+ * and the form in the list's place. "x/y konum" shows the Başlangıç limit. "Durak öner" finds the stops around the pin on
+ * the map; only the ticked ones are saved.
  */
 @Composable
 fun LocationsScreen(providerId: String, locationLimit: Int?, onBack: () -> Unit) {
@@ -186,11 +192,50 @@ private fun featureLabel(k: String): String = stringResource(
 )
 
 @Composable
+private fun modeName(mode: String): String =
+    stringResource(TransitTexts.mode(com.kursbul.core.model.TransitMode.entries.firstOrNull { it.name == mode } ?: com.kursbul.core.model.TransitMode.OTHER))
+
+private const val STOPS_PER_PAGE = 5
+
+@Composable
+private fun StopSuggestions(edit: LocationEdit, saved: AdminLocation, map: MapController, vm: LocationsViewModel) {
+    val s = edit.stops
+    val colors = KursbulTheme.colors
+    val scope = rememberCoroutineScope()
+    SecondaryButton(
+        text = stringResource(if (s.searching) R.string.ploc_stops_searching else R.string.ploc_stops_suggest),
+        onClick = { scope.launch { vm.suggestStops(map::stopsAround) } },
+        enabled = !s.searching && !s.saving,
+    )
+    s.note?.let { Text(stringResource(it), style = MaterialTheme.typography.bodyMedium, color = colors.ink) }
+    val found = s.found ?: return
+    if (found.isEmpty()) {
+        Text(stringResource(R.string.ploc_stops_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+    } else {
+        val have = saved.transitStops.map { NearbyStops.key(it.stopName, it.mode) }.toSet()
+        for (stop in found.drop(s.page * STOPS_PER_PAGE).take(STOPS_PER_PAGE)) {
+            val kept = stop.key in have
+            CheckRow(
+                text = stop.name,
+                checked = kept || stop.key in s.ticked,
+                onChange = { on -> if (!kept && !s.saving) vm.tickStop(stop.key, on) },
+                hint = listOfNotNull(modeName(stop.mode), stringResource(R.string.ploc_meters, stop.distanceM), if (kept) stringResource(R.string.ploc_stops_already) else null).joinToString(", "),
+            )
+        }
+        val pages = (found.size + STOPS_PER_PAGE - 1) / STOPS_PER_PAGE
+        if (pages > 1) PagerNav(current = s.page + 1, total = pages, onPage = { vm.stopPage(it - 1) })
+        PrimaryButton(text = stringResource(R.string.ploc_stops_keep), onClick = vm::keepStops, enabled = s.ticked.isNotEmpty(), busy = s.saving)
+    }
+    Text(stringResource(R.string.ploc_stops_credit), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+}
+
+@Composable
 private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
     val f = edit.form
     val e = edit.errors
     val colors = KursbulTheme.colors
     val gap = Arrangement.spacedBy(KursbulSpacing.s4)
+    val pinMap = rememberMapController()
     val cities = vm.state.collectAsStateWithLifecycle().value.cities
     PanelGroupCard(title = stringResource(R.string.ploc_sec_place), tone = PanelTone.CRAFTS) {
         Column(verticalArrangement = gap, modifier = Modifier.padding(top = KursbulSpacing.s3)) {
@@ -221,7 +266,7 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
                 LabeledDropdown(label = stringResource(R.string.ploc_candidate), options = edit.candidates.mapIndexed { i, c -> i to c.label }, selected = edit.candidate, onSelect = vm::pickCandidate)
             }
             Text(stringResource(R.string.ploc_map_title), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-            LocationPinMap(lat = f.latitude, lng = f.longitude, centre = edit.centre, onPin = vm::setPin)
+            LocationPinMap(lat = f.latitude, lng = f.longitude, centre = edit.centre, controller = pinMap, onPin = vm::setPin)
             ProblemLine(e["pin"])
             CheckRow(
                 text = stringResource(R.string.ploc_show_exact),
@@ -277,7 +322,7 @@ private fun LocationFormBody(edit: LocationEdit, vm: LocationsViewModel) {
                         }
                     }
                 }
-                Text(stringResource(R.string.ploc_transit_web), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                StopSuggestions(edit, saved, pinMap, vm)
             }
         }
     }

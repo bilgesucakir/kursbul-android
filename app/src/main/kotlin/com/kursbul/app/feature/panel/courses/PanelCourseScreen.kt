@@ -58,7 +58,7 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.SecondaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -223,8 +223,8 @@ private fun Header(course: ProviderCourse, busy: Boolean, onAction: (CourseActio
     var menu by remember { mutableStateOf(false) }
     D3Card(padding = androidx.compose.foundation.layout.PaddingValues(start = KursbulSpacing.s4, end = KursbulSpacing.s2, top = KursbulSpacing.s3, bottom = KursbulSpacing.s4)) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        if (status != null) StatusPill(text = stringResource(status.textRes()), kind = status.pill())
-        if (course.onAdminHold) StatusPill(text = stringResource(R.string.pc_hold), kind = PillKind.DANGER)
+        if (status != null) QuietPill(text = stringResource(status.textRes()), kind = status.pill())
+        if (course.onAdminHold) QuietPill(text = stringResource(R.string.pc_hold), kind = PillKind.DANGER)
         Text(text = typeLine(course), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.weight(1f))
         Box {
             val more = stringResource(R.string.pc_more)

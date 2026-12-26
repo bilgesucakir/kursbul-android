@@ -27,6 +27,7 @@ import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PrimaryButton
+import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
 import com.kursbul.app.ui.components.TypeDot
@@ -84,7 +85,7 @@ fun InterestsScreen(accountId: String, onBack: () -> Unit) {
                             style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold),
                             color = colors.muted,
                         )
-                        if (state.limitHit) MessageBox(MessageKind.INFO, pluralStringResource(R.plurals.interests_limit, state.max, state.max))
+                        if (state.limitHit) MessageBox(MessageKind.WARNING, pluralStringResource(R.plurals.interests_limit, state.max, state.max))
                         var anyMatch = false
                         for (type in INTEREST_TYPES) {
                             val all = sortByName(filterByName(groups[type].orEmpty(), state.query, locale), locale)
@@ -122,7 +123,7 @@ fun InterestsScreen(accountId: String, onBack: () -> Unit) {
                                 color = colors.muted,
                             )
                         }
-                        SecondaryButton(text = stringResource(R.string.interests_done), onClick = vm::closePicker, icon = R.drawable.ic_check)
+                        QuietButton(text = stringResource(R.string.interests_done), onClick = vm::closePicker, icon = R.drawable.ic_check)
                     }
                     if (state.changed) {
                         PrimaryButton(text = stringResource(R.string.action_save), onClick = vm::save, busy = state.busy, icon = R.drawable.ic_check)

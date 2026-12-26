@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Instagram: our own outline set, 24dp, tinted where it is used (no icon library). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M8.5,3.5h7a5,5 0 0 1 5,5v7a5,5 0 0 1 -5,5h-7a5,5 0 0 1 -5,-5v-7a5,5 0 0 1 5,-5z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M8.1,12a3.9,3.9 0 1 0 7.8,0a3.9,3.9 0 1 0 -7.8,0z"
+        android:strokeColor="#FF000000"
+        android:strokeWidth="1.9"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M16.3,6.8a0.9,0.9 0 1 0 1.8,0a0.9,0.9 0 1 0 -1.8,0z"
+        android:fillColor="#FF000000" />
+</vector>

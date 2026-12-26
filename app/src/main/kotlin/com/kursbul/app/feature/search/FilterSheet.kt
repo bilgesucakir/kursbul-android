@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.platform.PlaceResult
 import com.kursbul.app.platform.rememberLocationRequest
 import androidx.compose.ui.Modifier
@@ -60,6 +61,8 @@ import com.kursbul.core.search.EquipmentFilter
 import com.kursbul.core.search.Gender
 import com.kursbul.core.search.SearchFilters
 import com.kursbul.core.search.SearchSort
+import java.text.DecimalFormatSymbols
+import java.util.Locale
 
 private val COURSE_TYPES = listOf(CourseType.SPORTS, CourseType.ART, CourseType.MUSIC, CourseType.CRAFTS_HOBBIES, CourseType.EDUCATION)
 private val PROVIDER_TYPES = listOf(ProviderType.CLUB, ProviderType.SCHOOL, ProviderType.MUNICIPALITY, ProviderType.INDIVIDUAL)
@@ -327,9 +330,8 @@ private fun PriceBox(label: String, value: Int?, onValue: (Int?) -> Unit, modifi
         label = label,
         value = text,
         onValueChange = {
-            val digits = it.filter { c -> c.isDigit() }.take(7)
-            text = digits
-            val n = digits.toIntOrNull()
+            text = wholeInput(it, text, SearchFilters.MAX_PRICE)
+            val n = text.toIntOrNull()
             if (n != value) onValue(n)
         },
         modifier = modifier,
@@ -438,43 +440,53 @@ private fun RangeFields(title: String, min: String, max: String, onMin: (String)
 
 @Composable
 private fun WeeklyAndDates(f: SearchFilters, onChange: (SearchFilters) -> Unit) {
+    val locale = currentLocale()
     var s1 by rememberSaveable(f.minSessionsPerWeek) { mutableStateOf(f.minSessionsPerWeek?.toString().orEmpty()) }
     var s2 by rememberSaveable(f.maxSessionsPerWeek) { mutableStateOf(f.maxSessionsPerWeek?.toString().orEmpty()) }
-    var h1 by rememberSaveable(f.minHoursPerWeek) { mutableStateOf(f.minHoursPerWeek?.let { trimNumber(it) }.orEmpty()) }
-    var h2 by rememberSaveable(f.maxHoursPerWeek) { mutableStateOf(f.maxHoursPerWeek?.let { trimNumber(it) }.orEmpty()) }
+    var h1 by rememberSaveable(f.minHoursPerWeek) { mutableStateOf(f.minHoursPerWeek?.let { numberText(it, locale) }.orEmpty()) }
+    var h2 by rememberSaveable(f.maxHoursPerWeek) { mutableStateOf(f.maxHoursPerWeek?.let { numberText(it, locale) }.orEmpty()) }
     RangeFields(
         stringResource(R.string.group_sessions), s1, s2,
-        { s1 = it.filter(Char::isDigit).take(3); val n = s1.toIntOrNull(); if (n != f.minSessionsPerWeek) onChange(f.copy(minSessionsPerWeek = n)) },
-        { s2 = it.filter(Char::isDigit).take(3); val n = s2.toIntOrNull(); if (n != f.maxSessionsPerWeek) onChange(f.copy(maxSessionsPerWeek = n)) },
+        { s1 = wholeInput(it, s1, SearchFilters.MAX_SESSIONS); val n = s1.toIntOrNull(); if (n != f.minSessionsPerWeek) onChange(f.copy(minSessionsPerWeek = n)) },
+        { s2 = wholeInput(it, s2, SearchFilters.MAX_SESSIONS); val n = s2.toIntOrNull(); if (n != f.maxSessionsPerWeek) onChange(f.copy(maxSessionsPerWeek = n)) },
         decimal = false,
     )
     RangeFields(
         stringResource(R.string.group_hours), h1, h2,
-        { h1 = it.filter { c -> c.isDigit() || c == '.' }.take(5); val n = h1.toDoubleOrNull(); if (n != f.minHoursPerWeek) onChange(f.copy(minHoursPerWeek = n)) },
-        { h2 = it.filter { c -> c.isDigit() || c == '.' }.take(5); val n = h2.toDoubleOrNull(); if (n != f.maxHoursPerWeek) onChange(f.copy(maxHoursPerWeek = n)) },
+        { h1 = decimalInput(it, h1, SearchFilters.MAX_HOURS); val n = decimalValue(h1); if (n != f.minHoursPerWeek) onChange(f.copy(minHoursPerWeek = n)) },
+        { h2 = decimalInput(it, h2, SearchFilters.MAX_HOURS); val n = decimalValue(h2); if (n != f.maxHoursPerWeek) onChange(f.copy(maxHoursPerWeek = n)) },
         decimal = true,
     )
-    var d1 by rememberSaveable(f.dateFrom) { mutableStateOf(f.dateFrom.orEmpty()) }
-    var d2 by rememberSaveable(f.dateTo) { mutableStateOf(f.dateTo.orEmpty()) }
+    val from = f.dateFrom
+    val to = f.dateTo
     FilterGroup(stringResource(R.string.group_dates)) {
-        KursbulTextField(
-            label = stringResource(R.string.date_from), value = d1,
-            onValueChange = { d1 = it.filter { c -> c.isDigit() || c == '-' }.take(10); val ok = parseDate(d1); if (ok != f.dateFrom) onChange(f.copy(dateFrom = ok)) },
-            keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-        )
-        KursbulTextField(
-            label = stringResource(R.string.date_to), value = d2,
-            onValueChange = { d2 = it.filter { c -> c.isDigit() || c == '-' }.take(10); val ok = parseDate(d2); if (ok != f.dateTo) onChange(f.copy(dateTo = ok)) },
-            keyboardType = KeyboardType.Number, imeAction = ImeAction.Done,
-        )
+        DateField(stringResource(R.string.date_from), from.orEmpty(), { onChange(f.copy(dateFrom = it.ifEmpty { null })) }, clearable = true)
+        DateField(stringResource(R.string.date_to), to.orEmpty(), { onChange(f.copy(dateTo = it.ifEmpty { null })) }, invalid = from != null && to != null && to < from, clearable = true)
     }
 }
 
-/** `yyyy-MM-dd` when the text is a real date, else null (the filter is simply not set until it is). */
-internal fun parseDate(text: String): String? = runCatching { java.time.LocalDate.parse(text).toString() }.getOrNull()
+/** What a whole-number box holds after typing: digits only, and a number over [max] is not taken (the box keeps [old]). */
+internal fun wholeInput(typed: String, old: String, max: Int): String {
+    val digits = typed.filter(Char::isDigit)
+    return if (digits.isEmpty() || (digits.toIntOrNull() ?: Int.MAX_VALUE) <= max) digits else old
+}
 
-/** 2.0 -> "2", 1.5 -> "1.5". */
-internal fun trimNumber(n: Double): String = if (n == Math.floor(n)) n.toLong().toString() else n.toString()
+/** The same for a number that may have a comma or a dot ("1,5"). */
+internal fun decimalInput(typed: String, old: String, max: Int): String {
+    val text = typed.filter { it.isDigit() || it == ',' || it == '.' }
+    if (text.isEmpty()) return text
+    val n = decimalValue(text) ?: return old
+    return if (n <= max && text.length <= MAX_DECIMAL_CHARS) text else old
+}
+
+/** "1,5" and "1.5" are both one and a half. */
+internal fun decimalValue(text: String): Double? = text.replace(',', '.').toDoubleOrNull()
+
+private const val MAX_DECIMAL_CHARS = 6
+
+/** 2.0 -> "2", 1.5 -> "1,5" (English "1.5"). */
+internal fun numberText(n: Double, locale: Locale): String =
+    if (n == Math.floor(n)) n.toLong().toString() else n.toString().replace('.', DecimalFormatSymbols.getInstance(locale).decimalSeparator)
 
 @Composable
 private fun BranchPicker(state: Listed<Branch>?, selected: Set<Int>, isTr: Boolean, onToggle: (Int) -> Unit, onRetry: () -> Unit) {

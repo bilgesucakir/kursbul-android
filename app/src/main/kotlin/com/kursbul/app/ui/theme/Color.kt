@@ -74,8 +74,8 @@ class KursbulColors(
     val inkLight: Color,
     val faintLight: Color,
 ) {
-    /** The focus ring is the action blue on the page (`--focus`). */
-    val focus: Color get() = primary
+    /** The focus ring on the page (`--focus`): the action blue, the lighter link blue in dark. */
+    val focus: Color get() = primaryText
 
     /** The focus ring on the band is yellow (`.d3-band`). */
     val focusOnBand: Color get() = typeMusic
@@ -199,6 +199,3 @@ internal val DarkKursbulColors = KursbulColors(
     inkLight = Color(0xFF0D1726),
     faintLight = Color(0xFF66728A),
 )
-
-/** The colour of MapLibre's own default marker (the web venue maps use that marker unchanged). */
-internal val MapDefaultMarkerColor = Color(0xFF3FB1CE)

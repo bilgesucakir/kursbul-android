@@ -144,9 +144,10 @@ class SearchDecodingTest {
     @Test
     fun providerWithoutWorkingHoursAndNoCourses() {
         val provider = KursbulJson.decodeFromString<PublicProvider>(
-            """{"id":"p1","name":"Bireysel Eğitmen","providerType":"INDIVIDUAL","workingHours":null,"venues":[],"serviceAreas":[],"publishedCourseCount":0,"courses":[]}""",
+            """{"id":"p1","name":"Bireysel Eğitmen","providerType":"INDIVIDUAL","workingHours":null,"socialLinks":null,"venues":[],"serviceAreas":[],"publishedCourseCount":0,"courses":[]}""",
         )
         assertNull(provider.workingHours)
+        assertNull(provider.socialLinks)
         assertTrue(provider.courses.isEmpty())
         assertNull(provider.contact)
     }

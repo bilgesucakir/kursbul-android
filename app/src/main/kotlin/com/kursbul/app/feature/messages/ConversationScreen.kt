@@ -70,6 +70,7 @@ import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -335,10 +336,10 @@ private fun DayPill(day: ThreadItem.Day) {
         Text(
             text = dayLabel(day.date),
             style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-            color = colors.ink,
+            color = colors.primaryText,
             modifier = Modifier
                 .padding(top = KursbulSpacing.s2)
-                .background(colors.typeMusic.copy(alpha = 0.22f).compositeOver(colors.surface), KursbulShapes.pill)
+                .background(colors.primarySoft.compositeOver(colors.surface), KursbulShapes.pill)
                 .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
         )
     }
@@ -453,10 +454,10 @@ private fun ThreadFooter(
                     text = stringResource(if (conversation.blockedByMe) R.string.msg_blocked_by_me else R.string.msg_cannot_send),
                     style = MaterialTheme.typography.bodyMedium,
                     color = colors.muted,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).background(colors.field, KursbulShapes.card).padding(horizontal = 14.dp, vertical = 11.dp),
                 )
                 if (conversation.blockedByMe) {
-                    QuietButton(text = stringResource(R.string.msg_unblock), onClick = onUnblock, enabled = !state.busy, icon = R.drawable.ic_undo)
+                    SecondaryButton(text = stringResource(R.string.msg_unblock), onClick = onUnblock, enabled = !state.busy, icon = R.drawable.ic_undo)
                 }
             }
         }
@@ -529,7 +530,7 @@ private fun BlockDialog(busy: Boolean, onConfirm: () -> Unit, onCancel: () -> Un
     val colors = KursbulTheme.colors
     AlertDialog(
         onDismissRequest = { if (!busy) onCancel() },
-        containerColor = colors.surface,
+        containerColor = colors.raised,
         shape = KursbulShapes.card,
         title = { Text(text = stringResource(R.string.msg_block_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) },
         text = { Text(text = stringResource(R.string.msg_block_text), style = MaterialTheme.typography.bodyLarge, color = colors.ink) },

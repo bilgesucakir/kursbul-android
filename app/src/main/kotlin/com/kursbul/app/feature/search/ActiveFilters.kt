@@ -61,7 +61,7 @@ fun activeChips(f: SearchFilters, res: Resources, names: ChipNames = ChipNames()
     }
     f.cityId?.let { add("city", names.city.orEmpty()) { x -> x.copy(cityId = null, districtId = null) } }
     f.districtId?.let { add("district", names.district.orEmpty()) { x -> x.copy(districtId = null) } }
-    f.lat?.let { add("point", res.getString(R.string.tag_near_me, trimNumber(f.radiusKm ?: 10.0))) { x -> x.copy(lat = null, lng = null, radiusKm = null, sort = if (x.sort == SearchSort.DISTANCE) null else x.sort) } }
+    f.lat?.let { add("point", res.getString(R.string.tag_near_me, numberText(f.radiusKm ?: 10.0, res.configuration.locales[0]))) { x -> x.copy(lat = null, lng = null, radiusKm = null, sort = if (x.sort == SearchSort.DISTANCE) null else x.sort) } }
     f.neighborhoodId?.let { add("neighborhood", names.neighborhood.orEmpty()) { x -> x.copy(neighborhoodId = null) } }
     for (t in f.types) add("type-$t", res.text(EnumTexts.type(t))) { it.copy(types = it.types - t, branchIds = emptySet()) }
     if (f.branchIds.isNotEmpty()) {
@@ -90,8 +90,8 @@ fun activeChips(f: SearchFilters, res: Resources, names: ChipNames = ChipNames()
     if (f.noExtraFees) add("noExtraFees", res.getString(R.string.filter_no_extra_fees)) { it.copy(noExtraFees = false) }
     f.minSessionsPerWeek?.let { add("minSessions", res.getString(R.string.tag_sessions_min, it.toString())) { x -> x.copy(minSessionsPerWeek = null) } }
     f.maxSessionsPerWeek?.let { add("maxSessions", res.getString(R.string.tag_sessions_max, it.toString())) { x -> x.copy(maxSessionsPerWeek = null) } }
-    f.minHoursPerWeek?.let { add("minHours", res.getString(R.string.tag_hours_min, trimNumber(it))) { x -> x.copy(minHoursPerWeek = null) } }
-    f.maxHoursPerWeek?.let { add("maxHours", res.getString(R.string.tag_hours_max, trimNumber(it))) { x -> x.copy(maxHoursPerWeek = null) } }
+    f.minHoursPerWeek?.let { add("minHours", res.getString(R.string.tag_hours_min, numberText(it, res.configuration.locales[0]))) { x -> x.copy(minHoursPerWeek = null) } }
+    f.maxHoursPerWeek?.let { add("maxHours", res.getString(R.string.tag_hours_max, numberText(it, res.configuration.locales[0]))) { x -> x.copy(maxHoursPerWeek = null) } }
     f.dateFrom?.let { add("dateFrom", res.getString(R.string.tag_date_from, it)) { x -> x.copy(dateFrom = null) } }
     f.dateTo?.let { add("dateTo", res.getString(R.string.tag_date_to, it)) { x -> x.copy(dateTo = null) } }
     for (p in f.periodTypes) add("period-$p", res.text(EnumTexts.period(p))) { it.copy(periodTypes = it.periodTypes - p) }

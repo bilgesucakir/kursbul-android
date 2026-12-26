@@ -2,9 +2,12 @@ package com.kursbul.app.feature.mycourses
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -12,11 +15,14 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -34,6 +40,7 @@ import com.kursbul.app.platform.openInBrowser
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.BandLead
 import com.kursbul.app.ui.components.BandTitle
+import com.kursbul.app.ui.components.BarCard
 import com.kursbul.app.ui.components.BirthDateFields
 import com.kursbul.app.ui.components.ConsentRow
 import com.kursbul.app.ui.components.D3Card
@@ -48,6 +55,7 @@ import com.kursbul.app.ui.components.SegmentedSwitch
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.resolve
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.applications.ApplyField
@@ -91,7 +99,7 @@ fun JoinCourseScreen(account: Account, onBack: () -> Unit, onSent: () -> Unit) {
             if (lookup == null) {
                 D3Card {
                     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                        Text(stringResource(R.string.join_intro), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+                        Text(stringResource(R.string.join_intro), style = MaterialTheme.typography.bodyLarge, color = colors.muted)
                         KursbulTextField(
                             label = stringResource(R.string.join_code_label),
                             value = state.codeInput,
@@ -101,20 +109,29 @@ fun JoinCourseScreen(account: Account, onBack: () -> Unit, onSent: () -> Unit) {
                             keyboardType = KeyboardType.Ascii,
                             imeAction = ImeAction.Go,
                             onImeAction = vm::find,
+                            code = true,
                         )
                         PrimaryButton(text = stringResource(R.string.join_find), onClick = vm::find, busy = state.looking)
                     }
                 }
-                SectionCard(title = stringResource(R.string.join_info_title), accent = colors.typeMusic) {
-                    for ((t, x) in listOf(
+                BarCard(bar = colors.typeMusic) {
+                    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
+                    Text(stringResource(R.string.join_info_title), style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black), color = colors.ink, modifier = Modifier.semantics { heading() })
+                    listOf(
                         R.string.join_point_1_title to R.string.join_point_1_text,
                         R.string.join_point_2_title to R.string.join_point_2_text,
                         R.string.join_point_3_title to R.string.join_point_3_text,
-                    )) {
-                        Column {
-                            Text(stringResource(t), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+                    ).forEachIndexed { index, (t, x) ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                        Box(Modifier.size(KursbulSpacing.typeDot).background(colors.primarySoft, KursbulShapes.pill), contentAlignment = Alignment.Center) {
+                            Text((index + 1).toString(), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black), color = colors.primaryText)
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(t), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink)
                             Text(stringResource(x), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                         }
+                        }
+                    }
                     }
                 }
             } else {
@@ -189,7 +206,7 @@ fun JoinCourseScreen(account: Account, onBack: () -> Unit, onSent: () -> Unit) {
                         relError?.let { FieldError(it) }
                     }
                 }
-                SectionCard(title = stringResource(R.string.apply_consents_title), accent = colors.typeEducation) {
+                SectionCard(title = stringResource(R.string.apply_consents_title), accent = colors.typeCrafts) {
                     val versions = state.versions
                     ConsentRow(
                         checked = state.form.privacyConsent,

@@ -11,12 +11,14 @@ import com.kursbul.core.applications.Apply
 import com.kursbul.core.applications.ApplyErrors
 import com.kursbul.core.applications.ApplyField
 import com.kursbul.core.applications.ApplyForm
+import com.kursbul.core.applications.ApplyLimits
 import com.kursbul.core.applications.Join
 import com.kursbul.core.model.Account
 import com.kursbul.core.model.ApplicantGender
 import com.kursbul.core.model.GuardianRelationship
 import com.kursbul.core.model.JoinLookup
 import com.kursbul.core.model.LegalVersions
+import com.kursbul.core.validation.NAME_MAX
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,8 +122,8 @@ class JoinCourseViewModel(
         }
     }
 
-    fun setFirstName(v: String) = edit { it.copy(firstName = v) }
-    fun setLastName(v: String) = edit { it.copy(lastName = v) }
+    fun setFirstName(v: String) = edit { it.copy(firstName = v.take(NAME_MAX)) }
+    fun setLastName(v: String) = edit { it.copy(lastName = v.take(NAME_MAX)) }
     fun setBirthDate(day: Int?, month: Int?, year: Int?) {
         _state.update { it.copy(day = day, month = month, year = year) }
         val iso = if (day != null && month != null && year != null) "%04d-%02d-%02d".format(year, month, day) else ""
@@ -129,9 +131,9 @@ class JoinCourseViewModel(
     }
     fun setGender(v: ApplicantGender) = edit { it.copy(gender = v) }
     fun setGrade(v: Int) = edit { it.copy(grade = v) }
-    fun setGuardianFirstName(v: String) = edit { it.copy(guardianFirstName = v) }
-    fun setGuardianLastName(v: String) = edit { it.copy(guardianLastName = v) }
-    fun setGuardianPhone(v: String) = edit { it.copy(guardianPhone = v) }
+    fun setGuardianFirstName(v: String) = edit { it.copy(guardianFirstName = v.take(NAME_MAX)) }
+    fun setGuardianLastName(v: String) = edit { it.copy(guardianLastName = v.take(NAME_MAX)) }
+    fun setGuardianPhone(v: String) = edit { it.copy(guardianPhone = v.take(ApplyLimits.PHONE)) }
     fun setGuardianRelationship(v: GuardianRelationship) = edit { it.copy(guardianRelationship = v) }
     fun setPrivacyConsent(v: Boolean) = edit { it.copy(privacyConsent = v) }
     fun setGuardianConsent(v: Boolean) = edit { it.copy(guardianConsent = v) }
@@ -176,6 +178,7 @@ class JoinCourseViewModel(
         "GRADE_REQUIRED", "GRADE_OUT_OF_RANGE", "GRADE_EDUCATION_ONLY" -> ApplyField.GRADE
         "GUARDIAN_REQUIRED" -> ApplyField.GUARDIAN_FIRST_NAME
         "GUARDIAN_CONSENT_REQUIRED" -> ApplyField.GUARDIAN_CONSENT
+        "INVALID_PHONE" -> ApplyField.GUARDIAN_PHONE
         else -> null
     }
 

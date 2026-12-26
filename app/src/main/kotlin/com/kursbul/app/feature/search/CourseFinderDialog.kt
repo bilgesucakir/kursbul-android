@@ -1,10 +1,17 @@
 package com.kursbul.app.feature.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulType
@@ -144,12 +151,35 @@ fun CourseFinderDialog(reference: ReferenceViewModel, onClose: () -> Unit, onSee
 
 @Composable
 private fun Question(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleLarge,
-        color = KursbulTheme.colors.ink,
-        modifier = Modifier.semantics { heading() },
-    )
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+        Box(Modifier.size(width = 7.dp, height = 24.dp).background(KursbulTheme.colors.primary, KursbulShapes.pill))
+        Text(
+            text = text,
+            style = MaterialTheme.typography.titleLarge,
+            color = KursbulTheme.colors.ink,
+            modifier = Modifier.weight(1f).semantics { heading() },
+        )
+    }
+}
+
+/** One answer as a full-width row with an arrow (web `.finder.d3 .opt`); the chosen one is blue. */
+@Composable
+private fun OptionRow(text: String, chosen: Boolean, onClick: () -> Unit) {
+    val colors = KursbulTheme.colors
+    val ink = if (chosen) colors.onPrimary else colors.ink
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(KursbulShapes.pill)
+            .background(if (chosen) colors.primary else colors.surface)
+            .selectable(selected = chosen, role = Role.RadioButton, onClick = onClick)
+            .heightIn(min = 60.dp)
+            .padding(horizontal = KursbulSpacing.s5, vertical = KursbulSpacing.s3),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(text = text, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = ink, modifier = Modifier.weight(1f))
+        Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = ink, modifier = Modifier.size(KursbulSpacing.icon))
+    }
 }
 
 @Composable
@@ -158,11 +188,8 @@ private fun FinderQuestion(state: FinderState, vm: FinderViewModel, reference: R
     when (state.step) {
         FinderStep.WHO -> {
             Question(stringResource(R.string.finder_who_question))
-            SingleChips(
-                listOf(FinderWho.SELF to stringResource(R.string.finder_who_self), FinderWho.CHILD to stringResource(R.string.finder_who_child)),
-                a.who,
-                { vm.setWho(it) },
-            )
+            OptionRow(stringResource(R.string.finder_who_self), a.who == FinderWho.SELF) { vm.setWho(FinderWho.SELF) }
+            OptionRow(stringResource(R.string.finder_who_child), a.who == FinderWho.CHILD) { vm.setWho(FinderWho.CHILD) }
         }
         FinderStep.AGE -> {
             Question(stringResource(if (a.who == FinderWho.CHILD) R.string.finder_age_question_child else R.string.finder_age_question_self))
@@ -184,11 +211,8 @@ private fun FinderQuestion(state: FinderState, vm: FinderViewModel, reference: R
         FinderStep.PLACE -> PlaceStep(state, vm, reference)
         FinderStep.FORMAT -> {
             Question(stringResource(R.string.finder_format_question))
-            SingleChips(
-                listOf(LessonFormat.GROUP to stringResource(R.string.finder_format_group), LessonFormat.ONE_TO_ONE to stringResource(R.string.finder_format_one_to_one)),
-                a.format,
-                { vm.chooseFormat(it) },
-            )
+            OptionRow(stringResource(R.string.finder_format_group), a.format == LessonFormat.GROUP) { vm.chooseFormat(LessonFormat.GROUP) }
+            OptionRow(stringResource(R.string.finder_format_one_to_one), a.format == LessonFormat.ONE_TO_ONE) { vm.chooseFormat(LessonFormat.ONE_TO_ONE) }
         }
     }
 }

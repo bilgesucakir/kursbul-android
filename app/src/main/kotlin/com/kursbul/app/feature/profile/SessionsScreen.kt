@@ -22,8 +22,8 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.search.currentLocale
 import com.kursbul.app.ui.components.DangerButton
-import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.FieldBlock
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -50,7 +50,7 @@ fun SessionsScreen(accountId: String, onBack: () -> Unit) {
     PageFrame(header = { BackTitleRow(stringResource(R.string.sessions_title), onBack) }, refreshing = state.refreshing, onRefresh = vm::refresh) {
         if (state.ended) MessageBox(MessageKind.SUCCESS, stringResource(R.string.sessions_ended))
         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
-        SectionCard(title = stringResource(R.string.sessions_title)) {
+        SectionCard(title = stringResource(R.string.sessions_title), accent = KursbulTheme.colors.typeArt) {
             val list = state.sessions
             when {
                 state.loadError != null -> ErrorState(
@@ -59,14 +59,14 @@ fun SessionsScreen(accountId: String, onBack: () -> Unit) {
                     onRetry = vm::load,
                 )
                 list == null -> LoadingBlock()
-                list.isEmpty() -> EmptyState(title = stringResource(R.string.sessions_empty), text = null)
-                else -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
+                list.isEmpty() -> Text(stringResource(R.string.sessions_empty), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.ink)
+                else -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     for (s in list) {
                         SessionRow(s, locale, busy = state.busy, onEnd = { vm.end(s.id) })
                     }
                 }
             }
-            DangerButton(text = stringResource(R.string.sessions_end_all), onClick = vm::endAll, enabled = !state.busy, icon = R.drawable.ic_leave)
+            DangerButton(text = stringResource(R.string.sessions_end_all), onClick = vm::endAll, enabled = !state.busy, icon = R.drawable.ic_leave, soft = true)
         }
     }
 }
@@ -75,6 +75,7 @@ fun SessionsScreen(accountId: String, onBack: () -> Unit) {
 private fun SessionRow(session: SessionInfo, locale: java.util.Locale, busy: Boolean, onEnd: () -> Unit) {
     val colors = KursbulTheme.colors
     // One row per session (owner 2026-12-20): the text on the left, a red icon-only "Oturumu kapat" on the right
+    FieldBlock {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
@@ -99,14 +100,15 @@ private fun SessionRow(session: SessionInfo, locale: java.util.Locale, busy: Boo
             enabled = !busy,
             modifier = Modifier.size(KursbulSpacing.target),
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = colors.danger,
-                contentColor = colors.onDanger,
-                disabledContainerColor = colors.danger.copy(alpha = 0.5f),
-                disabledContentColor = colors.onDanger,
+                containerColor = colors.errorSoft,
+                contentColor = colors.error,
+                disabledContainerColor = colors.errorSoft.copy(alpha = 0.05f),
+                disabledContentColor = colors.error.copy(alpha = 0.5f),
             ),
         ) {
             Icon(painter = painterResource(R.drawable.ic_leave), contentDescription = stringResource(R.string.sessions_end))
         }
+    }
     }
     }
 }

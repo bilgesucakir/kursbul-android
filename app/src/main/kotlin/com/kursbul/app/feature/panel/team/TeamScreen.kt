@@ -32,7 +32,7 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Membership
@@ -79,7 +79,7 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
                                     color = colors.ink,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                StatusPill(text = roleName(m.role), kind = if (m.role == "OWNER") PillKind.SUCCESS else PillKind.NEUTRAL)
+                                QuietPill(text = roleName(m.role), kind = if (m.role == "OWNER") PillKind.SUCCESS else PillKind.NEUTRAL)
                             }
                             Text(m.email, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                             m.joinedAt?.let { Text(stringResource(R.string.pteam_joined, DATE.format(it.atZone(TR_ZONE))), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
@@ -97,7 +97,7 @@ fun TeamScreen(providerId: String, owner: Boolean, myAccountId: String, membersh
                         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                                 Text(i.email, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink, modifier = Modifier.weight(1f, fill = false))
-                                StatusPill(text = roleName(i.role), kind = PillKind.NEUTRAL)
+                                QuietPill(text = roleName(i.role), kind = PillKind.NEUTRAL)
                             }
                             i.expiresAt?.let { Text(expiry(it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
                             QuietButton(text = stringResource(R.string.pteam_revoke), onClick = { vm.revoke(i) }, icon = R.drawable.ic_x_circle, danger = true)

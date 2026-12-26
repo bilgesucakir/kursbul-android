@@ -323,6 +323,8 @@ public data class PublicVenue(
     val place: PublicPlace? = null,
     val exact: ExactVenue? = null,
     val primary: Boolean = false,
+    /** Nearby stops, only when the kurum shows the exact address. */
+    val transitStops: List<PublicTransitStop>? = null,
 )
 
 /** `GET /providers/{providerId}/public`: the kurum page with its published courses as cards (newest first, at most 50). */
@@ -334,6 +336,8 @@ public data class PublicProvider(
     val description: String? = null,
     val contact: ProviderContact? = null,
     val website: String? = null,
+    /** Platform key ("instagram", "facebook", "x", "youtube", "tiktok", "linkedin", "other") to the address the kurum typed; the API sends null when there is none. */
+    val socialLinks: Map<String, String>? = null,
     val workingHours: WorkingHours? = null,
     val workingHoursText: String? = null,
     val logo: ImageRef? = null,

@@ -310,6 +310,7 @@
     <string name="badge_free_trial">Ücretsiz deneme dersi var</string>
     <string name="badge_tryout">Seçme (deneme) gerekir</string>
     <string name="badge_para">Para spor (uyarlanmış spor)</string>
+    <string name="course_plan">Program, ücret ve ekipman</string>
     <string name="course_schedule">Program</string>
     <string name="course_schedule_none">Program bilgisi yok.</string>
     <plurals name="course_sessions">
@@ -331,6 +332,7 @@
     <string name="equipment_cost">Yaklaşık maliyet</string>
     <string name="course_place">Yer</string>
     <string name="course_place_only_district">Kurs yerinin tam adresi kurs sayfasında gösterilmiyor; yalnızca bölgesi görünür.</string>
+    <string name="course_know">Gelmeden önce bilmeniz gerekenler</string>
     <string name="course_access">Erişilebilirlik</string>
     <string name="access_approach">Yaklaşım</string>
     <string name="access_types">Desteklenen engel türleri</string>
@@ -354,6 +356,12 @@
     <string name="provider_load_error">Kurum yüklenemedi.</string>
     <string name="provider_about">Hakkında</string>
     <string name="provider_contact">İletişim</string>
+    <plurals name="provider_course_count">
+        <item quantity="one">%1$d kurs</item>
+        <item quantity="other">%1$d kurs</item>
+    </plurals>
+    <string name="social_other">Diğer bağlantı</string>
+    <string name="social_link_cd">%1$s: %2$s</string>
     <string name="provider_website">İnternet sitesi</string>
     <string name="provider_hours">Çalışma saatleri</string>
     <string name="provider_closed">Kapalı</string>
@@ -549,8 +557,8 @@
     <string name="range_min">En az</string>
     <string name="range_max">En çok</string>
     <string name="group_dates">Tarih aralığı</string>
-    <string name="date_from">Başlangıç (YYYY-AA-GG)</string>
-    <string name="date_to">Bitiş (YYYY-AA-GG)</string>
+    <string name="date_from">Başlangıç</string>
+    <string name="date_to">Bitiş</string>
     <string name="tag_sessions_min">Haftada en az %1$s ders</string>
     <string name="tag_sessions_max">Haftada en çok %1$s ders</string>
     <string name="tag_hours_min">Haftada en az %1$s saat</string>
@@ -762,6 +770,12 @@
     <string name="apps_load_error">Başvurularınız yüklenemedi.</string>
     <string name="apps_empty_title">Henüz başvurunuz yok.</string>
     <string name="apps_empty_text">Bir kurs bulup başvurduğunuzda başvurularınız burada görünür.</string>
+    <string name="apps_flow_title">Başvuru nasıl ilerler?</string>
+    <string name="apps_flow_sent">Başvurunuz kuruma ulaşır.</string>
+    <string name="apps_flow_review">Kurum başvurunuzu okur; sorusu olursa mesaj gönderir.</string>
+    <string name="apps_flow_tryout">Bazı kurslar önce bir seçme ya da tanışma dersi ister.</string>
+    <string name="apps_flow_accepted">Kabul edilirseniz kurs Kurslarım sayfanıza gelir.</string>
+    <string name="apps_flow_note">Her adımda size bildirim gelir. Yanıt beklerken başvurunuzu geri çekebilirsiniz.</string>
     <string name="apps_empty_action">Kurs ara</string>
     <string name="apps_empty_filter_title">Bu durumda başvurunuz yok.</string>
     <string name="apps_empty_filter_text">Başka bir duruma bakın ya da tümünü gösterin.</string>
@@ -1061,7 +1075,7 @@
     <string name="mycourses_space_2">Yaklaşan ve geçmiş etkinlikler</string>
     <string name="mycourses_space_3">Kurumla mesajlaşma</string>
     <string name="mycourses_space_note">Kurumdan bir davet kodu aldıysanız Davet kodu ile katıl düğmesiyle kursa katılabilirsiniz.</string>
-    <string name="mycourses_open_space">%1$s kurs alanını aç</string>
+    <string name="mycourses_go_space">Kurs alanına git</string>
     <string name="mycourses_place">Yer: %1$s</string>
     <string name="space_label">Kurs alanı</string>
     <string name="space_load_error">Kurs alanı yüklenemedi</string>
@@ -1082,7 +1096,6 @@
     <string name="space_no_past">Geçmiş etkinlik yok.</string>
     <string name="space_more">Daha fazla göster</string>
     <string name="space_open_link">Bağlantıyı aç</string>
-    <string name="space_week_title">Haftalık ders programı</string>
     <string name="space_no_schedule">Kurum henüz ders programı eklemedi.</string>
     <string name="space_no_student">Kurum sizi henüz öğrenci olarak eklemedi; bu yüzden yoklama ve aidat gösterilemiyor.</string>
     <string name="space_att_title">Dersler</string>
@@ -1161,8 +1174,8 @@
     <string name="notif_course_unavailable">Başvurduğunuz kurs artık yayında değil</string>
     <string name="notif_health_withdrawn">Bir başvuran sağlık bilgisi onayını geri çekti</string>
     <string name="notif_new_application">Yeni başvuru</string>
-    <string name="notif_dues_first">%1$s için bu ayın aidatı her ayın %2$d. ile %3$d. günü arasında ödenir.</string>
-    <string name="notif_dues_last">%1$s için bu ayın aidatının son ödeme günü bugün (%2$d).</string>
+    <string name="notif_dues_first">%1$s aidat ödeme tarihi: %2$s</string>
+    <string name="notif_dues_last">%1$s için bu ayın aidatının son ödeme günü bugün.</string>
     <string name="notif_other">Yeni bildirim</string>
     <string name="notif_app_submitted">Başvurunuz alındı</string>
     <string name="notif_app_in_review">Başvurunuz inceleniyor</string>

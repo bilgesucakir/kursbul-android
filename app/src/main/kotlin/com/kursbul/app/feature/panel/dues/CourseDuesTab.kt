@@ -48,7 +48,7 @@ import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -255,8 +255,8 @@ private fun RecordedSection(records: List<DuesRecord>, vm: CourseDuesViewModel) 
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
                     Text(stringResource(R.string.pdu_paid_on_day, day(r.paidOn)), style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.weight(1f))
-                    if (r.cancelled) StatusPill(stringResource(R.string.pdu_status_cancelled), PillKind.NEUTRAL)
-                    else if (r.differentAmountEntered) StatusPill(stringResource(R.string.pdu_different), PillKind.WARNING)
+                    if (r.cancelled) QuietPill(stringResource(R.string.pdu_status_cancelled), PillKind.NEUTRAL)
+                    else if (r.differentAmountEntered) QuietPill(stringResource(R.string.pdu_different), PillKind.WARNING)
                 }
                 if (vm.billing == BillingPeriod.PER_TERM || vm.billing == BillingPeriod.PER_SESSION) {
                     Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel), style = MaterialTheme.typography.bodySmall, color = colors.muted)

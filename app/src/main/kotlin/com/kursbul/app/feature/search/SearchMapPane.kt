@@ -301,12 +301,14 @@ private fun MapCourseList(
     modifier: Modifier = Modifier,
 ) {
     val colors = KursbulTheme.colors
-    LazyColumn(modifier = modifier.background(colors.surface), contentPadding = PaddingValues(vertical = KursbulSpacing.s2)) {
+    LazyColumn(modifier = modifier.background(colors.surface), contentPadding = PaddingValues(vertical = KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
         item(key = "title") {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
                 modifier = Modifier.fillMaxWidth().padding(start = KursbulSpacing.s4, end = KursbulSpacing.s2),
             ) {
+                Box(Modifier.size(width = 7.dp, height = 23.dp).background(colors.typeEducation, KursbulShapes.pill))
                 Text(
                     text = if (place == null) stringResource(R.string.map_list_title) else stringResource(R.string.map_place_title, place.courseCount),
                     style = MaterialTheme.typography.titleMedium,
@@ -500,9 +502,12 @@ private fun MapCourseRow(course: MapCourse, onClick: () -> Unit) {
     val colors = KursbulTheme.colors
     Row(
         modifier = Modifier
+            .padding(horizontal = KursbulSpacing.s4)
             .fillMaxWidth()
+            .clip(KursbulShapes.card)
+            .background(colors.field)
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s2),
+            .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s2),
         horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
         verticalAlignment = Alignment.CenterVertically,
     ) {

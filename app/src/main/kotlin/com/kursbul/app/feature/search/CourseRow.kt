@@ -40,12 +40,12 @@ import com.kursbul.core.model.CourseCard
 
 /**
  * One course as a card (the web `CourseRowD3`): a square in the course type's colour with the kurum's initials (the search answer carries no
- * logo), the branch as a small pill, the name, the kurum, small facts with icons (place, ages and format, days and times), a status pill, then
+ * logo), the branch as a small pill, the name, the kurum, small facts (place, ages and format, days and times), a status pill, then
  * the price and the heart on the right. Colour is never the only signal: the branch and the kurum are written out.
- * [onHeart] is null when the heart is not shown.
+ * [onHeart] is null when the heart is not shown. [inCard]: the row sits inside a white card (the kurum page), so it has no sides of its own.
  */
 @Composable
-fun CourseRow(card: CourseCard, onOpen: () -> Unit, onHeart: (() -> Unit)?, modifier: Modifier = Modifier, saved: Boolean = false) {
+fun CourseRow(card: CourseCard, onOpen: () -> Unit, onHeart: (() -> Unit)?, modifier: Modifier = Modifier, saved: Boolean = false, inCard: Boolean = false) {
     val colors = KursbulTheme.colors
     val resources = LocalResources.current
     val locale = currentLocale()
@@ -59,7 +59,7 @@ fun CourseRow(card: CourseCard, onOpen: () -> Unit, onHeart: (() -> Unit)?, modi
             .clip(KursbulShapes.card)
             .background(colors.surface)
             .clickable(role = Role.Button, onClick = onOpen)
-            .padding(KursbulSpacing.s4),
+            .padding(horizontal = if (inCard) 0.dp else KursbulSpacing.s4, vertical = if (inCard) KursbulSpacing.s2 else KursbulSpacing.s4),
         horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
         verticalAlignment = Alignment.Top,
     ) {
@@ -81,9 +81,9 @@ fun CourseRow(card: CourseCard, onOpen: () -> Unit, onHeart: (() -> Unit)?, modi
             )
             Text(text = card.provider.name, style = MaterialTheme.typography.bodyLarge, color = colors.muted)
             Column(modifier = Modifier.padding(top = KursbulSpacing.s1), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-                Fact(R.drawable.ic_pin, place)
-                Fact(R.drawable.ic_user, people)
-                Fact(R.drawable.ic_clock, time)
+                Fact(place)
+                Fact(people)
+                Fact(time, strong = true)
             }
             when {
                 !card.acceptingApplications -> StatusPill(stringResource(R.string.course_not_accepting), PillKind.NEUTRAL, Modifier.padding(top = KursbulSpacing.s1))
@@ -94,6 +94,22 @@ fun CourseRow(card: CourseCard, onOpen: () -> Unit, onHeart: (() -> Unit)?, modi
             if (onHeart != null) HeartButton(onClick = onHeart, saved = saved)
             PriceBlock(card = card, textAlign = TextAlign.End)
         }
+    }
+}
+
+/** The heart beside a course's name on the band (web `.heart-slot`): a glass circle; white with the saved coral once saved. */
+@Composable
+fun BandHeart(onClick: () -> Unit, saved: Boolean = false) {
+    val colors = KursbulTheme.colors
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier.size(KursbulSpacing.fieldBox).background(if (saved) colors.onBand else colors.glassStrong, KursbulShapes.pill),
+    ) {
+        Icon(
+            painter = painterResource(if (saved) R.drawable.ic_heart_filled else R.drawable.ic_heart),
+            contentDescription = stringResource(if (saved) R.string.course_unsave else R.string.course_save),
+            tint = if (saved) colors.saved else colors.onBand,
+        )
     }
 }
 
@@ -111,19 +127,16 @@ fun HeartButton(onClick: () -> Unit, modifier: Modifier = Modifier, saved: Boole
 
 
 @Composable
-private fun Fact(icon: Int, text: String) {
+private fun Fact(text: String, strong: Boolean = false) {
     if (text.isEmpty()) return
     val colors = KursbulTheme.colors
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        Icon(painter = painterResource(icon), contentDescription = null, tint = colors.faint, modifier = Modifier.size(16.dp))
-        Text(
-            text = text,
-            style = MaterialTheme.typography.bodySmall,
-            color = colors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodySmall,
+        color = if (strong) colors.ink else colors.muted,
+        maxLines = if (strong) 2 else 1,
+        overflow = TextOverflow.Ellipsis,
+    )
 }
 
 /** The price of a card: "Ücretsiz", "₺1.800/ay" (the real price struck through when a discount is on), or the "ask the kurum" sentence. */
@@ -133,7 +146,7 @@ fun PriceBlock(card: CourseCard, textAlign: TextAlign, nowStyle: TextStyle = Mat
     val line = PriceFormat.line(card, currentLocale(), priceUnits())
     Column(horizontalAlignment = if (textAlign == TextAlign.End) Alignment.End else Alignment.Start) {
         when (line) {
-            PriceLine.Free -> Text(stringResource(R.string.price_free), style = nowStyle, color = colors.success, textAlign = textAlign)
+            PriceLine.Free -> StatusPill(stringResource(R.string.price_free), PillKind.SUCCESS)
             PriceLine.Unknown -> Text(stringResource(R.string.price_unknown), style = MaterialTheme.typography.bodySmall, color = colors.muted, textAlign = textAlign)
             is PriceLine.Amount -> {
                 line.old?.let {

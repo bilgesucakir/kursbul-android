@@ -91,17 +91,20 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
                     // The kurum side has it as a tab: no back there
                     onBack?.let { BackChip(it) }
                     BandTitle(stringResource(R.string.tab_notifications))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
-                    ) {
-                        Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                            FilterChip(stringResource(R.string.notif_all), on = !state.onlyUnread) { vm.showUnread(false) }
-                            FilterChip(stringResource(R.string.notif_unread), on = state.onlyUnread) { vm.showUnread(true) }
-                        }
-                        if (state.hasUnread) MarkAllButton(busy = state.busy, onClick = vm::markAll)
+                }
+            }
+            // Under the band, the chosen one blue (web .seg)
+            item(key = "filter") {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = KursbulSpacing.s4).padding(top = KursbulSpacing.s2),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+                ) {
+                    Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                        FilterChip(stringResource(R.string.notif_all), on = !state.onlyUnread) { vm.showUnread(false) }
+                        FilterChip(stringResource(R.string.notif_unread), on = state.onlyUnread) { vm.showUnread(true) }
                     }
+                    if (state.hasUnread) MarkAllButton(busy = state.busy, onClick = vm::markAll)
                 }
             }
             val lift = Modifier.padding(horizontal = KursbulSpacing.s4)
@@ -113,7 +116,13 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
                 }
                 state.items.isEmpty() -> item(key = "empty") {
                     D3Card(modifier = lift) {
-                        EmptyState(title = stringResource(if (state.onlyUnread) R.string.notif_empty_unread else R.string.notif_empty_all), text = null)
+                        Box(
+                            Modifier.padding(top = KursbulSpacing.s4).align(Alignment.CenterHorizontally).size(56.dp).background(colors.primarySoft, KursbulShapes.pill),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(painterResource(R.drawable.ic_tab_bell), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(28.dp))
+                        }
+                        EmptyState(title = stringResource(if (state.onlyUnread) R.string.notif_empty_unread else R.string.notif_empty_all), text = null, centered = true)
                     }
                 }
                 else -> {
@@ -158,15 +167,15 @@ private fun FilterChip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        color = if (on) colors.band else colors.onBand,
+        color = if (on) colors.onPrimary else colors.muted,
         modifier = Modifier
-            .background(if (on) colors.onBand else colors.glassStrong, KursbulShapes.pill)
+            .background(if (on) colors.primary else colors.field, KursbulShapes.pill)
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
     )
 }
 
-/** "Tümünü okundu işaretle": the double tick on the band, its words read out (web `.mark-all`, its text hidden on phones). */
+/** "Tümünü okundu işaretle": the double tick beside the filter, its words read out (web `.mark-all`, its text hidden on phones). */
 @Composable
 private fun MarkAllButton(busy: Boolean, onClick: () -> Unit) {
     val colors = KursbulTheme.colors
@@ -174,12 +183,12 @@ private fun MarkAllButton(busy: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(48.dp)
-            .background(colors.glassStrong, KursbulShapes.pill)
+            .background(colors.primarySoft, KursbulShapes.pill)
             .clickable(enabled = !busy, role = Role.Button, onClickLabel = label, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_check_double), contentDescription = null, tint = colors.onBand, modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_check_double), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(22.dp))
     }
 }
 
@@ -199,7 +208,7 @@ private fun NotificationRow(n: AppNotification, course: String?, now: Instant, m
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .background(if (n.read) colors.surface else colors.raised, KursbulShapes.card)
+            .background(if (n.read) colors.surface else colors.field, KursbulShapes.card)
             .then(if (tappable) Modifier.clickable(role = Role.Button, onClick = onOpen) else Modifier)
             .padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s3)
             .clearAndSetSemantics { contentDescription = spoken },
@@ -210,7 +219,7 @@ private fun NotificationRow(n: AppNotification, course: String?, now: Instant, m
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(
                 sentence,
-                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (n.read) FontWeight.Normal else FontWeight.Bold),
+                style = MaterialTheme.typography.bodyLarge.copy(fontWeight = if (n.read) FontWeight.ExtraBold else FontWeight.Black),
                 color = colors.ink,
             )
             courseLine?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
@@ -240,8 +249,8 @@ private fun KindBadge(kind: NotificationKind, unread: Boolean) {
 
 @Composable
 private fun sentenceText(s: NotificationSentence): String = when (s) {
-    is NotificationSentence.DuesFirst -> stringResource(R.string.notif_dues_first, s.course, s.from, s.to)
-    is NotificationSentence.DuesLast -> stringResource(R.string.notif_dues_last, s.course, s.day)
+    is NotificationSentence.DuesFirst -> stringResource(R.string.notif_dues_first, s.course, duesDates(s, LocalConfiguration.current.locales[0]))
+    is NotificationSentence.DuesLast -> stringResource(R.string.notif_dues_last, s.course)
     is NotificationSentence.Simple -> stringResource(
         when (s.key) {
             "NEW_ANNOUNCEMENT" -> R.string.notif_new_announcement
@@ -285,6 +294,12 @@ private fun dayText(label: DayLabel): String {
         DayLabel.Yesterday -> stringResource(R.string.notif_yesterday)
         is DayLabel.Date -> DateTimeFormatter.ofPattern(if (label.withYear) "d MMMM yyyy" else "d MMMM", locale).format(label.date)
     }
+}
+
+/** "1-5 Aralık". */
+private fun duesDates(s: NotificationSentence.DuesFirst, locale: Locale): String {
+    val days = if (s.from == s.to) "${s.from}" else "${s.from}-${s.to}"
+    return s.month?.let { days + " " + DateTimeFormatter.ofPattern("MMMM", locale).format(it) } ?: days
 }
 
 /** "şimdi", "5 dakika önce", "2 saat önce", then "9 Ara 14:05" in Istanbul time (web formatNotificationTime). */

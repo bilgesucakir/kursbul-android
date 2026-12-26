@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
@@ -29,7 +30,6 @@ import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.ProviderLogo
-import com.kursbul.app.ui.components.SectionCard
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -61,7 +61,9 @@ fun NewMessageScreen(
         }
     }
     PageFrame(header = { BackTitleRow(stringResource(R.string.msg_new_title), onBack) }) {
-        SectionCard(title = stringResource(R.string.msg_new_title), modifier = Modifier.imePadding()) {
+        // The band already has the title (the web card has no heading of its own)
+        D3Card(modifier = Modifier.imePadding()) {
+            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
             when (state.phase) {
                 NewMessagePhase.LOADING -> LoadingBlock()
                 NewMessagePhase.UNAVAILABLE -> EmptyState(
@@ -73,6 +75,7 @@ fun NewMessageScreen(
                 )
                 NewMessagePhase.ERROR -> ErrorState(title = stringResource(R.string.msg_thread_error), detail = state.lookupError?.text().orEmpty(), onRetry = vm::lookup)
                 NewMessagePhase.READY -> Form(state, vm)
+            }
             }
         }
     }

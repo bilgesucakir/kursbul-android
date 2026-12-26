@@ -1,6 +1,7 @@
 package com.kursbul.app.feature.profile
 
 import androidx.compose.runtime.LaunchedEffect
+import com.kursbul.app.ui.components.PersonAvatar
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.StatusPill
 import androidx.compose.foundation.layout.Arrangement
@@ -49,6 +50,7 @@ import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
 import com.kursbul.core.model.AccountType
+import com.kursbul.core.validation.PASSWORD_MAX
 import kotlinx.coroutines.launch
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -101,7 +103,7 @@ fun ProfileScreen(
     ) {
         SectionCard(title = stringResource(R.string.profile_signed_in_as)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                ProviderLogo(url = null, name = fullName, size = KursbulSpacing.logo, typeColor = KursbulTheme.colors.typeEducation)
+                PersonAvatar(fullName)
                 Column {
                     Text(text = fullName, style = MaterialTheme.typography.titleLarge, color = KursbulTheme.colors.ink)
                     Text(text = account.email, style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
@@ -115,10 +117,11 @@ fun ProfileScreen(
                     busy = true
                     scope.launch { onSignOut() }
                 },
+                soft = true,
             )
         }
         DetailsCard(account)
-        SectionCard(title = stringResource(R.string.appearance_title)) { AppearanceSection() }
+        SectionCard(title = stringResource(R.string.appearance_title), accent = KursbulTheme.colors.typeCrafts) { AppearanceSection() }
         SectionCard(title = stringResource(R.string.profile_more_title)) {
             if (isUser) {
                 LinkRow(stringResource(R.string.profile_row_saved), stringResource(R.string.profile_row_saved_text), onOpenSaved)
@@ -188,6 +191,7 @@ private fun DetailsCard(account: Account) {
                 label = stringResource(R.string.field_phone),
                 value = state.phone,
                 onValueChange = vm::onPhone,
+                error = state.phoneError?.text(),
                 hint = stringResource(R.string.field_optional) + " · " + stringResource(R.string.phone_hint),
                 keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Done,
@@ -232,7 +236,7 @@ private fun DetailsCard(account: Account) {
     }
 }
 
-/** Hesabı sil: a section with a coral bar, the warning and one coral button; the dialog asks for the proof. */
+/** Hesabı sil: a section with a coral bar, the warning and one soft red button; the dialog asks for the proof. */
 @Composable
 private fun DeleteAccountSection(account: Account) {
     val vm = appViewModel(key = "delete-${account.id}") { c, _ ->
@@ -245,7 +249,7 @@ private fun DeleteAccountSection(account: Account) {
             Text(text = stringResource(R.string.delete_sole_owner_note), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
         }
         if (!state.dialogOpen) state.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
-        DangerButton(text = stringResource(R.string.delete_open), onClick = vm::open, enabled = !state.busy, icon = R.drawable.ic_trash)
+        DangerButton(text = stringResource(R.string.delete_open), onClick = vm::open, enabled = !state.busy, icon = R.drawable.ic_trash, soft = true)
     }
     if (state.dialogOpen) DeleteDialog(vm, state)
 }
@@ -272,7 +276,7 @@ private fun DeleteDialog(vm: DeleteAccountViewModel, state: DeleteAccountState) 
                 KursbulTextField(
                     label = stringResource(if (vm.hasPassword) R.string.field_password else R.string.field_code),
                     value = proof,
-                    onValueChange = { proof = if (vm.hasPassword) it else it.filter(Char::isDigit).take(6) },
+                    onValueChange = { proof = if (vm.hasPassword) it.take(PASSWORD_MAX) else it.filter(Char::isDigit).take(6) },
                     secret = vm.hasPassword,
                     keyboardType = if (vm.hasPassword) KeyboardType.Password else KeyboardType.NumberPassword,
                     imeAction = ImeAction.Done,

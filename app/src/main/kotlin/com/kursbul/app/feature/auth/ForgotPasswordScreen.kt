@@ -60,6 +60,7 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                         value = s.code,
                         onValueChange = vm::onCode,
                         keyboardType = KeyboardType.NumberPassword,
+                        error = s.codeError?.text(),
                         enabled = !s.busy,
                     )
                     KursbulTextField(

@@ -35,7 +35,7 @@ import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -127,8 +127,8 @@ private fun CourseRow(course: PanelCourse, onOpen: () -> Unit) {
             horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            if (status != null) StatusPill(text = stringResource(status.textRes()), kind = status.pill())
-            if (course.onAdminHold) StatusPill(text = stringResource(R.string.pc_hold), kind = PillKind.DANGER)
+            if (status != null) QuietPill(text = stringResource(status.textRes()), kind = status.pill())
+            if (course.onAdminHold) QuietPill(text = stringResource(R.string.pc_hold), kind = PillKind.DANGER)
         }
         Column(modifier = Modifier.padding(top = KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
             val holdNote = course.adminHoldNote

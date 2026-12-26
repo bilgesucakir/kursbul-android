@@ -2,22 +2,28 @@ package com.kursbul.app.feature.profile
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +43,7 @@ import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 
@@ -75,8 +82,9 @@ fun SavedScreen(accountId: String, onOpenCourse: (String) -> Unit, onOpenSearch:
                     Notice {
                         state.failed?.let { MessageBox(MessageKind.ERROR, it.text()) }
                         state.removed?.let { removed ->
-                            MessageBox(MessageKind.INFO, stringResource(R.string.saved_removed, removed.name))
-                            QuietButton(text = stringResource(R.string.saved_undo), onClick = vm::undo, icon = R.drawable.ic_undo)
+                            MessageBox(MessageKind.INFO, stringResource(R.string.saved_removed, removed.name)) {
+                                QuietButton(text = stringResource(R.string.saved_undo), onClick = vm::undo, icon = R.drawable.ic_undo)
+                            }
                         }
                     }
                 }
@@ -90,12 +98,20 @@ fun SavedScreen(accountId: String, onOpenCourse: (String) -> Unit, onOpenSearch:
                 }
                 state.isEmpty -> item(key = "empty") {
                     StateCard(raised = !hasNotice) {
+                        val colors = KursbulTheme.colors
+                        Box(Modifier.fillMaxWidth().padding(top = KursbulSpacing.s4), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(56.dp).background(colors.typeArt.copy(alpha = 0.16f), KursbulShapes.pill), contentAlignment = Alignment.Center) {
+                                Icon(painterResource(R.drawable.ic_heart), contentDescription = null, tint = colors.saved, modifier = Modifier.size(28.dp))
+                            }
+                        }
                         EmptyState(
                             title = stringResource(R.string.saved_empty_title),
                             text = stringResource(R.string.saved_empty_text),
                             actionText = stringResource(R.string.saved_find_courses),
                             onAction = onOpenSearch,
                             actionIcon = R.drawable.ic_search,
+                            primary = true,
+                            centered = true,
                         )
                     }
                 }

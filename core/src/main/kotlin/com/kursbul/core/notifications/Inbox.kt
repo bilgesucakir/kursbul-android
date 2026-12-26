@@ -3,6 +3,7 @@ package com.kursbul.core.notifications
 import com.kursbul.core.model.AppNotification
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 
 /** What a notification is about, for the colour and icon of its badge (web `notificationKind`). */
@@ -23,8 +24,8 @@ public sealed interface NotificationTarget {
 /** The sentence of a notification for the user side (web `notificationText`); the app turns it into words. */
 public sealed interface NotificationSentence {
     public data class Simple(val key: String) : NotificationSentence
-    public data class DuesFirst(val course: String, val from: Int, val to: Int) : NotificationSentence
-    public data class DuesLast(val course: String, val day: Int) : NotificationSentence
+    public data class DuesFirst(val course: String, val from: Int, val to: Int, val month: YearMonth?) : NotificationSentence
+    public data class DuesLast(val course: String) : NotificationSentence
 }
 
 /** A day of the list: "Bugün", "Dün", or the date (with the year when it is not this year). */
@@ -64,6 +65,13 @@ public object Inbox {
         }
     }
 
+    /** The payment days, clamped to the length of the reminder's month. */
+    private fun duesFirst(course: String, start: Int, end: Int, periodStart: String?): NotificationSentence {
+        val month = periodStart?.let { runCatching { YearMonth.from(LocalDate.parse(it)) }.getOrNull() }
+        val last = if (month == null) end else minOf(end, month.lengthOfMonth())
+        return NotificationSentence.DuesFirst(course, minOf(start, last), last, month)
+    }
+
     /** Keys: "join.STATUS", "app.STATUS", or the type ("NEW_EVENT"...), "HEALTH_CONSENT_WITHDRAWN", "COURSE_UNAVAILABLE", "other". */
     /** The sentence, worded for the side that reads it ([manager]: a kurum manager, web `notificationText`). */
     public fun sentence(n: AppNotification, manager: Boolean = false): NotificationSentence {
@@ -78,8 +86,8 @@ public object Inbox {
             "DUES_REMINDER" -> {
                 val course = p.courseName.orEmpty()
                 when {
-                    p.kind == "LAST" && p.dueDay != null -> NotificationSentence.DuesLast(course, p.dueDay)
-                    p.kind == "FIRST" && p.startDay != null && p.endDay != null -> NotificationSentence.DuesFirst(course, p.startDay, p.endDay)
+                    p.kind == "LAST" -> NotificationSentence.DuesLast(course)
+                    p.kind == "FIRST" && p.startDay != null && p.endDay != null -> duesFirst(course, p.startDay, p.endDay, p.periodStart)
                     else -> other
                 }
             }

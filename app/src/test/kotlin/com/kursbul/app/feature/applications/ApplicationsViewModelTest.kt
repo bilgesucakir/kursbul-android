@@ -145,11 +145,13 @@ class ApplicationsViewModelTest {
     fun statusPillsUseTheWebColours() {
         assertEquals(PillKind.SUCCESS, ApplicationStatus.ACCEPTED.pillKind())
         assertEquals(PillKind.WARNING, ApplicationStatus.TRYOUT_PENDING.pillKind())
-        for (s in listOf(ApplicationStatus.REJECTED, ApplicationStatus.WITHDRAWN, ApplicationStatus.LEFT, ApplicationStatus.REMOVED, ApplicationStatus.COURSE_DELETED)) {
+        for (s in listOf(ApplicationStatus.REJECTED, ApplicationStatus.REMOVED, ApplicationStatus.COURSE_DELETED)) {
             assertEquals(PillKind.DANGER, s.pillKind())
         }
-        assertEquals(PillKind.NEUTRAL, ApplicationStatus.SUBMITTED.pillKind())
-        assertEquals(PillKind.NEUTRAL, ApplicationStatus.IN_REVIEW.pillKind())
+        assertEquals(PillKind.SENT, ApplicationStatus.SUBMITTED.pillKind())
+        assertEquals(PillKind.INFO, ApplicationStatus.IN_REVIEW.pillKind())
+        assertEquals(PillKind.LEFT, ApplicationStatus.LEFT.pillKind())
+        assertEquals(PillKind.NEUTRAL, ApplicationStatus.WITHDRAWN.pillKind())
     }
 
     @Test

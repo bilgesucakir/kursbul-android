@@ -89,6 +89,7 @@ fun ReportDialog(accountId: String, target: ReportTarget, targetId: String, onCl
                         error = if (missing) stringResource(R.string.report_reason_required) else null,
                         hint = pluralStringResource(R.plurals.report_left, UserActionsApi.MAX_REASON - reason.length, UserActionsApi.MAX_REASON - reason.length),
                         imeAction = ImeAction.Default,
+                        singleLine = false,
                         enabled = !busy,
                     )
                     error?.let { MessageBox(MessageKind.ERROR, it.text(), Modifier) }

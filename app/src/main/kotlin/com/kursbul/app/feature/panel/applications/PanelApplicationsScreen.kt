@@ -45,7 +45,7 @@ import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PagerNav
-import com.kursbul.app.ui.components.StatusPill
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -210,6 +210,6 @@ private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        StatusPill(text = stringResource(a.status.textRes()), kind = a.status.pillKind())
+        QuietPill(text = stringResource(a.status.textRes()), kind = a.status.pillKind())
     }
 }

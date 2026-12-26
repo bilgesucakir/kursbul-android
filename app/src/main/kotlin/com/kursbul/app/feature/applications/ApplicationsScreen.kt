@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -15,6 +16,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -23,11 +25,14 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -40,14 +45,17 @@ import com.kursbul.app.feature.profile.formatMoment
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.BandLead
 import com.kursbul.app.ui.components.BandTitle
+import com.kursbul.app.ui.components.BarCard
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.IconCircle
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.StatusPill
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.components.typeColor
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
@@ -98,6 +106,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
                             actionText = stringResource(R.string.apps_empty_action),
                             onAction = onFindCourses,
                             actionIcon = R.drawable.ic_search,
+                            primary = true,
                         )
                     }
                 }
@@ -126,6 +135,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
                     item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
                 }
             }
+            if (!state.loading && state.error == null) item(key = "flow") { FlowCard() }
         }
     }
 }
@@ -163,7 +173,8 @@ private fun ApplicationRow(row: ApplicationSummary, tryoutLine: String?, onOpen:
         stringResource(R.string.apps_for_other, listOf(row.applicantFirstName, row.applicantLastName).filter { it.isNotBlank() }.joinToString(" "))
     }
     val spoken = listOfNotNull(row.courseName, row.providerName, status, who, sent, tryoutLine).joinToString(". ")
-    D3Card(modifier = modifier.clickable(onClick = onOpen, role = Role.Button).semantics(mergeDescendants = true) { contentDescription = spoken }) {
+    val bar = row.courseType?.let { colors.typeColor(it) } ?: colors.primary
+    BarCard(bar = bar, top = false, modifier = modifier.clip(KursbulShapes.card).clickable(onClick = onOpen, role = Role.Button).semantics(mergeDescendants = true) { contentDescription = spoken }) {
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.Top) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                 Text(
@@ -177,11 +188,47 @@ private fun ApplicationRow(row: ApplicationSummary, tryoutLine: String?, onOpen:
             }
             StatusPill(text = status, kind = row.status.pillKind())
         }
-        Text(text = who, style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.padding(top = KursbulSpacing.s2))
-        tryoutLine?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink) }
-        sent?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(text = who, style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.padding(top = KursbulSpacing.s2))
+                tryoutLine?.let { Text(text = it, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink) }
+                sent?.let { Text(text = it, style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+            }
+            Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.muted, modifier = Modifier.size(KursbulSpacing.icon))
+        }
     }
 }
+
+/** "Başvuru nasıl ilerler?" (web `.flow`): the four steps with their status colours and one note. */
+@Composable
+private fun FlowCard() {
+    val colors = KursbulTheme.colors
+    D3Card(modifier = Modifier.padding(horizontal = KursbulSpacing.s4).padding(bottom = KursbulSpacing.s4)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+            IconCircle(R.drawable.ic_apply, fill = colors.typeMusic, ink = colors.onType)
+            Text(
+                text = stringResource(R.string.apps_flow_title),
+                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
+                color = colors.ink,
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+        }
+        for ((status, text) in FLOW) {
+            Column(modifier = Modifier.padding(top = KursbulSpacing.s4), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                StatusPill(text = stringResource(status.textRes()), kind = status.pillKind())
+                Text(text = stringResource(text), style = MaterialTheme.typography.bodyLarge, color = colors.ink)
+            }
+        }
+        Text(text = stringResource(R.string.apps_flow_note), style = MaterialTheme.typography.bodyMedium, color = colors.muted, modifier = Modifier.padding(top = KursbulSpacing.s4))
+    }
+}
+
+private val FLOW = listOf(
+    ApplicationStatus.SUBMITTED to R.string.apps_flow_sent,
+    ApplicationStatus.IN_REVIEW to R.string.apps_flow_review,
+    ApplicationStatus.TRYOUT_PENDING to R.string.apps_flow_tryout,
+    ApplicationStatus.ACCEPTED to R.string.apps_flow_accepted,
+)
 
 /** A white card that rises over the band, for the loading, error and empty states of the list. */
 @Composable

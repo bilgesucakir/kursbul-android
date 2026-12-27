@@ -1,12 +1,22 @@
 # Status
 
-Last updated: 2026-12-26.
+Last updated: 2026-12-27.
 
-## 0. Still to do on Android (updated 2026-12-26)
+## 0. Still to do on Android (updated 2026-12-27)
 
 Owner decision 2026-12-25: finish this list, then continue with iOS. Where the older notes below disagree, this list is right.
 
-**To build:** nothing.
+**To do: carry over the web changes of 2026-12-27, where they apply to Android.** The web kurum panel and the API changed (web `docs/tabs/panel-*.md`, API docs 16, 19, 30, 33, 34). Go through the list, take what fits a phone, and note here what was left out.
+
+- [ ] **Lists:** sort, filters and name search on every kurum list, each applied at once; filters at the left, Sırala at the right; "Filtreleri temizle" on its own line; no counts inside the filter choices. New in the API: `q` on courses and applications, sorts for students, equipment and loans.
+- [ ] **Aidat page:** only shows payments. Ödenmeyenler and Ödemeler (`GET /providers/{id}/dues/records`, with a date range), sums under the list, Ödeme durumu (Zamanında / Geç, `paidLate`; "–" when null), no "Gecikti, son gün" next to a period. "Aidat gir" goes to the course.
+- [ ] **Course Aidat:** one line per student with their own periods (`GET .../dues/students`), fixed groups of six, "Hepsini seç" only for what is on screen, amount and note per student saved with each ticked period, one Kaydet. A coming period can be paid; after a student left the course a "–".
+- [ ] **One-time courses:** payment dates (`GET` / `PUT` / `DELETE .../dues/payment-window`).
+- [ ] **Yoklama al:** choose the week, then the lesson from the course's program; coming lessons cannot be chosen; a lesson with attendance opens it; "Hepsini işaretle" also clears; the note stands beside the name.
+- [ ] **Malzeme:** Verilenler, everything that is out and who has it (`GET .../equipment/loans`); no "Depoda yok", the 0 says it.
+- [ ] **Başvurular:** the date itself instead of "x gün önce"; a dot before an application nobody has opened, no coloured row.
+- [ ] **Course:** Takvim right after Program ve ücret; students of the course with status, source, sort and search.
+- [ ] **Yardım:** last item of the panel, only for kurum accounts; the web has the topics, the guides are still to be written.
 
 **Kurum pages like the web (2026-12-26, merged from `feat/kurum-match-web`):** 128 of the 129 differences in [comparison-investigation-kurum.md](comparison-investigation-kurum.md) are changed in code. Tests, lint and the build pass. **Seen on the emulator** with the demo kurum account, nothing saved: the main pages in dark and light; the forms, Ayarlar and Geciken iadeler in dark only. Fixed while looking: the Malzeme buttons fit in one row, "Profesyonel" and "Öğrencilerde" are not cut off, the plan names are on one line, the chosen course tab scrolls into view, chips no longer sit on the header stripe (Mesajlar, course form), "Kurum sayfanızı görün" is a button, Öğrenci ekle says nothing about the age before a birth date is chosen, Engelle in a conversation is a small button, and the send button sits inside the message field (users too). **Not seen on a screen:** dialogs, error messages, and what happens after a save, send or delete.
 - Wrong data fixed: a yearly aidat is saved on the student's own 12 months, also in bulk; malzeme forms start without an answer; a failed list says so instead of "nobody has it"; the course form shows every field it sends.

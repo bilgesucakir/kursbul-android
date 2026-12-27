@@ -192,7 +192,9 @@ class CourseDuesViewModel(
         goToTerm(start, DuesRules.movedEnd(s.period ?: return, s.periodEnd ?: return, start))
     }
 
-    fun pickTermEnd(month: String) = goToTerm(_state.value.period ?: return, DuesRules.endOfMonth(month) ?: return)
+    fun pickTermEnd(month: String) {
+        goToTerm(_state.value.period ?: return, DuesRules.endOfMonth(month) ?: return)
+    }
 
     private fun goToTerm(start: String, end: String) {
         if (!DuesRules.termAllowed(start, end, today)) { _state.update { it.copy(periodProblem = true) }; return }

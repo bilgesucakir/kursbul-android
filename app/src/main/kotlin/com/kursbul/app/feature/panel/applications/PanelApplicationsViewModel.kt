@@ -31,6 +31,9 @@ data class ApplicationsListState(
     val filter: StatusFilter = PanelApplicationRules.DEFAULT_STATUS,
     val sort: ApplicationSort = PanelApplicationRules.defaultSort(PanelApplicationRules.DEFAULT_STATUS),
     val courseId: String? = null,
+    /** What is typed, and the part of it the list was asked for. */
+    val search: String = "",
+    val q: String = "",
     val courses: List<CourseChoice> = emptyList(),
     /** The courses an Excel file can be made of: a draft has no applications. */
     val exportCourses: List<CourseChoice> = emptyList(),
@@ -46,7 +49,7 @@ data class ApplicationsListState(
     val loadError: ErrorText? = null,
 ) {
     /** Anything but the first view: the empty text then says nothing matches instead of "no applications yet". */
-    val narrowed: Boolean get() = filter != PanelApplicationRules.DEFAULT_STATUS || courseId != null
+    val narrowed: Boolean get() = filter != PanelApplicationRules.DEFAULT_STATUS || courseId != null || q.isNotEmpty()
 }
 
 /**
@@ -89,13 +92,26 @@ class PanelApplicationsViewModel(
         load()
     }
 
+    fun typing(v: String) = _state.update { it.copy(search = v.take(100)) }
+
+    fun search() {
+        _state.update { it.copy(q = it.search.trim(), page = 0) }
+        load()
+    }
+
+    /** Every filter off; the order stays. */
+    fun clear() {
+        _state.update { it.copy(filter = PanelApplicationRules.DEFAULT_STATUS, courseId = null, search = "", q = "", page = 0) }
+        load()
+    }
+
     /** The next rows under the ones on screen. */
     fun loadMore() {
         val s = _state.value
         if (job?.isActive == true || s.page + 1 >= s.totalPages) return
         _state.update { it.copy(more = MoreState.LOADING) }
         job = viewModelScope.readMore(
-            read = { applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, s.page + 1, PAGE_SIZE), oneCourse) },
+            read = { applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, s.page + 1, PAGE_SIZE, s.q), oneCourse) },
             failed = { _state.update { it.copy(more = MoreState.FAILED) } },
         ) { next ->
             _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages, more = MoreState.IDLE) }
@@ -118,7 +134,7 @@ class PanelApplicationsViewModel(
         job = viewModelScope.launch {
             try {
                 val page = readPages(s.page + 1, { row -> row.id }) { n ->
-                    applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, n, PAGE_SIZE), oneCourse)
+                    applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, n, PAGE_SIZE, s.q), oneCourse)
                 }
                 _state.update { it.copy(items = page.items, page = page.page, totalPages = page.totalPages, loading = false, refreshing = false) }
             } catch (e: CancellationException) {

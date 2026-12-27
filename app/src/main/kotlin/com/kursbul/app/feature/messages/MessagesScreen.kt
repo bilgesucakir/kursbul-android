@@ -6,8 +6,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -31,13 +31,12 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.BandLead
-import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.ProviderLogo
-import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SoftPill
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
@@ -92,18 +91,7 @@ fun MessagesScreen(accountId: String, onOpen: (String) -> Unit, onFindCourses: (
                             modifier = Modifier.then(if (index == 0) Modifier.pullUp(KursbulSpacing.overlap) else Modifier).padding(horizontal = KursbulSpacing.s4),
                         )
                     }
-                    if (state.hasMore) {
-                        item(key = "more") {
-                            Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                                QuietButton(
-                                    text = stringResource(if (state.loadingMore) R.string.msg_loading else R.string.msg_more),
-                                    onClick = vm::more,
-                                    enabled = !state.loadingMore,
-                                    icon = R.drawable.ic_chevron_down,
-                                )
-                            }
-                        }
-                    }
+                    if (state.hasMore) item(key = "more") { LoadMore(hasMore = true, loaded = state.items.size, state = state.more, onMore = vm::more) }
                 }
             }
         }
@@ -129,7 +117,11 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.Top) {
             // The kurum's list is the quieter one (web): no badge for the person, the course as plain grey text
             if (!kurum) ProviderLogo(url = row.providerLogo?.urls?.small?.takeIf { it.isNotBlank() }, name = name, size = KursbulSpacing.logo, typeColor = hueOf(row.otherKey(kurum)))
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+            val hasCourse = !row.courseName.isNullOrBlank()
+            // The lines beside the badge stop before it
+            val beside = if (unread) Modifier.padding(end = KursbulSpacing.s6 + KursbulSpacing.s2) else Modifier
+            Box(modifier = Modifier.weight(1f)) {
+              Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     Text(
                         text = name,
@@ -142,35 +134,39 @@ internal fun ConversationRow(row: Conversation, onOpen: () -> Unit, modifier: Mo
                     Text(text = time, style = MaterialTheme.typography.bodySmall.copy(fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal), color = if (unread) colors.ink else colors.muted, maxLines = 1)
                 }
                 row.courseName?.takeIf { it.isNotBlank() }?.let {
-                    if (kurum) Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis) else SoftPill(it)
+                    if (kurum) Text(text = it, style = MaterialTheme.typography.bodyMedium, color = colors.muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = beside) else Box(beside) { SoftPill(it) }
                 }
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    Text(
-                        text = preview,
-                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal),
-                        color = if (unread) colors.ink else colors.muted,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f),
-                    )
-                    if (unread) UnreadBadge(row.unreadCount)
-                }
+                Text(
+                    text = preview,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = if (unread) FontWeight.Bold else FontWeight.Normal),
+                    color = if (unread) colors.ink else colors.muted,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = beside,
+                )
+              }
+                // In the middle of the card's height; with only two lines it would touch the time, so it stands at the bottom there
+                if (unread) Box(Modifier.align(if (hasCourse) Alignment.CenterEnd else Alignment.BottomEnd)) { UnreadBadge(row.unreadCount) }
             }
         }
     }
 }
 
-/** The unread count: a dark number on the coral (web `.badge`). */
+/** The unread count in a round blue badge; not red, because nothing is wrong (owner 2026-12-27; the web's is coral). */
 @Composable
 internal fun UnreadBadge(count: Int) {
     val colors = KursbulTheme.colors
-    Text(
-        text = if (count > 99) "99+" else count.toString(),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
-        color = colors.onType,
-        maxLines = 1,
-        modifier = Modifier.background(colors.typeArt, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s2, vertical = KursbulSpacing.s1),
-    )
+    Box(
+        modifier = Modifier.defaultMinSize(KursbulSpacing.s5, KursbulSpacing.s5).background(colors.primary, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s1),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = if (count > 99) "99+" else count.toString(),
+            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.ExtraBold),
+            color = colors.onPrimary,
+            maxLines = 1,
+        )
+    }
 }
 
 /** A white card that rises over the band, for the loading, error and empty states of the list. */

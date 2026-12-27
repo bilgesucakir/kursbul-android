@@ -53,22 +53,8 @@ public object DuesRules {
         return java.time.YearMonth.from(LocalDate.parse(start)).plusMonths(maxOf(0L, months)).atEndOfMonth().toString()
     }
 
-    /** Do two terms share a day? */
-    public fun overlap(aStart: String, aEnd: String, bStart: String, bEnd: String): Boolean = aStart <= bEnd && bStart <= aEnd
-
     /** A term of whole months is shown by its months, another one by its days. */
     public fun wholeMonths(start: String, end: String): Boolean = start.endsWith("-01") && end == endOfMonth(end)
-
-    public fun canStep(b: BillingPeriod?): Boolean = b == BillingPeriod.MONTHLY || b == BillingPeriod.YEARLY
-
-    public fun step(b: BillingPeriod?, period: String, dir: Int): String? {
-        val d = runCatching { LocalDate.parse(period) }.getOrNull() ?: return null
-        return when (b) {
-            BillingPeriod.MONTHLY -> d.plusMonths(dir.toLong()).toString()
-            BillingPeriod.YEARLY -> d.plusMonths(12L * dir).toString()
-            else -> null
-        }
-    }
 
     /** Not before 2000, not more than 24 months after today. */
     public fun allowed(b: BillingPeriod?, period: String, today: LocalDate): Boolean {
@@ -78,29 +64,6 @@ public object DuesRules {
     }
 
     public fun latest(today: LocalDate): LocalDate = today.plusMonths(MONTHS_AHEAD)
-
-    /** The start a record is saved with: the student's own period (a yearly course differs per student), else the one on screen. */
-    public fun periodFor(b: BillingPeriod?, own: String?, shown: String?): String? = if (b == BillingPeriod.ONE_TIME) null else own ?: shown
-
-    /** Periods one after the other from [first]: months or years; a term or a lesson has no "next one". At most [MAX_PERIODS]. */
-    public fun run(b: BillingPeriod?, first: String, count: Int): List<String> {
-        val start = runCatching { LocalDate.parse(first) }.getOrNull()?.let { normalize(b, it) } ?: return emptyList()
-        val n = count.coerceIn(0, MAX_PERIODS)
-        if (n == 0) return emptyList()
-        if (!canStep(b)) return listOf(start)
-        return generateSequence(start) { step(b, it, 1) }.take(n).toList()
-    }
-
-    /** Adds periods without repeats, oldest first; what does not fit in [MAX_PERIODS] is left out and the second value says so. */
-    public fun merge(list: List<String>, more: List<String>): Pair<List<String>, Boolean> {
-        var cur = list
-        var full = false
-        for (p in more) {
-            val next = (cur + p).distinct().sorted()
-            if (next.size > MAX_PERIODS) full = true else cur = next
-        }
-        return cur to full
-    }
 
     /**
      * "1800", "1.250,50", "1,250.50", "1250.5": the last '.' or ',' followed by one or two digits is the decimal mark, every other
@@ -145,9 +108,6 @@ public object DuesRules {
     }
 
     public fun noteTooLong(note: String): Boolean = note.trim().length > NOTE_MAX
-
-    /** The amount a "Ödendi" press records: the row's pre-fill, else its personal price, else the course price. */
-    public fun quickAmount(prefill: Double?, personal: Double?, coursePrice: Double?): Double? = prefill ?: personal ?: coursePrice
 
     public sealed interface Result<out T, out E> {
         public data class Ok<T>(val value: T) : Result<T, Nothing>

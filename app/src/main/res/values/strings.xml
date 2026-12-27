@@ -929,7 +929,6 @@
     <string name="msg_empty_title">Henüz mesajınız yok.</string>
     <string name="msg_empty_text">Bir kursun ya da kurumun sayfasından yazabilirsiniz.</string>
     <string name="msg_empty_action">Kurs ara</string>
-    <string name="msg_more">Daha fazla göster</string>
     <string name="msg_loading">Yükleniyor…</string>
     <string name="msg_you">Siz: %s</string>
     <string name="msg_today">Bugün</string>
@@ -1228,7 +1227,7 @@
     <string name="panel_membership">Üyelik</string>
     <string name="panel_row_courses">Kurslarınız, taslaklar ve kurs sayfaları</string>
     <string name="panel_row_students">Öğrenci kayıtları</string>
-    <string name="panel_row_dues">Aylık aidat ve ödemeler</string>
+    <string name="panel_row_dues">Ödenmeyenler ve girilen ödemeler</string>
     <string name="panel_row_equipment">Malzeme ve ödünç verilenler</string>
     <string name="panel_row_applications">Gelen başvurular</string>
     <string name="panel_row_messages">Başvuranlarla yazışmalar</string>
@@ -1238,6 +1237,28 @@
     <string name="panel_row_locations">Adresler ve harita konumları</string>
     <string name="panel_row_team">Kurumu birlikte yönetenler</string>
     <string name="panel_row_settings">Kurumu silme</string>
+    <string name="phelp_lead">Kurum panelini kullanma kılavuzu</string>
+    <string name="phelp_soon">Adım adım rehberler hazırlanıyor. Aşağıda anlatılacak konuları görebilirsiniz.</string>
+    <string name="phelp_guides">Adım adım rehberler</string>
+    <string name="phelp_faq">Sıkça sorulan sorular</string>
+    <string name="phelp_faq_soon">Sorular ve yanıtları burada yer alacak.</string>
+    <string name="phelp_info">Kurum bilgileri</string>
+    <string name="phelp_info_text">Bilgileri, konumları ve ekibi düzenleme</string>
+    <string name="phelp_course">Kurs ekleme ve yayınlama</string>
+    <string name="phelp_course_text">Bilgiler, program ve ücret, takvim</string>
+    <string name="phelp_applications">Başvurular</string>
+    <string name="phelp_applications_text">Başvuruları inceleme, kabul etme ve mesaj gönderme</string>
+    <string name="phelp_students">Öğrenciler</string>
+    <string name="phelp_students_text">Öğrenci ekleme ve kursa kaydetme</string>
+    <string name="phelp_attendance">Yoklama</string>
+    <string name="phelp_attendance_text">Ders seçme ve yoklama alma</string>
+    <string name="phelp_dues">Aidat</string>
+    <string name="phelp_dues_text">Ödemeleri girme ve ödenmeyenleri görme</string>
+    <string name="phelp_equipment">Malzeme</string>
+    <string name="phelp_equipment_text">Malzeme ekleme, verme ve geri alma</string>
+    <string name="phelp_space">Kurs alanı</string>
+    <string name="phelp_space_text">Duyuru ve etkinlik paylaşma</string>
+    <string name="panel_help">Yardım</string>
     <string name="panel_soon">Bu sayfa Android\'e sonraki adımlarda gelecek. Şimdilik kursbul.app adresindeki kurum panelinden kullanabilirsiniz.</string>
     <string name="pnew_title">Kurumunuzu ekleyin</string>
     <string name="pnew_submit">Kurum oluştur</string>
@@ -1292,11 +1313,9 @@
     <string name="panel_home_to_membership">Üyeliğe git</string>
     <!-- Kurum paneli Kurslar (Android 5b) -->
     <string name="pc_add">Kurs ekle</string>
-    <string name="pc_status_all">Tümü</string>
     <string name="pc_status_published">Yayında</string>
     <string name="pc_status_draft">Taslak</string>
     <string name="pc_status_archived">Arşivde</string>
-    <string name="pc_filter_count">%1$s %2$d</string>
     <plurals name="pc_plan_count">
         <item quantity="one">%1$d/%2$d kurs</item>
         <item quantity="other">%1$d/%2$d kurs</item>
@@ -1711,6 +1730,7 @@
     <string name="pap_stale">Bu başvuru başka bir yönetici tarafından güncellendi. Aşağıda güncel hâli var; işleminizi gözden geçirip tekrar deneyin.</string>
     <string name="pap_not_allowed">Bu başvuru artık bu işleme uygun değil. Aşağıda güncel hâli var.</string>
     <string name="pap_fix_fields">Lütfen işaretli alanları düzeltin.</string>
+    <string name="pap_search">Başvuranın adına göre ara</string>
     <string name="psp_end_date">Bitiş tarihi</string>
     <string name="psp_place">Yer</string>
     <string name="psp_description">Açıklama</string>
@@ -1744,7 +1764,6 @@
     <string name="psp_empty_past_text">Tarihi geçen etkinlikler burada listelenir.</string>
     <string name="psp_empty_announcements">Henüz duyuru yok</string>
     <string name="psp_empty_announcements_text">Bir duyuru eklediğinizde kursun üyeleri görür.</string>
-    <string name="psp_more">Daha fazla göster</string>
     <string name="psp_cancel">Vazgeç</string>
     <string name="psp_delete">Sil</string>
     <string name="psp_edit">Düzenle</string>
@@ -1783,7 +1802,6 @@
     <string name="pm_load_error">Üyeler yüklenemedi.</string>
     <string name="pm_students_title">Bu kursun öğrencileri</string>
     <string name="pm_students_none">Bu kursta henüz öğrenci yok.</string>
-    <string name="pm_students_more">İlk 100 öğrenci gösteriliyor.</string>
     <string name="pm_age" tools:ignore="PluralsCandidate">%1$d yaş</string>
     <string name="pm_passive">Pasif</string>
     <string name="pm_code_title">Katılım kodu</string>
@@ -1837,7 +1855,6 @@
     <string name="pm_reject_title">%1$s için katılım isteği reddedilsin mi?</string>
     <string name="pm_reject_text">İsteği gönderen kişiye reddedildiği bildirilir.</string>
     <string name="pm_reject_reason_hint">İsteği gönderen kişi bu gerekçeyi görür.</string>
-    <string name="pat_student">Öğrenci</string>
     <string name="pat_all_students">Tüm öğrenciler</string>
     <string name="pat_empty_filter_title">Seçiminize uygun yoklama yok</string>
     <string name="pat_empty_filter_text">Başka tarihler ya da başka bir öğrenci seçebilirsiniz.</string>
@@ -1864,17 +1881,12 @@
     <string name="pat_new_title">Yoklama al</string>
     <string name="pat_edit_title">Yoklama</string>
     <string name="pat_back">Yoklamalara dön</string>
-    <string name="pat_date">Tarih</string>
-    <string name="pat_time">Saat</string>
-    <string name="pat_suggestions">Ders saatleri</string>
-    <string name="pat_today_at">Bugün %1$s</string>
     <string name="pat_roster">Öğrenciler</string>
     <string name="pat_roster_error">Öğrenci listesi yüklenemedi.</string>
     <string name="pat_roster_empty_title">Bu günde kayıtlı öğrenci yok</string>
     <string name="pat_roster_empty_text">Seçtiğiniz günde bu kursa kayıtlı öğrenci bulunmuyor. Başka bir gün seçebilir ya da Üyeler sekmesine bakabilirsiniz.</string>
     <string name="pat_tick_hint">Gelen öğrencileri işaretleyin. İşaretlenmeyen öğrenci gelmedi sayılır.</string>
     <string name="pat_mark_all">Hepsini işaretle</string>
-    <string name="pat_mark_none">Hiçbirini</string>
     <string name="pat_passive">Pasif öğrenci</string>
     <string name="pat_note">Not (isteğe bağlı)</string>
     <string name="pat_note_too_long" tools:ignore="PluralsCandidate">Not en çok %1$d karakter olabilir.</string>
@@ -1886,104 +1898,76 @@
     <string name="pat_t_invalid">Geçerli bir tarih ve saat seçin.</string>
     <string name="pat_t_future">Yoklama en çok bir gün sonrası için alınabilir.</string>
     <string name="pat_t_past">Tarih 2000 yılından sonra olmalı.</string>
+    <string name="pat_lesson_change">Dersi değiştir</string>
+    <string name="pat_lesson_choose">Öğrencileri görmek için bir ders seçin.</string>
+    <string name="pat_lesson_title">Hangi dersin yoklaması?</string>
+    <string name="pat_week_earlier">Önceki hafta</string>
+    <string name="pat_week_later">Sonraki hafta</string>
+    <string name="pat_week_none">Bu haftada ders yok.</string>
+    <string name="pat_week_this">Bu hafta (%1$s)</string>
+    <string name="pat_week_last">Geçen hafta (%1$s)</string>
+    <string name="pat_lesson_extra">Programda olmayan ders</string>
+    <string name="pat_lesson_extra_day">Dersin günü</string>
+    <string name="pat_lesson_no_program">Kursun ders programı yok, bu yüzden yalnızca günü seçin.</string>
+    <string name="pat_lesson_taken_open">Yoklama alındı, aç</string>
+    <string name="pat_lesson_taken">Yoklama alındı</string>
+    <string name="pat_lesson_not_yet">Henüz başlamadı</string>
     <string name="pdu_one_time">Tek seferlik</string>
-    <string name="pdu_one_time_hint">Bu kursun ücreti tek seferliktir; dönem seçilmez.</string>
-    <string name="pdu_period">Dönem</string>
-    <string name="pdu_previous">Önceki</string>
-    <string name="pdu_next">Sonraki</string>
     <string name="pdu_term_start">Başlangıç ayı</string>
     <string name="pdu_term_end">Bitiş ayı</string>
     <string name="pdu_lesson_date">Ders tarihi</string>
     <string name="pdu_load_error">Aidat yüklenemedi.</string>
     <string name="pdu_free_title">Bu kurs ücretsiz</string>
-    <string name="pdu_summary" tools:ignore="PluralsCandidate">%1$d öğrenci kayıtlı, toplam %2$s</string>
-    <string name="pdu_missing_title">Kaydı olmayanlar</string>
-    <string name="pdu_empty_text">Bu dönemde kursa kayıtlı öğrenci bulunmuyor. Başka bir dönem seçebilir ya da Üyeler sekmesine bakabilirsiniz.</string>
-    <string name="pdu_empty_missing">Kaydı olmayan öğrenci yok.</string>
+    <string name="pdu_empty_text">Öğrenciyi kursa ekledikten sonra ödemesini buradan girebilirsiniz.</string>
     <string name="pdu_select_all">Hepsini seç</string>
-    <string name="pdu_select_none">Seçimi kaldır</string>
     <string name="pdu_price">Ücret %1$s</string>
     <string name="pdu_no_price">Ücret yok</string>
-    <string name="pdu_mark_paid">Ödendi</string>
-    <string name="pdu_selected" tools:ignore="PluralsCandidate">%1$d öğrenci seçili</string>
+    <string name="pdu_selected" tools:ignore="PluralsCandidate">%1$d öğrenci, %2$d dönem, toplam %3$s</string>
     <string name="pdu_paid_on">Ödeme tarihi</string>
-    <string name="pdu_bulk_record">Seçilenleri ödendi olarak kaydet</string>
-    <string name="pdu_bulk_done" tools:ignore="PluralsCandidate">%1$d kayıt eklendi.</string>
-    <string name="pdu_bulk_none">Yeni kayıt eklenmedi.</string>
-    <string name="pdu_skipped_title">Atlanan öğrenciler</string>
-    <string name="pdu_skip_already">Bu dönem için zaten kayıt var.</string>
-    <string name="pdu_skip_other">Kayıt eklenmedi.</string>
-    <string name="pdu_dismiss">Kapat</string>
-    <string name="pdu_recorded_title">Kayıtlı olanlar</string>
     <string name="pdu_paid_on_day">Ödeme tarihi %1$s</string>
     <string name="pdu_status_cancelled">İptal edildi</string>
-    <string name="pdu_different">farklı tutar</string>
     <string name="pdu_reminder_title">Ödeme hatırlatması</string>
     <string name="pdu_reminder_summary" tools:ignore="PluralsCandidate">Her ayın %1$d. ile %2$d. günü arası</string>
     <string name="pdu_every_month">Her ayın</string>
     <string name="pdu_between">arası</string>
     <string name="pdu_reminder_order">Başlangıç günü bitiş gününden sonra olamaz.</string>
     <string name="pdu_save">Kaydet</string>
-    <string name="pdu_reminder_help">Aralığın ilk günü ve ödeme kaydı yoksa son günü öğrencilere hatırlatma gönderilir.</string>
+    <string name="pdu_reminder_help">Aralığın ilk günü öğrencilere, son günü de yalnızca ödemesi girilmemiş olanlara hatırlatma gönderilir.</string>
     <string name="pdu_reminder_saved">Hatırlatma kaydedildi.</string>
     <string name="pdu_reminder_removed">Hatırlatma kapatıldı.</string>
-    <string name="pdu_recorded">Kayıt eklendi.</string>
-    <string name="pdu_corrected">Kayıt düzeltildi.</string>
-    <string name="pdu_cancelled">Kayıt iptal edildi.</string>
-    <string name="pdu_already">Bu öğrenci için bu dönemde zaten kayıt var. Liste yenilendi.</string>
+    <string name="pdu_corrected">Ödeme düzeltildi.</string>
+    <string name="pdu_cancelled">Ödeme iptal edildi.</string>
+    <string name="pdu_already">Bu öğrencinin bu dönem için ödemesi zaten girilmiş. Liste yenilendi.</string>
     <string name="pdu_not_enrolled">Bu öğrenci seçilen dönemde bu kursa kayıtlı değil. Dönemi kontrol edin.</string>
-    <string name="pdu_stale">Bu kaydı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın.</string>
+    <string name="pdu_stale">Bu ödemeyi başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın.</string>
     <string name="pdu_amount">Tutar</string>
     <string name="pdu_note">Not (isteğe bağlı)</string>
     <string name="pdu_note_too_long" tools:ignore="PluralsCandidate">Not en çok %1$d karakter olabilir.</string>
-    <string name="pdu_quick_title">%1$s: ödendi olarak kaydet</string>
-    <string name="pdu_quick_no_price">Bu öğrencinin ücreti bilinmiyor. Tutarı yazın.</string>
-    <string name="pdu_different_note">Bu tutar öğrencinin ücretinden farklı; kayıtta “farklı tutar” diye işaretlenir.</string>
-    <string name="pdu_record_title">Aidat kaydı</string>
-    <string name="pdu_correct_title">Kaydı düzelt</string>
-    <string name="pdu_cancel_title">Kaydı iptal et</string>
-    <string name="pdu_cancel_intro">İptal edilen kayıt silinmez; geçmişte görünmeye devam eder ve o dönem yeniden kaydedilebilir.</string>
+    <string name="pdu_record_title">Ödeme</string>
+    <string name="pdu_correct_title">Ödemeyi düzelt</string>
+    <string name="pdu_cancel_title">Ödemeyi iptal et</string>
+    <string name="pdu_cancel_intro">İptal edilen ödeme silinmez; geçmişte görünmeye devam eder ve o dönemin ödemesi yeniden girilebilir.</string>
     <string name="pdu_reason">İptal nedeni</string>
     <string name="pdu_reason_required">İptal nedenini yazın.</string>
     <string name="pdu_reason_hint">Örneğin yanlış öğrenciye girilmiş.</string>
-    <string name="pdu_prefill_was">Kayıt sırasındaki ücret %1$s idi.</string>
+    <string name="pdu_prefill_was">Ödeme girilirken ücret %1$s idi.</string>
     <string name="pdu_no_note">Not yok</string>
-    <string name="pdu_recorded_by">Kaydeden</string>
+    <string name="pdu_recorded_by">Ödemeyi giren</string>
     <string name="pdu_updated_by">Son düzenleyen</string>
     <string name="pdu_cancel_reason">İptal nedeni</string>
     <string name="pdu_cancelled_by">İptal eden</string>
-    <string name="pdu_cancelled_note">Bu kayıt iptal edilmiş. Düzeltilemez; aynı dönemi yeniden kaydetmek için listeye dönün.</string>
+    <string name="pdu_cancelled_note">Bu ödeme iptal edilmiş. Düzeltilemez; aynı dönemin ödemesini yeniden girmek için listeye dönün.</string>
     <string name="pdu_correct">Düzelt</string>
     <string name="pdu_cancel_button">İptal et</string>
-    <string name="pdu_free_text">Ücretsiz kurslarda yeni aidat kaydı tutulmaz. Kursa ücret yazarsanız burada kayıt tutabilirsiniz.</string>
-    <string name="pdu_free_old">Kurs ücretliyken kaydedilen aidat kayıtları aşağıda, yeni olandan eskiye doğru listelenir.</string>
-    <string name="pdu_free_none">Bu kurs için kayıtlı aidat yok.</string>
+    <string name="pdu_free_text">Ücretsiz kurslarda ödeme girilmez. Kursa ücret eklerseniz ödemeleri buradan girebilirsiniz.</string>
+    <string name="pdu_free_old">Kurs ücretliyken girilen ödemeler aşağıda, yeniden eskiye doğru listelenir.</string>
+    <string name="pdu_free_none">Bu kurs için girilmiş ödeme yok.</string>
     <string name="pdu_free_link">Program ve ücret sekmesi</string>
-    <string name="pdu_skipped_intro">Bu öğrenciler için kayıt eklenmedi:</string>
-    <string name="pdu_only_missing">Yalnızca kaydı olmayanlar</string>
     <string name="pdu_members_link">Üyeler sekmesi</string>
-    <string name="pdu_year_start">Yılın ilk ayı</string>
     <string name="pdu_period_not_allowed">Bu dönem seçilemez. 2000 yılından önce ya da bugünden iki yıldan fazla sonrası olamaz.</string>
     <string name="pdu_personal">%1$s (kişisel ücret)</string>
-    <string name="pdu_not_recorded">Kayıt yok</string>
     <string name="pdu_passive">Pasif</string>
-    <string name="pdu_row_note">Not: %1$s</string>
     <string name="pdu_deleted_account">silinmiş hesap</string>
-    <string name="pdu_several">Birkaç dönem</string>
-    <string name="pdu_several_title">%1$s: birkaç dönemi birlikte kaydet</string>
-    <string name="pdu_several_intro">Her dönem için ayrı kayıt eklenir; hepsi birlikte kaydedilir.</string>
-    <string name="pdu_several_first">İlk dönem</string>
-    <string name="pdu_several_count">Kaç dönem</string>
-    <string name="pdu_several_run">Art arda ekle</string>
-    <string name="pdu_several_one">Dönemi ekle</string>
-    <string name="pdu_several_day">Eklenecek tarih</string>
-    <string name="pdu_several_periods">Seçilen dönemler</string>
-    <string name="pdu_several_none">Henüz dönem seçilmedi.</string>
-    <string name="pdu_several_remove">Çıkar</string>
-    <string name="pdu_several_full" tools:ignore="PluralsCandidate">En çok %1$d dönem seçebilirsiniz.</string>
-    <string name="pdu_several_need_one">En az bir dönem seçin.</string>
-    <string name="pdu_several_amount_hint">Bu tutar, seçilen dönemlerin her birine kaydedilir.</string>
-    <string name="pdu_several_done" tools:ignore="PluralsCandidate">%1$d dönem kaydedildi.</string>
     <string name="pdu_close">Kapat</string>
     <string name="pdu_amount_empty">Tutarı yazın.</string>
     <string name="pdu_amount_invalid">Tutarı rakamlarla yazın (örneğin 1250,50).</string>
@@ -1992,6 +1976,34 @@
     <string name="pdu_paid_on_invalid">Geçerli bir tarih seçin.</string>
     <string name="pdu_paid_on_future">Ödeme tarihi bugünden sonra olamaz.</string>
     <string name="pdu_paid_on_past">Ödeme tarihi 2000 yılından sonra olmalı.</string>
+    <string name="pdu_empty_title">Bu kursta öğrenci yok</string>
+    <string name="pdu_saved" tools:ignore="PluralsCandidate">%1$d öğrencinin %2$d dönemlik ödemesi kaydedildi.</string>
+    <string name="pdu_window_saved">Ödeme tarihleri kaydedildi.</string>
+    <string name="pdu_window_removed">Ödeme tarihleri kaldırıldı.</string>
+    <string name="pdu_window_title">Ödeme tarihleri</string>
+    <string name="pdu_window_start">İlk gün</string>
+    <string name="pdu_window_end">Son gün</string>
+    <string name="pdu_window_required">Başlangıç ve bitiş tarihini seçin.</string>
+    <string name="pdu_window_help">Ücretin bu tarihler arasında ödenmesi beklenir. Son günden sonra yapılan ödemeler geç olarak görünür.</string>
+    <string name="pdu_fix_first">Kırmızı işaretli alanları düzeltin.</string>
+    <string name="pdu_some_failed" tools:ignore="PluralsCandidate">%1$d öğrencinin ödemesi kaydedilemedi. Nedeni öğrencinin altında yazıyor.</string>
+    <string name="pdu_intro">Ödenen dönemleri işaretleyin, isterseniz not ekleyin, sonra hepsini birlikte kaydedin.</string>
+    <string name="pdu_status" tools:ignore="PluralsCandidate">Bu dönem: %1$d ödendi, %2$d ödenmedi</string>
+    <string name="pdu_all_students">Tüm öğrenciler</string>
+    <string name="pdu_only_unpaid">Yalnızca ödenmeyenler</string>
+    <string name="pdu_earlier_unpaid" tools:ignore="PluralsCandidate">Önceki dönemlerde %1$d ödenmemiş var</string>
+    <string name="pdu_empty_filter">Filtreye uyan öğrenci yok.</string>
+    <string name="pdu_earlier">Önceki dönemler</string>
+    <string name="pdu_later">Sonraki dönemler</string>
+    <string name="pdu_amount_each">Her dönem için tutar</string>
+    <string name="pdu_note_each">Not (seçilen her döneme eklenir)</string>
+    <string name="pdu_too_many" tools:ignore="PluralsCandidate">Bir öğrenci için bir seferde en çok %1$d dönem seçebilirsiniz.</string>
+    <string name="pdu_no_period">Bu dönemde kursta değil</string>
+    <string name="pdu_paid">Ödendi</string>
+    <string name="pdu_picked">Seçildi</string>
+    <string name="pdu_coming">Gelecek</string>
+    <string name="pdu_unpaid">Ödenmedi</string>
+    <string name="pdu_open">Ödemeyi aç</string>
     <!-- Kurum › Bilgiler -->
     <string name="pinfo_load_error">Kurum bilgileri yüklenemedi.</string>
     <string name="pinfo_save">Kaydet</string>
@@ -2380,30 +2392,41 @@
     <string name="pstu_v_guardian_contact">Veli telefonu ya da e-postasından en az birini yazın.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">En fazla %1$d karakter yazabilirsiniz.</string>
     <!-- Kurum › Aidat -->
-    <string name="pdp_status_title">Ödeme durumu</string>
-    <string name="pdp_filter_all">Tümü</string>
-    <string name="pdp_filter_paid">Zamanında ödenenler</string>
-    <string name="pdp_filter_overdue">Gecikenler</string>
-    <string name="pdp_status_empty">Aidatı olan bir kursa kayıtlı aktif öğrenci yok.</string>
-    <string name="pdp_status_empty_overdue">Geciken öğrenci yok.</string>
-    <string name="pdp_overdue">Gecikti</string>
     <string name="pdp_paid">Ödendi</string>
-    <string name="pdp_paid_until">Şu güne kadar ödendi: %1$s</string>
-    <string name="pdp_no_record">Kayıt yok</string>
-    <string name="pdp_totals_title">Kayıtlar</string>
     <string name="pdp_from">Başlangıç tarihi</string>
     <string name="pdp_to">Bitiş tarihi</string>
-    <string name="pdp_range_required">Başlangıç ve bitiş tarihlerini seçin.</string>
-    <string name="pdp_records">Kayıt sayısı</string>
     <string name="pc_back_to_list">Kurslara dön</string>
-    <string name="pdp_range_bad">Başlangıç tarihi bitiş tarihinden sonra olamaz.</string>
-    <string name="pdp_show">Göster</string>
-    <string name="pdp_totals_empty">Bu aralıkta kayıt yok.</string>
-    <string name="pdp_total_row">Genel toplam</string>
-    <string name="pdp_by_course">Kurslara göre</string>
-    <string name="pdp_count" tools:ignore="PluralsCandidate">%1$d kayıt</string>
-    <string name="pdp_courses_title">Ücretli kurslarım</string>
+    <string name="pc_search">Kurs adına göre ara</string>
+    <string name="pc_empty_search_title">Aramanıza uyan kurs yok.</string>
+    <string name="pc_empty_search_text">Başka bir ad deneyin ya da tüm kursları gösterin.</string>
     <string name="pdp_courses_none">Ücretli kursunuz yok. Ücretsiz kurslarda aidat tutulmaz.</string>
+    <string name="pdp_enter">Aidat gir</string>
+    <string name="pdp_tab_unpaid">Ödenmeyenler</string>
+    <string name="pdp_tab_payments">Ödemeler</string>
+    <string name="pdp_open_ended">Ders başı ücretli kursların belirli bir ödeme günü olmadığı için öğrencileri burada görünmez. Onların ödemesini kursun Aidat sekmesinden girebilirsiniz.</string>
+    <string name="pdp_empty_filter">Filtrelere uyan sonuç yok.</string>
+    <string name="pdp_empty_payments">Henüz ödeme girilmedi.</string>
+    <string name="pdp_empty_unpaid">Ödemesi beklenen öğrenci yok.</string>
+    <string name="pdp_payment_count">Ödeme sayısı</string>
+    <string name="pdp_student_count">Öğrenci</string>
+    <string name="pdp_payment_total">Toplam</string>
+    <string name="pdp_unpaid_total">Bekleyen toplam</string>
+    <string name="pdp_search">Öğrenci adına göre ara</string>
+    <string name="pdp_last_paid">Son ödenen dönem</string>
+    <string name="pdp_never_paid">Ödeme yok</string>
+    <string name="pdp_price">Ücret</string>
+    <string name="pdp_late">Geç</string>
+    <string name="pdp_on_time">Zamanında</string>
+    <string name="pdp_timing">Ödeme durumu</string>
+    <string name="pdp_choose_course">Hangi kurs için aidat gireceksiniz?</string>
+    <string name="pdp_sort_last_asc">Son ödeme: en eski</string>
+    <string name="pdp_sort_last_desc">Son ödeme: en yeni</string>
+    <string name="pdp_sort_price_asc">Ücret: artan</string>
+    <string name="pdp_sort_price_desc">Ücret: azalan</string>
+    <string name="pdp_sort_paid_desc">Ödeme tarihi: en yeni</string>
+    <string name="pdp_sort_paid_asc">Ödeme tarihi: en eski</string>
+    <string name="pdp_sort_amount_asc">Tutar: artan</string>
+    <string name="pdp_sort_amount_desc">Tutar: azalan</string>
     <!-- Kurum › Malzeme -->
     <string name="label_optional">%1$s (isteğe bağlı)</string>
     <string name="cannot_undo">Bu işlem geri alınamaz.</string>
@@ -2770,6 +2793,10 @@
     <string name="phis_give_hint">Malzeme vermek için Malzeme sayfasında malzemeyi seçin.</string>
     <string name="pstu_keep_discount">İndirimli fiyat bu öğrenciye kalsın</string>
     <string name="pstu_keep_discount_hint">Kursun şu anki indirimli fiyatı %1$s. İşaretlerseniz indirim bittikten sonra da bu öğrenci için bu fiyat geçerli olur.</string>
+    <string name="pstu_sort_course_asc">Kurs: A–Z</string>
+    <string name="pstu_sort_course_desc">Kurs: Z–A</string>
+    <string name="pstu_sort_age_asc">Yaş: artan</string>
+    <string name="pstu_sort_age_desc">Yaş: azalan</string>
     <string name="peq_history_none">Henüz kayıt yok.</string>
     <string name="peq_history_by">Kaydeden: %1$s</string>
     <string name="peq_history_given" tools:ignore="PluralsCandidate">%1$s için %2$d adet verildi (geri alınacak)</string>
@@ -2780,6 +2807,8 @@
     <string name="peq_history_adjustment">%1$s %2$s, toplam %3$d</string>
     <string name="peq_reason_purchased">Satın alındı</string>
     <string name="peq_reason_import">Excel’den yüklendi</string>
+    <string name="peq_sort_total_desc">Toplam: azalan</string>
+    <string name="peq_sort_total_asc">Toplam: artan</string>
 
     <!-- Error codes of the kurum panel, the web's words (errors.byCode) -->
     <string name="error_panel_owner_only">Bu işlemi yalnızca kurum yöneticileri yapabilir.</string>
@@ -2901,16 +2930,16 @@
     <string name="error_panel_invalid_period">Başlangıç tarihi bitiş tarihinden sonra olamaz.</string>
     <string name="error_panel_attendance_not_found">Yoklama bulunamadı. Silinmiş olabilir.</string>
     <string name="error_panel_attendance_already_exists">Bu kursun bu saatte zaten bir yoklaması var. Başka bir saat seçin.</string>
-    <string name="error_panel_dues_course_free">Ücretsiz kursta aidat tutulmaz.</string>
+    <string name="error_panel_dues_course_free">Ücretsiz kurslarda ödeme girilmez.</string>
     <string name="error_panel_dues_reminder_monthly_only">Ödeme hatırlatması yalnızca aylık ücretli kurslarda kullanılır.</string>
     <string name="error_panel_dues_period_required">Dönemi seçin.</string>
     <string name="error_panel_dues_period_invalid">Bu dönem seçilemez. 2000 yılından önce ya da bugünden iki yıldan fazla sonrası olamaz; tek seferlik kurslarda dönem yoktur.</string>
     <string name="error_panel_dues_paid_on_invalid">Ödeme tarihi geçerli değil. 2000 yılından önce ya da bugünden sonra olamaz.</string>
     <string name="error_panel_dues_duplicate_student">Bir öğrenci listede iki kez geçiyor. Sayfayı yeniden açıp tekrar deneyin.</string>
     <string name="error_panel_dues_duplicate_period">Aynı dönem listede iki kez geçiyor. Dönemleri kontrol edin.</string>
-    <string name="error_panel_dues_not_found">Aidat kaydı bulunamadı.</string>
-    <string name="error_panel_dues_already_recorded">Bu öğrenci için bu dönemde zaten bir kayıt var. Sayfayı yeniden açıp kaydı kontrol edin.</string>
-    <string name="error_panel_dues_cancelled">Bu kayıt iptal edilmiş; düzeltilemez ve yeniden iptal edilemez.</string>
+    <string name="error_panel_dues_not_found">Ödeme bulunamadı.</string>
+    <string name="error_panel_dues_already_recorded">Bu öğrencinin bu dönem için ödemesi zaten girilmiş. Sayfayı yeniden açıp kontrol edin.</string>
+    <string name="error_panel_dues_cancelled">Bu ödeme iptal edilmiş; düzeltilemez ve yeniden iptal edilemez.</string>
     <string name="error_panel_tryout_date_in_past">Seçme zamanı gelecekte olmalı.</string>
     <string name="error_panel_tryout_not_required">Bu kursta seçme yok. Başvuruyu doğrudan kabul edebilirsiniz.</string>
     <string name="error_panel_application_not_found">Başvuru bulunamadı.</string>

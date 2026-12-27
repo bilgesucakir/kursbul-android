@@ -19,6 +19,9 @@ import com.kursbul.core.api.CourseMembers
 import com.kursbul.core.api.StudentSummary
 import com.kursbul.core.model.ScheduleSlot
 import com.kursbul.core.panel.AttendanceRules
+import com.kursbul.core.panel.Lesson
+import com.kursbul.core.panel.LessonRules
+import java.time.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -31,6 +34,20 @@ enum class AttendanceNotice { SAVED, DELETED, STALE, NOT_FOUND }
 
 /** Yoklamas looked through for the one that already has a time; a course has only a few on one day. */
 private const val SAME_DAY = 50
+
+/** The yoklamas of one week, to know which lessons already have one. */
+private const val ONE_WEEK = 100
+
+/** "Hangi dersin yoklaması?": one week of the course's program at a time. */
+data class LessonPick(
+    val weeks: List<LocalDate>,
+    val week: LocalDate,
+    val lessons: List<Lesson>,
+    /** The yoklamas of the week by lesson ([Lesson.key]). */
+    val taken: Map<String, AttendanceSummary> = emptyMap(),
+    /** "Programda olmayan ders": only its day is asked. */
+    val extra: Boolean = false,
+)
 
 /** The open yoklama form: a new one ([session] null) or an existing one. */
 data class AttendanceForm(
@@ -46,6 +63,8 @@ data class AttendanceForm(
     val existing: AttendanceSummary? = null,
     val notesTooLong: Set<String> = emptySet(),
     val askDelete: Boolean = false,
+    /** Open for a new yoklama, and for an existing one while its lesson is changed. */
+    val picker: LessonPick? = null,
 )
 
 data class CourseAttendanceState(
@@ -78,7 +97,10 @@ class CourseAttendanceViewModel(
     private val courseId: String,
     private val api: Attendance,
     private val members: CourseMembers,
-    val slots: List<ScheduleSlot>,
+    private val slots: List<ScheduleSlot>,
+    /** The first and last day of the course; no lesson is offered outside them. */
+    start: LocalDate?,
+    end: LocalDate?,
     /** Off for an archived course. The tab is hidden on plans without Yoklama. */
     val canWrite: Boolean,
     /** Opened from a row of the student page: that yoklama opens once. */
@@ -88,6 +110,9 @@ class CourseAttendanceViewModel(
     val state: StateFlow<CourseAttendanceState> = _state.asStateFlow()
     private var listJob: Job? = null
     private var rosterJob: Job? = null
+    private var takenJob: Job? = null
+    private val lessons = LessonRules(slots, start, end)
+    val hasProgram: Boolean get() = slots.isNotEmpty()
 
     init {
         load(0)
@@ -154,10 +179,64 @@ class CourseAttendanceViewModel(
     // ---- the form ----
 
     fun newYoklama() {
-        // Now, as on the web: the last lesson can be days ago, and a yoklama must not land on that day by accident
-        val (d, t) = AttendanceRules.now()
-        _state.update { it.copy(form = AttendanceForm(date = d, time = t), notice = null, error = null) }
-        loadRoster(keep = false)
+        val week = lessons.latest()?.let { LessonRules.monday(LocalDate.parse(it.date)) } ?: lessons.weeks().first()
+        _state.update { it.copy(form = AttendanceForm(loading = false, picker = pickerFor(week)), notice = null, error = null) }
+        if (hasProgram) loadTaken(choose = true) else pickDay(AttendanceRules.now().first)
+    }
+
+    private fun pickerFor(week: LocalDate) =
+        LessonPick(weeks = (lessons.weeks() + week).distinct().sortedDescending(), week = week, lessons = lessons.ofWeek(week), extra = !hasProgram)
+
+    private fun editPicker(change: (LessonPick) -> LessonPick) = _state.update { s -> s.copy(form = s.form?.let { it.copy(picker = it.picker?.let(change)) }) }
+
+    fun showWeek(week: LocalDate) {
+        editPicker { it.copy(week = week, lessons = lessons.ofWeek(week), taken = emptyMap()) }
+        loadTaken(choose = false)
+    }
+
+    /** Which lessons of the week have a yoklama; then, for a new one, the last lesson that started and has none is chosen. */
+    private fun loadTaken(choose: Boolean) {
+        val f = _state.value.form ?: return
+        val week = f.picker?.week ?: return
+        takenJob?.cancel()
+        takenJob = viewModelScope.launch {
+            val there = try {
+                api.list(providerId, courseId, null, 0, size = ONE_WEEK, from = week.toString(), to = week.plusDays(6).toString()).items
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                emptyList() // only a hint: a second yoklama for a lesson is refused on save, which names the first
+            }
+            val taken = there.filter { it.id != f.session?.id }.associateBy { Lesson.key(it.heldDate, AttendanceRules.shortTime(it.heldTime)) }
+            editPicker { if (it.week == week) it.copy(taken = taken) else it }
+            val now = _state.value.form
+            if (choose && now != null && now.date.isEmpty()) now.picker?.lessons?.lastOrNull { it.started && it.key !in taken }?.let(::pickLesson)
+        }
+    }
+
+    fun pickLesson(l: Lesson) {
+        editPicker { it.copy(extra = false) }
+        setWhen(l.date, l.time)
+    }
+
+    fun toggleExtra() {
+        val open = _state.value.form?.picker?.extra != true
+        editPicker { it.copy(extra = open) }
+        if (open) pickDay(AttendanceRules.now().first)
+    }
+
+    /** A lesson outside the program: its time is the moment of taking. */
+    fun pickDay(date: String) {
+        if (date.isNotEmpty()) setWhen(date, AttendanceRules.now().second)
+    }
+
+    /** "Dersi değiştir" on an open yoklama; pressed again it closes. */
+    fun changeLesson() {
+        val f = _state.value.form ?: return
+        if (f.picker != null) { _state.update { it.copy(form = f.copy(picker = null)) }; return }
+        val week = runCatching { LessonRules.monday(LocalDate.parse(f.date)) }.getOrNull() ?: return
+        _state.update { it.copy(form = f.copy(picker = pickerFor(week))) }
+        loadTaken(choose = false)
     }
 
     fun open(item: AttendanceSummary) = open(item.id, item.heldDate, AttendanceRules.shortTime(item.heldTime))
@@ -183,10 +262,6 @@ class CourseAttendanceViewModel(
     }
 
     fun close() = _state.update { it.copy(form = null, error = null) }
-
-    fun pickSuggestion(s: AttendanceRules.Suggestion) = setWhen(s.date, s.time)
-    fun editDate(v: String) = setWhen(v, _state.value.form?.time.orEmpty())
-    fun editTime(v: String) = setWhen(_state.value.form?.date.orEmpty(), v)
 
     private fun setWhen(date: String, time: String) {
         val f = _state.value.form ?: return

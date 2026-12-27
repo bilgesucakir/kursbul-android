@@ -21,10 +21,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What the Kurslar list shows (web CoursesView): the status filter with its counts, the order and the rows read so far. */
+/** What the Kurslar list shows (web CoursesView): the status filter, the name search, the order and the rows read so far. */
 data class CoursesState(
     val status: CourseStatus? = null,
     val sort: CourseSort = CourseSort.NEWEST,
+    /** What is typed, and the part of it the list was asked for. */
+    val search: String = "",
+    val q: String = "",
+    /** Only the published ones are shown, against the plan limit. */
     val counts: CourseCounts? = null,
     val items: List<PanelCourse> = emptyList(),
     /** The last page on screen, from 0. */
@@ -36,7 +40,9 @@ data class CoursesState(
     val refreshing: Boolean = false,
     val failed: Boolean = false,
     val loadError: ErrorText? = null,
-)
+) {
+    val narrowed: Boolean get() = status != null || q.isNotEmpty()
+}
 
 /** The kurum's courses, newest first by default. The list grows by 10 rows as the person scrolls. */
 class PanelCoursesViewModel(private val providerId: String, private val providers: Providers) : ViewModel() {
@@ -48,9 +54,15 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
         load()
     }
 
-    fun filter(status: CourseStatus?) {
-        if (status == _state.value.status) return
-        _state.update { it.copy(status = status, page = 0) }
+    fun filter(status: CourseStatus?) = show { it.copy(status = status) }
+    fun sort(sort: CourseSort) = show { it.copy(sort = sort) }
+    fun typing(v: String) = _state.update { it.copy(search = v.take(100)) }
+    fun search() = show { it.copy(q = it.search.trim()) }
+    fun clear() = show { it.copy(status = null, search = "", q = "") }
+
+    /** Another choice starts at the top of the list. */
+    private fun show(change: (CoursesState) -> CoursesState) {
+        _state.update { change(it).copy(page = 0) }
         load()
     }
 
@@ -60,7 +72,7 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
         if (job?.isActive == true || s.page + 1 >= s.totalPages) return
         _state.update { it.copy(more = MoreState.LOADING) }
         job = viewModelScope.readMore(
-            read = { providers.coursePage(providerId, s.status, s.sort, s.page + 1, PAGE_SIZE) },
+            read = { providers.coursePage(providerId, s.status, s.sort, s.page + 1, PAGE_SIZE, s.q) },
             failed = { _state.update { it.copy(more = MoreState.FAILED) } },
         ) { next ->
             _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages, more = MoreState.IDLE) }
@@ -83,7 +95,7 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
         job = viewModelScope.launch {
             try {
                 val counts = runCatchingApi { providers.courseCounts(providerId) }
-                val page = readPages(s.page + 1, { row -> row.id }) { n -> providers.coursePage(providerId, s.status, s.sort, n, PAGE_SIZE) }
+                val page = readPages(s.page + 1, { row -> row.id }) { n -> providers.coursePage(providerId, s.status, s.sort, n, PAGE_SIZE, s.q) }
                 _state.update {
                     it.copy(
                         counts = counts ?: it.counts, items = page.items, page = page.page, totalPages = page.totalPages,

@@ -11,7 +11,6 @@ import com.kursbul.core.api.CourseMembers
 import com.kursbul.core.api.JoinCode
 import com.kursbul.core.api.JoinCodeSave
 import com.kursbul.core.api.RejectJoinRequest
-import com.kursbul.core.api.StudentSummary
 import com.kursbul.core.panel.JoinCodeRules
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -28,8 +27,6 @@ enum class MembersNotice { CREATED, SAVED, TURNED_ON, TURNED_OFF, RENEWED, ACCEP
 data class AcceptChoice(val joinId: String, val studentId: String? = null, val keepDiscount: Boolean = false)
 
 data class CourseMembersState(
-    val students: List<StudentSummary> = emptyList(),
-    val studentsMore: Boolean = false,
     val code: JoinCode? = null,
     val expiry: String = "",
     val expiryProblem: JoinCodeRules.Problem? = null,
@@ -46,9 +43,11 @@ data class CourseMembersState(
     val rejecting: CourseJoin? = null,
     val rejectReason: String = "",
     val renewAsked: Boolean = false,
+    /** Goes up when a join was accepted: the list of students loads again. */
+    val accepted: Int = 0,
 )
 
-/** Course › Üyeler (web CourseMembersTab): the course's students, its katılım kodu and the joins waiting for an answer. */
+/** Course › Üyeler (web CourseMembersTab): the course's katılım kodu and the joins waiting for an answer. */
 class CourseMembersViewModel(
     private val providerId: String,
     private val courseId: String,
@@ -71,18 +70,15 @@ class CourseMembersViewModel(
             try {
                 // a scope of its own: a failed part lands in the catch below instead of ending the app
                 coroutineScope {
-                    val s = async { api.students(providerId, courseId) }
                     val c = async {
                         if (archived) null
                         else try { api.code(providerId, courseId) } catch (e: ApiError) { if (e.status == 404) null else throw e }
                     }
                     val p = async { if (archived) null else api.pending(providerId, courseId) }
-                    val students = s.await()
                     val code = c.await()
                     val pending = p.await()
                     _state.update {
                         it.copy(
-                            students = students.items, studentsMore = students.totalPages > 1,
                             code = code, expiry = JoinCodeRules.toField(code?.expiresAt).ifEmpty { it.expiry },
                             pending = pending?.items.orEmpty(), pendingMore = (pending?.totalPages ?: 1) > 1,
                             loading = false, failed = false,
@@ -142,7 +138,7 @@ class CourseMembersViewModel(
         val a = _state.value.accepting ?: return
         run(MembersNotice.ACCEPTED) {
             api.accept(providerId, a.joinId, AcceptJoinRequest(a.studentId, if (hasDiscount && a.keepDiscount) true else null))
-            _state.update { it.copy(accepting = null) }
+            _state.update { it.copy(accepting = null, accepted = it.accepted + 1) }
             load(quiet = true)
         }
     }

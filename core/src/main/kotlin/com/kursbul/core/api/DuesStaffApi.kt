@@ -27,6 +27,8 @@ public data class DuesRecord(
     val note: String? = null,
     /** RECORDED or CANCELLED. */
     val status: String = "",
+    /** Paid after the last day; null when that day is not known. */
+    val paidLate: Boolean? = null,
     val cancelReason: String? = null,
     val cancelledByName: String? = null,
     val recordedByName: String? = null,
@@ -39,48 +41,59 @@ public data class DuesRecord(
     val cancelled: Boolean get() = status == "CANCELLED"
 }
 
-/** A student with no record for the period (computed by the API). */
+/** The payment of a period: enough to show and open it. */
 @Serializable
-public data class DuesNotRecorded(
+public data class DuesPaid(val duesId: String, val amount: Double = 0.0, val paidOn: String = "", val periodLabel: String? = null)
+
+/** One period of one student. A one-time price has a single one without days. [paid] is null while there is no payment. */
+@Serializable
+public data class DuesStudentPeriod(val start: String? = null, val end: String? = null, val paid: DuesPaid? = null)
+
+@Serializable
+public data class DuesStudent(
     val studentId: String,
     val firstName: String = "",
     val lastName: String = "",
     val passive: Boolean = false,
-    /** The period of this student: a yearly course has its own twelve months for everyone. A record must carry this start. */
-    val periodStart: String? = null,
-    val prefillAmount: Double? = null,
+    /** What the student pays per period; [personalAmount] when it is their own price. */
+    val amount: Double? = null,
     val personalAmount: Double? = null,
+    /** The student's own periods, oldest first. */
+    val periods: List<DuesStudentPeriod> = emptyList(),
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 }
 
+/** When a one-time price is expected (Ödeme tarihleri). */
 @Serializable
-public data class DuesCourseView(
+public data class DuesWindow(val enabled: Boolean = false, val startDate: String? = null, val endDate: String? = null)
+
+@Serializable
+public data class DuesWindowRequest(val startDate: String, val endDate: String)
+
+/** What the payment entry shows (API doc 33 section 8c). */
+@Serializable
+public data class DuesStudentsView(
     val billingPeriod: BillingPeriod? = null,
-    val priceAmount: Double? = null,
-    val reference: String? = null,
-    val records: List<DuesRecord> = emptyList(),
-    val notRecorded: List<DuesNotRecorded> = emptyList(),
-    /** The course became free: only old records, nothing can be recorded. */
+    val today: String? = null,
+    /** The course became free: only old payments, nothing can be entered. */
     val courseFree: Boolean = false,
-    val recordedCount: Int = 0,
-    val recordedTotal: Double = 0.0,
     val reminder: DuesReminder? = null,
+    val paymentWindow: DuesWindow? = null,
+    val students: List<DuesStudent> = emptyList(),
 )
+
+/** The old payments of a course that became free. */
+@Serializable
+public data class DuesCourseView(val records: List<DuesRecord> = emptyList())
 
 @Serializable
 public data class DuesRecordRequest(
     val studentId: String,
-    val period: String? = null,
-    /** The last day of a term (PER_TERM only). */
-    val periodEnd: String? = null,
     val amount: Double? = null,
     val paidOn: String? = null,
     val note: String? = null,
 )
-
-@Serializable
-public data class DuesBulkRequest(val studentIds: List<String>, val period: String? = null, val periodEnd: String? = null, val paidOn: String? = null)
 
 /** One student, up to 36 periods, one record for each; all or nothing. [periodEnds] are the last days of the terms, parallel to [periods] (PER_TERM only). */
 @Serializable
@@ -92,12 +105,6 @@ public data class DuesMultiPeriodRequest(
     val paidOn: String? = null,
     val note: String? = null,
 )
-
-@Serializable
-public data class DuesSkipped(val studentId: String = "", val firstName: String = "", val lastName: String = "", val reason: String = "")
-
-@Serializable
-public data class DuesBulkResult(val records: List<DuesRecord> = emptyList(), val skipped: List<DuesSkipped> = emptyList())
 
 @Serializable
 public data class DuesCorrectRequest(val version: Int, val amount: Double, val paidOn: String, val note: String? = null)
@@ -113,28 +120,32 @@ public data class DuesReminderRequest(val startDay: Int, val endDay: Int)
  * (403 PLAN_FEATURE_NOT_INCLUDED). A record is never deleted: it is corrected or cancelled with a reason.
  */
 public interface DuesStaff {
-    public suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String? = null): DuesCourseView
+    /** [period] (and [periodEnd] for a term) only for courses without a calendar: a term or a lesson. */
+    public suspend fun students(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesStudentsView
+    public suspend fun course(providerId: String, courseId: String): DuesCourseView
     public suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord
+    /** One payment of a one-time price; every other billing period uses [multiPeriod]. */
     public suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord
-    public suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult
     public suspend fun multiPeriod(providerId: String, courseId: String, body: DuesMultiPeriodRequest): List<DuesRecord>
     public suspend fun correct(providerId: String, courseId: String, duesId: String, body: DuesCorrectRequest): DuesRecord
     public suspend fun cancel(providerId: String, courseId: String, duesId: String, body: DuesCancelRequest): DuesRecord
     public suspend fun saveReminder(providerId: String, courseId: String, body: DuesReminderRequest): DuesReminder
     public suspend fun removeReminder(providerId: String, courseId: String)
+    public suspend fun saveWindow(providerId: String, courseId: String, body: DuesWindowRequest): DuesWindow
+    public suspend fun removeWindow(providerId: String, courseId: String)
 }
 
 public class DuesStaffApi(private val api: ApiClient) : DuesStaff {
     private fun base(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId, "dues") + more
 
-    override suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesCourseView =
-        api.get(base(providerId, courseId), listOfNotNull(period?.let { "period" to it }, periodEnd?.let { "periodEnd" to it }))
+    override suspend fun course(providerId: String, courseId: String): DuesCourseView = api.get(base(providerId, courseId))
+
+    override suspend fun students(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesStudentsView =
+        api.get(base(providerId, courseId, "students"), listOfNotNull(period?.let { "period" to it }, periodEnd?.let { "periodEnd" to it }))
 
     override suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord = api.get(base(providerId, courseId, duesId))
 
     override suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord = api.post(base(providerId, courseId), body)
-
-    override suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult = api.post(base(providerId, courseId, "bulk"), body)
 
     override suspend fun multiPeriod(providerId: String, courseId: String, body: DuesMultiPeriodRequest): List<DuesRecord> =
         api.post(base(providerId, courseId, "multi-period"), body)
@@ -148,4 +159,8 @@ public class DuesStaffApi(private val api: ApiClient) : DuesStaff {
     override suspend fun saveReminder(providerId: String, courseId: String, body: DuesReminderRequest): DuesReminder = api.put(base(providerId, courseId, "reminder"), body)
 
     override suspend fun removeReminder(providerId: String, courseId: String): Unit = api.delete(base(providerId, courseId, "reminder"))
+
+    override suspend fun saveWindow(providerId: String, courseId: String, body: DuesWindowRequest): DuesWindow = api.put(base(providerId, courseId, "payment-window"), body)
+
+    override suspend fun removeWindow(providerId: String, courseId: String): Unit = api.delete(base(providerId, courseId, "payment-window"))
 }

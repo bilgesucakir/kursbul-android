@@ -18,6 +18,7 @@ import androidx.compose.ui.res.painterResource
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.FieldBlock
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.iconRes
 import com.kursbul.app.ui.components.typeColor
 
@@ -46,7 +47,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -70,7 +70,6 @@ import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.QuietButton
-import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
 import com.kursbul.app.ui.components.StatusPill
 import com.kursbul.app.ui.components.pullUp
@@ -189,7 +188,7 @@ fun CourseSpaceScreen(
                                                 }
                                             }
                                         }
-                                        if (state.announcementsMore) MoreButton(state.loadingMore, vm::loadMore)
+                                        LoadMore(hasMore = state.announcementsMore, loaded = list.size, state = state.more, onMore = vm::loadMore)
                                     }
                                 }
                                 SpaceView.EVENTS -> {
@@ -199,7 +198,7 @@ fun CourseSpaceScreen(
                                             EmptyCard(if (state.pastEvents) R.string.space_no_past else R.string.space_no_upcoming)
                                         } else {
                                             for (e in list) EventCard(e)
-                                            if (state.eventsMore) MoreButton(state.loadingMore, vm::loadMore)
+                                            LoadMore(hasMore = state.eventsMore, loaded = list.size, state = state.more, onMore = vm::loadMore)
                                         }
                                     }
                                 }
@@ -399,11 +398,6 @@ private fun <T> PartView(part: Part<T>, onRetry: () -> Unit, content: @Composabl
 @Composable
 private fun EmptyCard(text: Int) {
     D3Card { Text(stringResource(text), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted) }
-}
-
-@Composable
-private fun MoreButton(busy: Boolean, onMore: () -> Unit) {
-    SecondaryButton(text = stringResource(if (busy) R.string.action_working else R.string.space_more), onClick = onMore, enabled = !busy)
 }
 
 @Composable

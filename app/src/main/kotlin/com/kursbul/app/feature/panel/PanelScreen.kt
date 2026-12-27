@@ -76,6 +76,9 @@ enum class PanelPage(
     LOCATIONS(R.string.panel_locations, R.string.panel_row_locations),
     TEAM(R.string.panel_team, R.string.panel_row_team),
     SETTINGS(R.string.panel_settings, R.string.panel_row_settings),
+
+    /** Last in the menu, on its own (web HelpView). */
+    HELP(R.string.panel_help, R.string.phelp_lead, icon = R.drawable.ic_info, tone = PanelTone.EDUCATION),
     ;
 
     /** Shown for this membership and role (Başlangıç: no Öğrenciler, Aidat, Malzeme, Ekip; unknown: everything; Ayarlar not for staff, as on the web). */
@@ -156,6 +159,9 @@ private fun PanelHome(provider: ProviderSummary, membership: Membership?, onOpen
             PanelPage.PROVIDER.filter { it.shownFor(membership, provider.myRole) }.forEach { page ->
                 PanelMenuRow(stringResource(page.label), stringResource(page.text), null, null, onClick = { onOpen(page) })
             }
+        }
+        PanelPage.HELP.let { page ->
+            PanelGroupCard(title = stringResource(page.label), tone = PanelTone.EDUCATION) { PanelMenuRow(stringResource(R.string.phelp_guides), stringResource(page.text), null, null, onClick = { onOpen(page) }) }
         }
     }
 }

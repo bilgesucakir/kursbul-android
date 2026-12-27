@@ -1,11 +1,6 @@
 package com.kursbul.app.feature.panel.equipment
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -19,6 +14,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.ActionCard
 import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
@@ -37,8 +33,6 @@ import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.readMore
 import com.kursbul.app.ui.readPages
-import com.kursbul.app.ui.theme.KursbulShapes
-import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.EquipmentAdmin
@@ -130,10 +124,10 @@ fun EquipmentOverdueScreen(
 @Composable
 private fun LoanRow(l: EquipmentLoan, canWrite: Boolean, onOpenStudent: (String) -> Unit, onOpenItem: (String) -> Unit, onTakeBack: (String, String) -> Unit) {
     val colors = KursbulTheme.colors
-    Column(
-        modifier = Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
-        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
-    ) {
+    val takeBack: (@Composable () -> Unit)? = if (!(canWrite && l.returnable)) null else { ->
+        SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { onTakeBack(l.itemId, l.id) }, icon = R.drawable.ic_undo, fill = false, compact = true)
+    }
+    ActionCard(colors.surface, takeBack) {
         Text(
             l.name.ifBlank { stringResource(R.string.pstu_unnamed) },
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -148,6 +142,5 @@ private fun LoanRow(l: EquipmentLoan, canWrite: Boolean, onOpenStudent: (String)
         )
         l.expectedBackOn?.let { Text(stringResource(R.string.peq_expected, day(it)), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
         QuietPill(stringResource(R.string.peq_overdue), PillKind.DANGER)
-        if (canWrite && l.returnable) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { onTakeBack(l.itemId, l.id) }, icon = R.drawable.ic_undo, fill = false)
     }
 }

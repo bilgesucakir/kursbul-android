@@ -145,7 +145,7 @@ public object PanelApplicationRules {
     public fun noteTooLong(note: String): Boolean = note.length > NOTE_MAX
 
     /** The list call for a view (web toProviderListParams): Yeni asks for the unseen ones, Tüm durumlar for everything, a status for that status. */
-    public fun query(filter: StatusFilter, sort: ApplicationSort, courseId: String?, page: Int, size: Int): com.kursbul.core.api.ProviderApplicationQuery =
+    public fun query(filter: StatusFilter, sort: ApplicationSort, courseId: String?, page: Int, size: Int, q: String = ""): com.kursbul.core.api.ProviderApplicationQuery =
         com.kursbul.core.api.ProviderApplicationQuery(
             courseId = courseId,
             status = filter.status,
@@ -153,5 +153,6 @@ public object PanelApplicationRules {
             sort = sort,
             page = page,
             size = size,
+            q = q,
         )
 }

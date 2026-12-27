@@ -6,17 +6,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -27,6 +23,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ListTools
+import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.search.EnumTexts
 import com.kursbul.app.feature.search.currentLocale
@@ -44,6 +42,7 @@ import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.core.model.CourseSort
 import com.kursbul.core.model.CourseStatus
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.LessonFormat
@@ -52,8 +51,8 @@ import com.kursbul.core.model.PanelCourse
 import java.time.Instant
 
 /**
- * Kurslar (web CoursesView, docs/tabs/panel-courses.md section 1): "Kurs ekle", the Başlangıç "3/10 kurs", the status filter with counts
- * (newest update first, as the web: no sort control), one card per course (name, status, admin hold and its note, taking applications, new applications, join requests, last update) and numbered pages.
+ * Kurslar (web CoursesView, docs/tabs/panel-courses.md section 1): "Kurs ekle", the Başlangıç "3/10 kurs", the status filter, the order and the
+ * name search (ListTools), one card per course (name, status, admin hold and its note, taking applications, new applications, join requests, last update) ; the list grows while scrolling.
  */
 @Composable
 fun PanelCoursesScreen(providerId: String, courseLimit: Int?, onBack: () -> Unit, onOpen: (String, CourseTab?) -> Unit, onAdd: () -> Unit) {
@@ -78,44 +77,38 @@ fun PanelCoursesScreen(providerId: String, courseLimit: Int?, onBack: () -> Unit
                 modifier = Modifier.background(KursbulTheme.colors.surface, KursbulShapes.pill).padding(horizontal = KursbulSpacing.s3, vertical = KursbulSpacing.s1),
             )
         }
-        StatusFilter(state, onSelect = vm::filter)
+        // Nothing in the list, nothing to filter (owner 2026-12-27)
+        if (state.loading || state.items.isNotEmpty() || state.narrowed) ListTools(
+            sorts = CourseSort.entries.map { it to stringResource(it.textRes()) },
+            sort = state.sort,
+            onSort = vm::sort,
+            searchLabel = stringResource(R.string.pc_search),
+            search = state.search,
+            onType = vm::typing,
+            onSearch = vm::search,
+            narrowed = state.narrowed,
+            onClear = vm::clear,
+        ) {
+            PillDropdown(
+                options = listOf(null, CourseStatus.PUBLISHED, CourseStatus.DRAFT, CourseStatus.ARCHIVED).map { it to stringResource(it?.textRes() ?: R.string.pap_status_all) },
+                selected = state.status,
+                onSelect = vm::filter,
+            )
+        }
         when {
             state.loading -> LoadingBlock()
             state.failed -> ErrorState(title = stringResource(R.string.pc_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
-            state.items.isEmpty() && state.status == null -> EmptyState(title = stringResource(R.string.pc_empty_title), text = stringResource(R.string.pc_empty_text), actionText = stringResource(R.string.pc_add), onAction = onAdd, actionIcon = R.drawable.ic_plus, primary = true)
+            state.items.isEmpty() && !state.narrowed -> EmptyState(title = stringResource(R.string.pc_empty_title), text = stringResource(R.string.pc_empty_text), actionText = stringResource(R.string.pc_add), onAction = onAdd, actionIcon = R.drawable.ic_plus, primary = true)
             state.items.isEmpty() -> EmptyState(
-                title = stringResource(R.string.pc_empty_filter_title),
-                text = stringResource(R.string.pc_empty_filter_text),
-                actionText = stringResource(R.string.pc_status_all),
-                onAction = { vm.filter(null) },
+                title = stringResource(if (state.q.isNotEmpty()) R.string.pc_empty_search_title else R.string.pc_empty_filter_title),
+                text = stringResource(if (state.q.isNotEmpty()) R.string.pc_empty_search_text else R.string.pc_empty_filter_text),
+                actionText = stringResource(R.string.pstu_clear),
+                onAction = vm::clear,
             )
             else -> {
                 state.items.forEach { CourseRow(it, onOpen = { t -> onOpen(it.id, t) }) }
                 LoadMore(hasMore = state.page + 1 < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore)
             }
-        }
-    }
-}
-
-/** Tümü and one chip per status with its count (web filter tabs), sideways; the chosen one is filled blue. */
-@Composable
-private fun StatusFilter(state: CoursesState, onSelect: (CourseStatus?) -> Unit) {
-    val colors = KursbulTheme.colors
-    val options: List<CourseStatus?> = listOf(null, CourseStatus.PUBLISHED, CourseStatus.DRAFT, CourseStatus.ARCHIVED)
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        items(options, key = { it?.name ?: "all" }) { option ->
-            val on = option == state.status
-            val name = stringResource(option.textRes())
-            val count = state.counts?.of(option)
-            Text(
-                text = if (count != null) stringResource(R.string.pc_filter_count, name, count) else name,
-                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                color = if (on) colors.onPrimary else colors.muted,
-                modifier = Modifier
-                    .background(if (on) colors.primary else colors.field, KursbulShapes.pill)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(option) })
-                    .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
-            )
         }
     }
 }
@@ -192,8 +185,7 @@ internal fun courseKindLine(type: CourseType, branch: NamedRef?, custom: String?
 fun relativeDay(at: Instant, now: Long = System.currentTimeMillis()): String =
     DateUtils.getRelativeTimeSpanString(at.toEpochMilli(), now, DateUtils.DAY_IN_MILLIS).toString()
 
-fun CourseStatus?.textRes(): Int = when (this) {
-    null -> R.string.pc_status_all
+fun CourseStatus.textRes(): Int = when (this) {
     CourseStatus.PUBLISHED -> R.string.pc_status_published
     CourseStatus.DRAFT -> R.string.pc_status_draft
     CourseStatus.ARCHIVED -> R.string.pc_status_archived
@@ -201,3 +193,10 @@ fun CourseStatus?.textRes(): Int = when (this) {
 
 /** As the web StatusText: published green, a draft and an archived course grey. */
 fun CourseStatus.pill(): PillKind = if (this == CourseStatus.PUBLISHED) PillKind.SUCCESS else PillKind.NEUTRAL
+
+private fun CourseSort.textRes(): Int = when (this) {
+    CourseSort.NEWEST -> R.string.sort_newest
+    CourseSort.OLDEST -> R.string.sort_oldest
+    CourseSort.NAME_ASC -> R.string.sort_name_asc
+    CourseSort.NAME_DESC -> R.string.sort_name_desc
+}

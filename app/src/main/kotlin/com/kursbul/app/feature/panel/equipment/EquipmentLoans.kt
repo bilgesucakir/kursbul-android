@@ -1,13 +1,10 @@
 package com.kursbul.app.feature.panel.equipment
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,12 +14,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ActionCard
+import com.kursbul.app.feature.panel.ListTools
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.toPanelErrorText
@@ -31,17 +29,14 @@ import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.asPage
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
-import com.kursbul.app.ui.components.KursbulTextField
 import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PillKind
-import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.readMore
 import com.kursbul.app.ui.readPages
-import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.app.ui.withMore
@@ -153,13 +148,21 @@ internal fun EquipmentLoans(
     val items = listOf<Pair<String?, String>>(null to stringResource(R.string.peq_all_items)) + state.items.map { it.id to it.name }
     val statuses = EquipmentLoanStatus.entries.map { it to stringResource(it.textRes()) }
     val sorts = EquipmentLoanSort.entries.map { it to stringResource(it.textRes()) }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        item(key = "item") { PillDropdown(options = items, selected = state.filter.itemId, onSelect = vm::item) }
-        item(key = "status") { PillDropdown(options = statuses, selected = state.filter.status, onSelect = vm::status) }
-        item(key = "sort") { PillDropdown(options = sorts, selected = state.filter.sort, onSelect = vm::sort) }
+    ListTools(
+        sorts = sorts,
+        sort = state.filter.sort,
+        onSort = vm::sort,
+        searchLabel = stringResource(R.string.peq_loans_search),
+        search = state.search,
+        onType = vm::typing,
+        onSearch = vm::search,
+        narrowed = state.filter.narrowed,
+        onClear = vm::clear,
+        active = listOf(state.filter.itemId != null, state.filter.status != EquipmentLoanStatus.OPEN).count { it },
+    ) {
+        PillDropdown(options = items, selected = state.filter.itemId, onSelect = vm::item)
+        PillDropdown(options = statuses, selected = state.filter.status, onSelect = vm::status)
     }
-    KursbulTextField(label = stringResource(R.string.peq_loans_search), value = state.search, onValueChange = vm::typing, imeAction = ImeAction.Search, onImeAction = vm::search)
-    if (state.filter.narrowed) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
     val error = state.error
     when {
         state.loading -> LoadingBlock()
@@ -178,10 +181,10 @@ internal fun EquipmentLoans(
 private fun LoanCard(l: EquipmentLoan, canWrite: Boolean, onOpenStudent: (String) -> Unit, onOpenItem: (String) -> Unit, onTakeBack: (String, String) -> Unit) {
     val colors = KursbulTheme.colors
     val open = l.status == "OPEN"
-    Column(
-        modifier = Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
-        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
-    ) {
+    val takeBack: (@Composable () -> Unit)? = if (!(canWrite && open)) null else { ->
+        SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { onTakeBack(l.itemId, l.id) }, icon = R.drawable.ic_undo, fill = false, compact = true)
+    }
+    ActionCard(colors.surface, takeBack) {
         Text(
             l.itemName,
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -205,7 +208,6 @@ private fun LoanCard(l: EquipmentLoan, canWrite: Boolean, onOpenStudent: (String
             l.status == "RETURNED" -> QuietPill(stringResource(R.string.peq_loan_returned), PillKind.SUCCESS)
             else -> QuietPill(stringResource(R.string.peq_not_returnable), PillKind.NEUTRAL)
         }
-        if (canWrite && open) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { onTakeBack(l.itemId, l.id) }, icon = R.drawable.ic_undo, fill = false)
     }
 }
 

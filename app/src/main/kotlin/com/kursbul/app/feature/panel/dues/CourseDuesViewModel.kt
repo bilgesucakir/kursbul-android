@@ -6,19 +6,24 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiError
-import com.kursbul.core.api.DuesBulkRequest
 import com.kursbul.core.api.DuesCancelRequest
 import com.kursbul.core.api.DuesCorrectRequest
-import com.kursbul.core.api.DuesCourseView
 import com.kursbul.core.api.DuesMultiPeriodRequest
-import com.kursbul.core.api.DuesNotRecorded
 import com.kursbul.core.api.DuesRecord
 import com.kursbul.core.api.DuesRecordRequest
 import com.kursbul.core.api.DuesReminderRequest
-import com.kursbul.core.api.DuesSkipped
 import com.kursbul.core.api.DuesStaff
+import com.kursbul.core.api.DuesStudent
+import com.kursbul.core.api.DuesStudentsView
+import com.kursbul.core.api.DuesWindow
+import com.kursbul.core.api.DuesWindowRequest
+import com.kursbul.core.api.StudentAdmin
 import com.kursbul.core.model.BillingPeriod
+import com.kursbul.core.model.DuesReminder
+import com.kursbul.core.panel.DuesEntry
 import com.kursbul.core.panel.DuesRules
+import java.text.Collator
+import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -27,9 +32,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-enum class DuesNotice { RECORDED, BULK_DONE, BULK_NONE, CORRECTED, CANCELLED, REMINDER_SAVED, REMINDER_REMOVED, SEVERAL_DONE }
+enum class DuesNotice { SAVED, CORRECTED, CANCELLED, REMINDER_SAVED, REMINDER_REMOVED, WINDOW_SAVED, WINDOW_REMOVED }
 
-/** The amount, paid-on day and note of a new record ("Ödendi") or of a correction. */
+/** The amount, paid-on day and note of a new payment or of a correction. */
 data class DuesFields(
     val amount: String = "",
     val paidOn: String = "",
@@ -39,26 +44,16 @@ data class DuesFields(
     val noteTooLong: Boolean = false,
 )
 
-/** "Ödendi" for one student. */
-data class QuickRecord(val student: DuesNotRecorded, val fields: DuesFields, val prefill: Double?)
-
-/** "Birkaç dönem" for one student: the chosen [periods], and for a course paid by term their last days ([ends]). */
-data class SeveralRecord(
-    val student: DuesNotRecorded,
+/** What is ticked and typed for one student and not saved yet; the fields hold for each of the [periods] (keys, oldest first). */
+data class DuesDraft(
+    val periods: List<String>,
     val fields: DuesFields,
-    val prefill: Double?,
-    val first: String,
-    /** The last day of the term being chosen. */
-    val end: String = "",
-    val count: String = "3",
-    val day: String = "",
-    val periods: List<String> = emptyList(),
-    val ends: Map<String, String> = emptyMap(),
-    val problem: SeveralProblem? = null,
+    val tooMany: Boolean = false,
+    /** Why the last save of this student was refused. */
+    val error: ErrorText? = null,
 )
-enum class SeveralProblem { FULL, NOT_ALLOWED, NEED_ONE }
 
-/** One open record: read, corrected ([correcting]) or cancelled ([cancelling], with a required reason). */
+/** One open payment: read, corrected ([correcting]) or cancelled ([cancelling], with a required reason). */
 data class OpenRecord(
     val record: DuesRecord,
     val correcting: DuesFields? = null,
@@ -68,60 +63,117 @@ data class OpenRecord(
 )
 
 data class CourseDuesState(
+    val billing: BillingPeriod? = null,
+    /** The chosen term or lesson day; null for a course with its own calendar. */
     val period: String? = null,
     /** The last day of the term (PER_TERM only). */
     val periodEnd: String? = null,
-    val view: DuesCourseView? = null,
+    val view: DuesStudentsView? = null,
+    /** The old payments of a course that became free. */
+    val old: List<DuesRecord> = emptyList(),
+    val today: String = "",
     val loading: Boolean = true,
     val failed: Boolean = false,
     val busy: Boolean = false,
     val notice: DuesNotice? = null,
+    val savedStudents: Int = 0,
+    val savedPeriods: Int = 0,
+    /** How many students the last save could not take; the reason stands under each. */
+    val refused: Int = 0,
+    val fixFirst: Boolean = false,
     /** Why the last action failed: over the page, or inside the open window when there is one. */
     val error: ErrorText? = null,
     val loadError: ErrorText? = null,
     /** The chosen day or month is out of the allowed range. */
     val periodProblem: Boolean = false,
-    val onlyMissing: Boolean = false,
-    val bulkCount: Int = 0,
-    val skipped: List<DuesSkipped> = emptyList(),
-    val selected: Set<String> = emptySet(),
-    val bulkPaidOn: String = "",
-    val bulkPaidOnProblem: DuesRules.PaidOnProblem? = null,
-    val quick: QuickRecord? = null,
-    val several: SeveralRecord? = null,
+    val onlyUnpaid: Boolean = false,
+    val search: String = "",
+    val nameDesc: Boolean = false,
+    /** The group of periods chosen with the arrows; null = the one with today. */
+    val moved: Int? = null,
+    /** How many students stand on screen; the list grows while scrolling. */
+    val shown: Int = StudentAdmin.LIST_SIZE,
+    val drafts: Map<String, DuesDraft> = emptyMap(),
+    /** The student somebody came for ("Aidat gir" on the Aidat page): first in the list. */
+    val wanted: String? = null,
     val open: OpenRecord? = null,
     val reminderStart: Int = 1,
     val reminderEnd: Int = DEFAULT_REMINDER_END,
     val reminderOrder: Boolean = false,
     /** The reminder is being switched on: its days are open, nothing is saved yet. */
     val reminderOpen: Boolean = false,
-)
+    val windowStart: String = "",
+    val windowEnd: String = "",
+    val windowOpen: Boolean = false,
+    val windowMissing: Boolean = false,
+) {
+    val students: List<DuesStudent> get() = view?.students.orEmpty()
+    val groups: List<List<String>> by lazy { DuesEntry.groups(billing, students) }
+    val group: Int by lazy { (moved ?: DuesEntry.currentGroup(billing, groups, today)).coerceIn(0, maxOf(0, groups.size - 1)) }
+    val columns: List<String> get() = groups.getOrNull(group).orEmpty()
 
+    /** Every student that fits the filter and the search, the [wanted] one first. */
+    val matching: List<DuesStudent> by lazy {
+        val word = search.trim().lowercase(TR)
+        val names = Collator.getInstance(TR)
+        val list = students
+            .filter { s -> !onlyUnpaid || s.studentId in drafts || DuesEntry.hasUnpaid(billing, s, columns, today) }
+            .filter { it.name.lowercase(TR).contains(word) }
+            .sortedWith { a, b -> names.compare(a.name, b.name) * if (nameDesc) -1 else 1 }
+        list.sortedByDescending { it.studentId == wanted }
+    }
+    val rows: List<DuesStudent> get() = matching.take(shown)
+
+    /** Paid and unpaid for the period of today (or the chosen one), over all students. */
+    val status: Pair<Int, Int> by lazy {
+        val now = students.mapNotNull { DuesEntry.current(it, today, period) }
+        now.count { it.paid != null }.let { it to now.size - it }
+    }
+    val earlierUnpaid: Int by lazy { DuesEntry.earlierUnpaid(billing, students, groups, group, today) }
+    val narrowed: Boolean get() = onlyUnpaid || search.isNotBlank()
+
+    /** What "Hepsini seç" ticks: only what is on screen. */
+    val selectable: List<Pair<String, String>> get() = rows.flatMap { s -> DuesEntry.selectable(billing, s, columns, today).map { s.studentId to it } }
+    val allPicked: Boolean get() = selectable.let { l -> l.isNotEmpty() && l.all { (id, key) -> key in drafts[id]?.periods.orEmpty() } }
+
+    val draftPeriods: Int get() = drafts.values.sumOf { it.periods.size }
+
+    /** An amount that cannot be read counts as 0 (it is refused on save). */
+    val draftTotal: Double get() = drafts.values.sumOf { d -> ((DuesRules.parseAmount(d.fields.amount) as? DuesRules.Result.Ok)?.value ?: 0.0) * d.periods.size }
+}
+
+private val TR = Locale.forLanguageTag("tr")
 private const val DEFAULT_REMINDER_END = 5
 
 /**
- * Course › Aidat (web CourseDuesTab and CourseDuesRecordTab): the period of the course's billing period, the records of that period
- * and the students with no record, "Ödendi" for one, the bulk record, a record's correction and cancel, and the monthly payment
- * reminder. Kursbul only records: nothing is charged.
+ * Course › Aidat (web CourseDuesTab): the one place where payments are entered. Every student has their own periods; the paid ones are
+ * ticked, the amount, day and note are typed per student, and one Kaydet saves them all. A payment opens to be corrected or cancelled.
+ * Also the monthly payment reminder and the payment dates of a one-time price. Kursbul only keeps the list: nothing is charged.
  */
 class CourseDuesViewModel(
     private val providerId: String,
     private val courseId: String,
     private val api: DuesStaff,
     val billing: BillingPeriod?,
-    private val coursePrice: Double?,
     /** Off for an archived course; the tab is hidden on plans without Aidat. */
     val canWrite: Boolean,
-    /** The record to open at once (a row of the student page). */
+    /** The payment to open at once (a row of the student page or of the Aidat page). */
     openRecord: String? = null,
+    wanted: String? = null,
 ) : ViewModel() {
     val today = DuesRules.today()
     private val byTerm = billing == BillingPeriod.PER_TERM
+    private val picksDay = DuesRules.picker(billing) == DuesRules.Picker.DATE
+
+    /** Nobody chose months yet: the term that is running opens by itself when payments were entered for it. */
+    private var termChosen = false
     private val _state = MutableStateFlow(
         CourseDuesState(
-            period = if (byTerm) today.withDayOfMonth(1).toString() else DuesRules.normalize(billing, today),
+            billing = billing,
+            period = if (byTerm) today.withDayOfMonth(1).toString() else today.toString().takeIf { picksDay },
             periodEnd = if (byTerm) DuesRules.endOfMonth(today.toString()) else null,
-            bulkPaidOn = today.toString(),
+            today = today.toString(),
+            wanted = wanted,
         ),
     )
     val state: StateFlow<CourseDuesState> = _state.asStateFlow()
@@ -129,36 +181,32 @@ class CourseDuesViewModel(
 
     init {
         load()
-        if (openRecord != null) viewModelScope.launch {
-            try {
-                openRecord(api.get(providerId, courseId, openRecord))
-            } catch (c: CancellationException) {
-                throw c
-            } catch (e: Exception) {
-                _state.update { it.copy(error = e.toPanelErrorText()) }
-            }
-        }
+        if (openRecord != null) openPayment(openRecord)
     }
 
     fun retry() = load()
-    fun onResumed() { if (!_state.value.loading && !_state.value.busy && _state.value.quick == null && _state.value.several == null && _state.value.open == null) load(quiet = true) }
+    fun onResumed() {
+        val s = _state.value
+        if (!s.loading && !s.busy && s.drafts.isEmpty() && s.open == null) load(quiet = true)
+    }
 
     private fun load(quiet: Boolean = false) {
         job?.cancel()
         if (!quiet) _state.update { it.copy(loading = true, failed = false, loadError = null) }
-        val period = _state.value.period
-        val periodEnd = _state.value.periodEnd
         job = viewModelScope.launch {
             try {
-                val v = api.course(providerId, courseId, period, periodEnd)
-                _state.update { s ->
-                    val r = v.reminder
-                    s.copy(
-                        view = v, loading = false, failed = false,
-                        selected = s.selected intersect v.notRecorded.map { it.studentId }.toSet(),
-                        reminderStart = r?.startDay ?: s.reminderStart, reminderEnd = r?.endDay ?: s.reminderEnd,
-                    )
+                var v = api.students(providerId, courseId, _state.value.period, _state.value.periodEnd)
+                val day = v.today ?: today.toString()
+                if (byTerm && !termChosen) {
+                    val running = v.students.flatMap { it.periods }.find { p -> p.paid != null && p.start.orEmpty() < p.end.orEmpty() && p.start.orEmpty() <= day && p.end.orEmpty() >= day }
+                    if (running != null && (running.start != _state.value.period || running.end != _state.value.periodEnd)) {
+                        _state.update { it.copy(period = running.start, periodEnd = running.end) }
+                        v = api.students(providerId, courseId, running.start, running.end)
+                    }
+                    termChosen = true
                 }
+                val old = if (v.courseFree) api.course(providerId, courseId).records else emptyList()
+                _state.update { s -> s.copy(view = v, old = old, today = day, loading = false, failed = false, drafts = pruned(s.drafts, v.students)).withSavedDays(v) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -167,24 +215,23 @@ class CourseDuesViewModel(
         }
     }
 
+    private fun CourseDuesState.withSavedDays(v: DuesStudentsView) = copy(
+        reminderStart = v.reminder?.startDay ?: reminderStart, reminderEnd = v.reminder?.endDay ?: reminderEnd,
+        windowStart = v.paymentWindow?.startDate ?: windowStart, windowEnd = v.paymentWindow?.endDate ?: windowEnd,
+    )
+
+    /** What was paid meanwhile (or is gone) is no longer ticked. */
+    private fun pruned(drafts: Map<String, DuesDraft>, students: List<DuesStudent>): Map<String, DuesDraft> {
+        val open = students.associate { s -> s.studentId to s.periods.filter { it.paid == null }.map(DuesEntry::key).toSet() }
+        return drafts.mapValues { (id, d) -> d.copy(periods = d.periods.filter { it in open[id].orEmpty() }) }.filterValues { it.periods.isNotEmpty() }
+    }
+
     // ---- the period ----
 
-    fun step(dir: Int) {
-        val p = _state.value.period ?: return
-        val next = DuesRules.step(billing, p, dir) ?: return
-        goTo(next)
-    }
-
+    /** The day of a lesson. */
     fun pickDay(day: String) {
-        val d = runCatching { java.time.LocalDate.parse(day) }.getOrNull() ?: return
-        val key = DuesRules.normalize(billing, d) ?: return
-        goTo(key)
-    }
-
-    private fun goTo(key: String) {
-        if (!DuesRules.allowed(billing, key, today)) { _state.update { it.copy(periodProblem = true) }; return }
-        _state.update { it.copy(period = key, periodProblem = false, selected = emptySet(), notice = null, error = null, skipped = emptyList()) }
-        load()
+        if (!DuesRules.allowed(billing, day, today)) { _state.update { it.copy(periodProblem = true) }; return }
+        goTo(day, null)
     }
 
     fun pickTermStart(start: String) {
@@ -198,32 +245,54 @@ class CourseDuesViewModel(
 
     private fun goToTerm(start: String, end: String) {
         if (!DuesRules.termAllowed(start, end, today)) { _state.update { it.copy(periodProblem = true) }; return }
-        _state.update { it.copy(period = start, periodEnd = end, periodProblem = false, selected = emptySet(), notice = null, error = null, skipped = emptyList()) }
+        termChosen = true
+        goTo(start, end)
+    }
+
+    /** Another date starts with nothing ticked. */
+    private fun goTo(period: String, end: String?) {
+        _state.update { it.copy(period = period, periodEnd = end, periodProblem = false, drafts = emptyMap(), moved = null).quieted() }
         load()
     }
 
-    fun showOnlyMissing(on: Boolean) = _state.update { it.copy(onlyMissing = on) }
+    private fun CourseDuesState.quieted() = copy(notice = null, refused = 0, fixFirst = false, error = null)
+
+    // ---- the list ----
+
+    fun showOnlyUnpaid(on: Boolean) = _state.update { it.copy(onlyUnpaid = on, shown = StudentAdmin.LIST_SIZE) }
+    fun search(v: String) = _state.update { it.copy(search = v.take(100), shown = StudentAdmin.LIST_SIZE) }
+    fun sort(desc: Boolean) = _state.update { it.copy(nameDesc = desc, shown = StudentAdmin.LIST_SIZE) }
+    fun clearFilters() = _state.update { it.copy(onlyUnpaid = false, search = "", shown = StudentAdmin.LIST_SIZE) }
+    fun moveGroup(dir: Int) = _state.update { it.copy(moved = (it.group + dir).coerceIn(0, maxOf(0, it.groups.size - 1))) }
+    fun showMore() = _state.update { it.copy(shown = it.shown + StudentAdmin.LIST_SIZE) }
     fun clearNotice() = _state.update { it.copy(notice = null) }
-    fun clearError() = _state.update { it.copy(error = null) }
+    fun clearError() = _state.update { it.copy(error = null, refused = 0, fixFirst = false) }
 
-    fun canStep(dir: Int): Boolean {
-        val p = _state.value.period ?: return false
-        val next = DuesRules.step(billing, p, dir) ?: return false
-        return DuesRules.allowed(billing, next, today)
+    // ---- ticking ----
+
+    fun toggle(student: DuesStudent, key: String) = _state.update { s ->
+        s.copy(drafts = s.drafts.ticked(student, key, on = key !in s.drafts[student.studentId]?.periods.orEmpty()))
     }
 
-    // ---- "Ödendi" for one ----
-
-    fun startQuick(row: DuesNotRecorded) {
-        val amount = priceOf(row)
-        _state.update { it.copy(quick = QuickRecord(row, newFields(amount), amount), notice = null, error = null) }
+    fun selectAll(on: Boolean) = _state.update { s ->
+        val byId = s.students.associateBy { it.studentId }
+        s.copy(drafts = s.selectable.fold(s.drafts) { d, (id, key) -> d.ticked(byId.getValue(id), key, on) })
     }
 
-    /** What "Ödendi" fills in: the row's own price, else the course's. The row shows the same amount. */
-    fun priceOf(row: DuesNotRecorded): Double? = DuesRules.quickAmount(row.prefillAmount, row.personalAmount, _state.value.view?.priceAmount ?: coursePrice)
-    private fun newFields(amount: Double?) = DuesFields(amount = DuesRules.amountText(amount), paidOn = today.toString())
-    fun cancelQuick() = _state.update { it.copy(quick = null, error = null) }
-    fun editQuick(change: (DuesFields) -> DuesFields) = _state.update { s -> s.copy(quick = s.quick?.let { it.copy(fields = change(it.fields)) }) }
+    private fun Map<String, DuesDraft>.ticked(student: DuesStudent, key: String, on: Boolean): Map<String, DuesDraft> {
+        val old = this[student.studentId]
+        val periods = old?.periods.orEmpty().let { if (on) (it + key).distinct().sorted() else it - key }
+        if (periods.isEmpty()) return this - student.studentId
+        val fields = old?.fields ?: DuesFields(amount = DuesRules.amountText(student.amount), paidOn = today.toString())
+        return this + (student.studentId to DuesDraft(periods, fields))
+    }
+
+    fun editDraft(studentId: String, change: (DuesFields) -> DuesFields) = _state.update { s ->
+        val d = s.drafts[studentId] ?: return@update s
+        s.copy(drafts = s.drafts + (studentId to d.copy(fields = change(d.fields))))
+    }
+
+    fun dropDrafts() = _state.update { it.copy(drafts = emptyMap()).quieted() }
 
     private fun checked(f: DuesFields): Pair<DuesFields, Double?> {
         val a = DuesRules.parseAmount(f.amount)
@@ -236,113 +305,72 @@ class CourseDuesViewModel(
         return out to if (ok) (a as DuesRules.Result.Ok).value else null
     }
 
-    fun saveQuick() {
-        val q = _state.value.quick ?: return
-        val (f, amount) = checked(q.fields)
-        if (amount == null) { _state.update { it.copy(quick = q.copy(fields = f)) }; return }
-        run(DuesNotice.RECORDED, onFail = { st -> st }) {
-            api.record(
-                providerId, courseId,
-                DuesRecordRequest(
-                    q.student.studentId, DuesRules.periodFor(billing, q.student.periodStart, _state.value.period),
-                    periodEnd = _state.value.periodEnd, amount = amount, paidOn = f.paidOn, note = f.note.trim().ifEmpty { null },
-                ),
-            )
-            _state.update { it.copy(quick = null) }
-            load(quiet = true)
-        }
-    }
-
-    // ---- "Birkaç dönem" for one ----
-
-    fun startSeveral(row: DuesNotRecorded) {
-        val amount = priceOf(row)
-        val first = row.periodStart ?: _state.value.period ?: today.toString()
-        _state.update { it.copy(several = SeveralRecord(row, newFields(amount), amount, first = first, end = it.periodEnd.orEmpty()), notice = null, error = null) }
-    }
-    fun cancelSeveral() = _state.update { it.copy(several = null, error = null) }
-    fun editSeveral(change: (SeveralRecord) -> SeveralRecord) = _state.update { s -> s.copy(several = s.several?.let(change)) }
-    fun editSeveralFields(change: (DuesFields) -> DuesFields) = editSeveral { it.copy(fields = change(it.fields)) }
-
-    /** "Art arda ekle": the periods after [SeveralRecord.first], as many as asked, without the ones out of range. */
-    fun addRun() = editSeveral { m ->
-        val wanted = DuesRules.run(billing, m.first, m.count.toIntOrNull() ?: 0).filter { DuesRules.allowed(billing, it, today) }
-        val (list, full) = DuesRules.merge(m.periods, wanted)
-        m.copy(periods = list, problem = if (full) SeveralProblem.FULL else null)
-    }
-
-    fun addOne() = editSeveral { m ->
-        val day = runCatching { java.time.LocalDate.parse(if (DuesRules.canStep(billing)) m.first else m.day) }.getOrNull()
-        val key = day?.let { DuesRules.normalize(billing, it) }
-        when {
-            key == null -> m
-            !DuesRules.allowed(billing, key, today) -> m.copy(problem = SeveralProblem.NOT_ALLOWED)
-            else -> DuesRules.merge(m.periods, listOf(key)).let { (list, full) -> m.copy(periods = list, problem = if (full) SeveralProblem.FULL else null) }
-        }
-    }
-
-    fun pickSeveralStart(start: String) = editSeveral { it.copy(first = start, end = DuesRules.movedEnd(it.first, it.end, start), problem = null) }
-    fun pickSeveralEnd(month: String) = editSeveral { it.copy(end = DuesRules.endOfMonth(month) ?: it.end, problem = null) }
-
-    /** Adds the chosen term; one that shares a day with a term in the list is refused. */
-    fun addTerm() = editSeveral { m ->
-        val free = m.periods.none { DuesRules.overlap(m.first, m.end, it, m.ends[it] ?: it) }
-        if (!free || !DuesRules.termAllowed(m.first, m.end, today)) return@editSeveral m.copy(problem = SeveralProblem.NOT_ALLOWED)
-        val (list, full) = DuesRules.merge(m.periods, listOf(m.first))
-        m.copy(periods = list, ends = m.ends + (m.first to m.end), problem = if (full) SeveralProblem.FULL else null)
-    }
-    fun removePeriod(p: String) = editSeveral { it.copy(periods = it.periods - p, ends = it.ends - p, problem = null) }
-
-    fun saveSeveral() {
-        val m = _state.value.several ?: return
-        val (f, amount) = checked(m.fields)
-        if (amount == null || m.periods.isEmpty()) {
-            editSeveral { it.copy(fields = f, problem = if (m.periods.isEmpty()) SeveralProblem.NEED_ONE else null) }
+    /** The one Kaydet: a request per student, all or nothing for that student. A refused student stays ticked with the reason. */
+    fun save() {
+        val s = _state.value
+        if (s.busy || !canWrite || s.drafts.isEmpty()) return
+        val checks = s.drafts.mapValues { (_, d) -> checked(d.fields) }
+        val next = s.drafts.mapValues { (id, d) -> d.copy(fields = checks.getValue(id).first, tooMany = d.periods.size > DuesRules.MAX_PERIODS, error = null) }
+        if (checks.values.any { it.second == null } || next.values.any { it.tooMany }) {
+            _state.update { it.quieted().copy(drafts = next, fixFirst = true) }
             return
         }
-        val ends = if (byTerm) m.periods.map { m.ends[it] ?: it } else null
-        run(DuesNotice.SEVERAL_DONE, onFail = { it }) {
-            val made = api.multiPeriod(providerId, courseId, DuesMultiPeriodRequest(m.student.studentId, m.periods, ends, amount, f.paidOn, f.note.trim().ifEmpty { null }))
-            _state.update { it.copy(several = null, bulkCount = made.size) }
-            load(quiet = true)
-        }
-    }
-
-    // ---- bulk ----
-
-    fun toggle(studentId: String) = _state.update { s -> s.copy(selected = if (studentId in s.selected) s.selected - studentId else s.selected + studentId) }
-    fun selectAll(on: Boolean) = _state.update { s -> s.copy(selected = if (on) s.view?.notRecorded?.map { it.studentId }?.toSet().orEmpty() else emptySet()) }
-    fun editBulkPaidOn(v: String) = _state.update { it.copy(bulkPaidOn = v, bulkPaidOnProblem = null) }
-    fun dismissSkipped() = _state.update { it.copy(skipped = emptyList()) }
-
-    fun saveBulk() {
-        val s = _state.value
-        if (s.selected.isEmpty()) return
-        val problem = DuesRules.checkPaidOn(s.bulkPaidOn, today)
-        if (problem != null) { _state.update { it.copy(bulkPaidOnProblem = problem) }; return }
-        // A yearly course has its own twelve months for every student, so the students go in groups with the same period.
-        val groups = s.view?.notRecorded.orEmpty().filter { it.studentId in s.selected }.groupBy({ DuesRules.periodFor(billing, it.periodStart, s.period) }, { it.studentId })
-        run(null, onFail = { it }) {
-            var added = 0
-            val skipped = mutableListOf<DuesSkipped>()
-            try {
-                for ((period, ids) in groups) {
-                    val res = api.bulk(providerId, courseId, DuesBulkRequest(ids, period, s.periodEnd, s.bulkPaidOn))
-                    added += res.records.size
-                    skipped += res.skipped
+        _state.update { it.quieted().copy(drafts = next, busy = true) }
+        viewModelScope.launch {
+            var students = 0
+            var periods = 0
+            var refused = 0
+            var stop: ErrorText? = null
+            for (student in s.students) {
+                val d = next[student.studentId] ?: continue
+                try {
+                    send(student, d, checks.getValue(student.studentId).second, s.periodEnd)
+                    students++
+                    periods += d.periods.size
+                    _state.update { it.copy(drafts = it.drafts - student.studentId) }
+                } catch (c: CancellationException) {
+                    throw c
+                } catch (e: Exception) {
+                    // Not about this student: the next ones would fail the same way
+                    if (e !is ApiError || e.status in STOPS || e.status >= 500) { stop = e.duesText(); break }
+                    refused++
+                    _state.update { it.copy(drafts = it.drafts + (student.studentId to d.copy(error = e.duesText()))) }
                 }
-                _state.update { it.copy(selected = emptySet(), notice = if (added == 0) DuesNotice.BULK_NONE else DuesNotice.BULK_DONE) }
-            } finally {
-                // A later group can fail after an earlier one was saved: say what was saved either way
-                _state.update { it.copy(skipped = skipped, bulkCount = added, notice = it.notice ?: DuesNotice.BULK_DONE.takeIf { added > 0 }) }
+            }
+            _state.update {
+                it.copy(busy = false, notice = DuesNotice.SAVED.takeIf { students > 0 }, savedStudents = students, savedPeriods = periods, refused = refused, error = stop)
             }
             load(quiet = true)
         }
     }
 
-    // ---- one record ----
+    private suspend fun send(student: DuesStudent, d: DuesDraft, typed: Double?, periodEnd: String?) {
+        // The student's own price is left to the API; only another amount is sent
+        val amount = typed.takeIf { it != student.amount }
+        val note = d.fields.note.trim().ifEmpty { null }
+        if (billing == BillingPeriod.ONE_TIME) {
+            api.record(providerId, courseId, DuesRecordRequest(student.studentId, amount, d.fields.paidOn, note))
+        } else {
+            api.multiPeriod(providerId, courseId, DuesMultiPeriodRequest(student.studentId, d.periods, periodEnd?.let { end -> d.periods.map { end } }, amount, d.fields.paidOn, note))
+        }
+    }
 
-    fun openRecord(r: DuesRecord) = _state.update { it.copy(open = OpenRecord(r), notice = null, error = null) }
+    // ---- one payment ----
+
+    fun openPayment(id: String) {
+        _state.update { it.quieted() }
+        viewModelScope.launch {
+            try {
+                val r = api.get(providerId, courseId, id)
+                _state.update { it.copy(open = OpenRecord(r)) }
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                _state.update { it.copy(error = e.toPanelErrorText()) }
+            }
+        }
+    }
+
     fun closeRecord() = _state.update { it.copy(open = null, error = null) }
     fun startCorrect() = _state.update { s ->
         s.copy(open = s.open?.let { o -> o.copy(correcting = DuesFields(DuesRules.amountText(o.record.amount), o.record.paidOn, o.record.note.orEmpty()), cancelling = false) })
@@ -353,7 +381,7 @@ class CourseDuesViewModel(
         val c = o.correcting ?: return
         val (f, amount) = checked(c)
         if (amount == null) { _state.update { it.copy(open = o.copy(correcting = f)) }; return }
-        run(DuesNotice.CORRECTED, onFail = { it }) {
+        run(DuesNotice.CORRECTED) {
             val r = api.correct(providerId, courseId, o.record.id, DuesCorrectRequest(o.record.version, amount, f.paidOn, f.note.trim().ifEmpty { null }))
             _state.update { it.copy(open = OpenRecord(r)) }
             load(quiet = true)
@@ -367,7 +395,7 @@ class CourseDuesViewModel(
         val o = _state.value.open ?: return
         val reason = o.reason.trim()
         if (reason.isEmpty()) { _state.update { it.copy(open = o.copy(reasonMissing = true)) }; return }
-        run(DuesNotice.CANCELLED, onFail = { it }) {
+        run(DuesNotice.CANCELLED) {
             val r = api.cancel(providerId, courseId, o.record.id, DuesCancelRequest(o.record.version, reason))
             _state.update { it.copy(open = OpenRecord(r)) }
             load(quiet = true)
@@ -380,46 +408,71 @@ class CourseDuesViewModel(
     /** The switch: on opens the days (nothing is sent), off takes a saved reminder away or closes the days. */
     fun toggleReminder(on: Boolean) = when {
         on -> _state.update { it.copy(reminderOpen = true, reminderStart = 1, reminderEnd = DEFAULT_REMINDER_END, reminderOrder = false) }
-        _state.value.view?.reminder?.enabled == true -> removeReminder()
+        _state.value.view?.reminder?.enabled == true -> run(DuesNotice.REMINDER_REMOVED) {
+            api.removeReminder(providerId, courseId)
+            _state.update { st -> st.copy(reminderOpen = false, view = st.view?.copy(reminder = DuesReminder(false))) }
+        }
         else -> _state.update { it.copy(reminderOpen = false, reminderOrder = false) }
     }
     fun saveReminder() {
         val s = _state.value
         if (s.reminderStart > s.reminderEnd) { _state.update { it.copy(reminderOrder = true) }; return }
-        run(DuesNotice.REMINDER_SAVED, onFail = { it }) {
+        run(DuesNotice.REMINDER_SAVED) {
             val r = api.saveReminder(providerId, courseId, DuesReminderRequest(s.reminderStart, s.reminderEnd))
             _state.update { st -> st.copy(reminderOpen = false, view = st.view?.copy(reminder = r)) }
         }
     }
-    private fun removeReminder() = run(DuesNotice.REMINDER_REMOVED, onFail = { it }) {
-        api.removeReminder(providerId, courseId)
-        _state.update { st -> st.copy(reminderOpen = false, view = st.view?.copy(reminder = com.kursbul.core.model.DuesReminder(false))) }
+
+    // ---- payment dates (a one-time price) ----
+
+    fun editWindow(start: String? = null, end: String? = null) = _state.update { it.copy(windowStart = start ?: it.windowStart, windowEnd = end ?: it.windowEnd, windowMissing = false) }
+    fun toggleWindow(on: Boolean) = when {
+        on -> _state.update { it.copy(windowOpen = true) }
+        _state.value.view?.paymentWindow?.enabled == true -> run(DuesNotice.WINDOW_REMOVED) {
+            api.removeWindow(providerId, courseId)
+            _state.update { st -> st.copy(windowOpen = false, windowStart = "", windowEnd = "", view = st.view?.copy(paymentWindow = DuesWindow())) }
+            load(quiet = true)
+        }
+        else -> _state.update { it.copy(windowOpen = false, windowStart = "", windowEnd = "", windowMissing = false) }
+    }
+    fun saveWindow() {
+        val s = _state.value
+        if (s.windowStart.isEmpty() || s.windowEnd.isEmpty() || s.windowStart > s.windowEnd) { _state.update { it.copy(windowMissing = true) }; return }
+        run(DuesNotice.WINDOW_SAVED) {
+            val w = api.saveWindow(providerId, courseId, DuesWindowRequest(s.windowStart, s.windowEnd))
+            _state.update { st -> st.copy(windowOpen = false, view = st.view?.copy(paymentWindow = w)) }
+            load(quiet = true)
+        }
     }
 
-    private fun run(done: DuesNotice?, onFail: (CourseDuesState) -> CourseDuesState, call: suspend () -> Unit) {
+    private fun Exception.duesText(): ErrorText = when ((this as? ApiError)?.code) {
+        "DUES_ALREADY_RECORDED" -> ErrorText.Plain(R.string.pdu_already)
+        "STUDENT_NOT_ENROLLED" -> ErrorText.Plain(R.string.pdu_not_enrolled)
+        "STALE_VERSION" -> ErrorText.Plain(R.string.pdu_stale)
+        else -> toPanelErrorText()
+    }
+
+    private fun run(done: DuesNotice, call: suspend () -> Unit) {
         if (_state.value.busy) return
-        _state.update { it.copy(busy = true, notice = null, error = null) }
+        _state.update { it.quieted().copy(busy = true) }
         viewModelScope.launch {
             try {
                 call()
-                _state.update { it.copy(busy = false, notice = done ?: it.notice) }
+                _state.update { it.copy(busy = false, notice = done) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                val api = e as? ApiError
-                val error = when (api?.code) {
-                    "DUES_ALREADY_RECORDED" -> ErrorText.Plain(R.string.pdu_already)
-                    "STUDENT_NOT_ENROLLED" -> ErrorText.Plain(R.string.pdu_not_enrolled)
-                    "STALE_VERSION" -> ErrorText.Plain(R.string.pdu_stale)
-                    else -> e.toPanelErrorText()
-                }
-                _state.update { onFail(it).copy(busy = false, error = error) }
+                _state.update { it.copy(busy = false, error = e.duesText()) }
                 // Somebody else was faster: the window closes and the page shows what is there now
-                if (api?.status == 409) {
-                    _state.update { it.copy(open = null, quick = null, several = null) }
+                if ((e as? ApiError)?.status == 409) {
+                    _state.update { it.copy(open = null) }
                     load(quiet = true)
                 }
             }
         }
+    }
+
+    private companion object {
+        val STOPS = setOf(401, 403, 429)
     }
 }

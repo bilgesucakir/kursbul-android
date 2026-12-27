@@ -27,6 +27,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ActionCard
 import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.color
@@ -250,7 +251,10 @@ private fun LoansCard(state: EquipmentItemState, canWrite: Boolean, vm: Equipmen
         }
         if (state.loans.isEmpty()) Text(stringResource(R.string.peq_open_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         for (l in state.loans) {
-            Column(modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.card).padding(KursbulSpacing.s4), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+            val takeBack: (@Composable () -> Unit)? = if (!(canWrite && l.returnable)) null else { ->
+                SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { vm.openReturn(l) }, enabled = !state.working, icon = R.drawable.ic_undo, fill = false, compact = true)
+            }
+            ActionCard(colors.field, takeBack) {
                 Text(
                     l.name.ifBlank { stringResource(R.string.pstu_unnamed) },
                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
@@ -265,7 +269,6 @@ private fun LoansCard(state: EquipmentItemState, canWrite: Boolean, vm: Equipmen
                     color = colors.muted,
                 )
                 if (l.overdue) QuietPill(stringResource(R.string.peq_overdue), PillKind.DANGER)
-                if (canWrite && l.returnable) SecondaryButton(text = stringResource(R.string.peq_take_back), onClick = { vm.openReturn(l) }, enabled = !state.working, icon = R.drawable.ic_undo, fill = false)
                 if (!l.returnable) Text(stringResource(R.string.peq_not_returnable), style = MaterialTheme.typography.bodySmall, color = colors.muted)
             }
         }

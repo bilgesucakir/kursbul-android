@@ -3,7 +3,6 @@ package com.kursbul.core.panel
 import com.kursbul.core.api.AttendanceEntry
 import com.kursbul.core.api.AttendanceEntryRequest
 import com.kursbul.core.api.RosterStudent
-import com.kursbul.core.model.ScheduleSlot
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
@@ -70,23 +69,4 @@ public object AttendanceRules {
 
     /** "15:30:15" → "15:30". */
     public fun shortTime(time: String): String = time.split(":").take(2).joinToString(":")
-
-    public data class Suggestion(val date: String, val time: String, val dayOfWeek: Int)
-
-    /**
-     * Quick picks from the weekly schedule: today's lessons first (earliest first), then the days before (the latest lesson of a day
-     * first), at most six days back.
-     */
-    public fun suggestions(slots: List<ScheduleSlot>, now: Instant = Instant.now(), limit: Int = 4): List<Suggestion> {
-        val today = now.atZone(TURKEY).toLocalDate()
-        val out = LinkedHashSet<Suggestion>()
-        for (back in 0L until 7L) {
-            val date = today.minusDays(back)
-            val dow = date.dayOfWeek.value
-            var times = slots.filter { it.dayOfWeek == dow }.mapNotNull { runCatching { LocalTime.parse(it.startTime) }.getOrNull()?.truncatedTo(ChronoUnit.MINUTES)?.toString() }.sorted()
-            if (back > 0) times = times.reversed()
-            times.forEach { out += Suggestion(date.toString(), it, dow) }
-        }
-        return out.take(limit)
-    }
 }

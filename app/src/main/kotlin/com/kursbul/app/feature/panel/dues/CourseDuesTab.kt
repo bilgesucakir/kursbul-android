@@ -5,10 +5,16 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -18,50 +24,60 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ListTools
+import com.kursbul.app.feature.panel.applications.PillDropdown
+import com.kursbul.app.feature.panel.courses.CheckRow
+import com.kursbul.app.feature.panel.courses.CourseTab
+import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.courses.FieldErrorText
 import com.kursbul.app.feature.panel.excel.ExportSection
-import com.kursbul.app.feature.panel.applications.PillDropdown
-import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.profile.SwitchRow
 import com.kursbul.app.feature.profile.formatMoment
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.DropdownField
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
+import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.SectionCard
-import com.kursbul.app.ui.components.QuietPill
-import com.kursbul.app.ui.components.WarningBox
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.DuesRecord
+import com.kursbul.core.api.DuesStudent
 import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.ProviderCourse
+import com.kursbul.core.panel.DuesEntry
 import com.kursbul.core.panel.DuesRules
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -95,100 +111,307 @@ internal fun termWords(start: String, end: String?): String {
 }
 
 /**
- * Course › Aidat (web CourseDuesTab and CourseDuesRecordTab, docs/tabs/panel-dues.md): the period (Önceki / Sonraki for months and
- * years, a day for terms and lessons, none for one-time prices), the summary, the students with no record ("Ödendi", or select and
- * record them together, or several periods of one student), the records of the period (a record opens to be corrected or cancelled; a record is never deleted) and
- * the monthly payment reminder. Kursbul only records.
+ * Course › Aidat (web CourseDuesTab, docs/tabs/panel-dues.md): one card per student with their own periods, six at a time with arrows to the
+ * others. Tick what was paid, change the amount or the day, add a note, and one Kaydet at the bottom saves everything ([saveBar]). A term
+ * course first picks its months, a lesson course the day. A paid period opens its payment to be corrected or cancelled; it is never deleted.
+ * A free course only lists its old payments. Kursbul only keeps the list.
  */
 @Composable
 fun ColumnScope.CourseDuesTab(
     providerId: String,
     course: ProviderCourse,
     canWrite: Boolean,
-    onOpenTab: (com.kursbul.app.feature.panel.courses.CourseTab) -> Unit,
+    onOpenTab: (CourseTab) -> Unit,
     onOpenStudent: (String) -> Unit,
+    saveBar: MutableState<(@Composable () -> Unit)?>,
     openRecord: String? = null,
+    wanted: String? = null,
 ) {
-    val vm = appViewModel(key = "course-dues-${course.id}-$canWrite-$openRecord") { c, _ ->
-        CourseDuesViewModel(providerId, course.id, c.duesStaff, course.billingPeriod, course.priceAmount, canWrite, openRecord)
+    val vm = appViewModel(key = "course-dues-${course.id}-$canWrite-$openRecord-$wanted") { c, _ ->
+        CourseDuesViewModel(providerId, course.id, c.duesStaff, course.billingPeriod, canWrite, openRecord, wanted)
     }
     val state by vm.state.collectAsStateWithLifecycle()
-    val colors = KursbulTheme.colors
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
-
-    state.notice?.let { n ->
-        MessageBox(
-            kind = if (n == DuesNotice.BULK_NONE) MessageKind.INFO else MessageKind.SUCCESS,
-            text = if (n == DuesNotice.BULK_DONE || n == DuesNotice.SEVERAL_DONE) stringResource(n.text, state.bulkCount) else stringResource(n.text),
-            onClose = vm::clearNotice,
-        )
-    }
-    val inWindow = state.quick != null || state.several != null || state.open != null
-    if (!inWindow) state.error?.let { MessageBox(MessageKind.ERROR, it.text(), onClose = vm::clearError) }
-    if (state.skipped.isNotEmpty()) {
-        WarningBox {
-            Text(stringResource(R.string.pdu_skipped_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-            Text(stringResource(R.string.pdu_skipped_intro), style = MaterialTheme.typography.bodySmall, color = colors.ink)
-            for (s in state.skipped) {
-                Text(
-                    "${listOf(s.firstName, s.lastName).joinToString(" ").trim()}: " +
-                        stringResource(if (s.reason == "ALREADY_RECORDED") R.string.pdu_skip_already else R.string.pdu_skip_other),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.ink,
-                )
-            }
-            QuietButton(text = stringResource(R.string.pdu_dismiss), onClick = vm::dismissSkipped)
-        }
+    DisposableEffect(vm) {
+        saveBar.value = { SaveBar(vm) }
+        onDispose { saveBar.value = null }
     }
 
+    Messages(state, vm)
     ExportSection(key = "dues-${course.id}", name = stringResource(R.string.pxl_file_dues), courseName = course.name) { c -> dues(providerId, course.id, c.from, c.to.ifEmpty { null }) }
     val free = course.free || course.billingPeriod == null || state.view?.courseFree == true
     if (free) {
         InfoBlock(title = stringResource(R.string.pdu_free_title), text = stringResource(R.string.pdu_free_text), more = stringResource(R.string.pdu_free_old)) {
-            SecondaryButton(text = stringResource(R.string.pdu_free_link), onClick = { onOpenTab(com.kursbul.app.feature.panel.courses.CourseTab.SCHEDULE) })
+            SecondaryButton(text = stringResource(R.string.pdu_free_link), onClick = { onOpenTab(CourseTab.SCHEDULE) })
         }
     } else {
         if (vm.billing == BillingPeriod.MONTHLY && state.view != null) ReminderSection(state, vm)
-        PeriodBar(state, vm)
+        if (vm.billing == BillingPeriod.ONE_TIME && state.view != null) WindowSection(state, vm)
+        PeriodPicker(state, vm)
     }
 
     when {
         state.loading -> LoadingBlock()
         state.failed -> ErrorState(title = stringResource(R.string.pdu_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
-        else -> {
-            val v = state.view ?: return
-            if (free) {
-                if (v.records.isEmpty()) Text(stringResource(R.string.pdu_free_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
-            } else {
-                Text(
-                    stringResource(R.string.pdu_summary, v.recordedCount, DuesRules.lira(v.recordedTotal)),
-                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                    color = colors.ink,
-                )
-                if (v.notRecorded.isNotEmpty()) {
-                    com.kursbul.app.feature.search.FilterSwitch(stringResource(R.string.pdu_only_missing), state.onlyMissing, vm::showOnlyMissing)
-                }
-                MissingSection(state, vm, onOpenMembers = { onOpenTab(com.kursbul.app.feature.panel.courses.CourseTab.MEMBERS) })
-            }
-            if (!state.onlyMissing || v.notRecorded.isEmpty()) RecordedSection(v.records, vm)
-        }
+        free -> OldPayments(state.old, vm)
+        state.students.isEmpty() -> EmptyState(
+            title = stringResource(R.string.pdu_empty_title),
+            text = stringResource(R.string.pdu_empty_text),
+            actionText = stringResource(R.string.pdu_members_link),
+            onAction = { onOpenTab(CourseTab.MEMBERS) },
+        )
+        else -> Students(state, vm, onOpenStudent)
     }
 
-    val error = state.error?.text()
-    state.quick?.let { QuickDialog(it, state.busy, error, vm) }
-    state.several?.let { SeveralDialog(it, state.busy, error, vm) }
-    state.open?.let { RecordDialog(it, course.name, state.busy, error, vm, onOpenStudent = { id -> vm.closeRecord(); onOpenStudent(id) }) }
+    state.open?.let { RecordDialog(it, course.name, state.busy, state.error?.text(), vm, onOpenStudent = { id -> vm.closeRecord(); onOpenStudent(id) }) }
 }
 
-private val DuesNotice.text: Int get() = when (this) {
-    DuesNotice.RECORDED -> R.string.pdu_recorded
-    DuesNotice.BULK_DONE -> R.string.pdu_bulk_done
-    DuesNotice.SEVERAL_DONE -> R.string.pdu_several_done
-    DuesNotice.BULK_NONE -> R.string.pdu_bulk_none
-    DuesNotice.CORRECTED -> R.string.pdu_corrected
-    DuesNotice.CANCELLED -> R.string.pdu_cancelled
-    DuesNotice.REMINDER_SAVED -> R.string.pdu_reminder_saved
-    DuesNotice.REMINDER_REMOVED -> R.string.pdu_reminder_removed
+@Composable
+private fun Messages(state: CourseDuesState, vm: CourseDuesViewModel) {
+    state.notice?.let { n ->
+        val text = when (n) {
+            DuesNotice.SAVED -> stringResource(R.string.pdu_saved, state.savedStudents, state.savedPeriods)
+            DuesNotice.CORRECTED -> stringResource(R.string.pdu_corrected)
+            DuesNotice.CANCELLED -> stringResource(R.string.pdu_cancelled)
+            DuesNotice.REMINDER_SAVED -> stringResource(R.string.pdu_reminder_saved)
+            DuesNotice.REMINDER_REMOVED -> stringResource(R.string.pdu_reminder_removed)
+            DuesNotice.WINDOW_SAVED -> stringResource(R.string.pdu_window_saved)
+            DuesNotice.WINDOW_REMOVED -> stringResource(R.string.pdu_window_removed)
+        }
+        MessageBox(MessageKind.SUCCESS, text, onClose = vm::clearNotice)
+    }
+    val error = state.error
+    val problem = when {
+        state.open != null -> null
+        error != null -> error.text()
+        state.fixFirst -> stringResource(R.string.pdu_fix_first)
+        state.refused > 0 -> stringResource(R.string.pdu_some_failed, state.refused)
+        else -> null
+    }
+    if (problem != null) MessageBox(MessageKind.ERROR, problem, onClose = vm::clearError)
+}
+
+@Composable
+private fun PeriodPicker(state: CourseDuesState, vm: CourseDuesViewModel) {
+    when (vm.billing) {
+        BillingPeriod.PER_TERM -> {
+            TermFields(state.period.orEmpty(), state.periodEnd.orEmpty(), vm.today.year, vm::pickTermStart, vm::pickTermEnd)
+            if (state.periodProblem) FieldErrorText(stringResource(R.string.pdu_period_not_allowed))
+        }
+        BillingPeriod.PER_SESSION -> DateField(
+            label = stringResource(R.string.pdu_lesson_date),
+            value = state.period.orEmpty(),
+            onChange = vm::pickDay,
+            min = DuesRules.EARLIEST,
+            max = DuesRules.latest(vm.today),
+            error = if (state.periodProblem) stringResource(R.string.pdu_period_not_allowed) else null,
+        )
+        else -> Unit
+    }
+}
+
+@Composable
+private fun ColumnScope.Students(state: CourseDuesState, vm: CourseDuesViewModel, onOpenStudent: (String) -> Unit) {
+    val colors = KursbulTheme.colors
+    if (vm.canWrite) Text(stringResource(R.string.pdu_intro), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+    Text(
+        stringResource(R.string.pdu_status, state.status.first, state.status.second),
+        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+        color = colors.ink,
+    )
+    ListTools(
+        sorts = listOf(false to stringResource(R.string.sort_name_asc), true to stringResource(R.string.sort_name_desc)),
+        sort = state.nameDesc,
+        onSort = vm::sort,
+        searchLabel = stringResource(R.string.pstu_search),
+        search = state.search,
+        onType = vm::search,
+        onSearch = {},
+        narrowed = state.narrowed,
+        onClear = vm::clearFilters,
+    ) {
+        PillDropdown(
+            options = listOf(false to stringResource(R.string.pdu_all_students), true to stringResource(R.string.pdu_only_unpaid)),
+            selected = state.onlyUnpaid,
+            onSelect = vm::showOnlyUnpaid,
+        )
+    }
+    if (state.groups.size > 1) Arrows(state, vm)
+    if (state.earlierUnpaid > 0) Text(stringResource(R.string.pdu_earlier_unpaid, state.earlierUnpaid), style = MaterialTheme.typography.bodySmall, color = colors.error)
+    if (vm.canWrite && state.selectable.isNotEmpty()) CheckRow(text = stringResource(R.string.pdu_select_all), checked = state.allPicked, onChange = vm::selectAll, enabled = !state.busy)
+    if (state.rows.isEmpty()) Text(stringResource(R.string.pdu_empty_filter), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        for (s in state.rows) key(s.studentId) { StudentCard(s, state, vm, onOpenStudent) }
+    }
+    LoadMore(hasMore = state.shown < state.matching.size, loaded = state.shown, state = MoreState.IDLE, onMore = vm::showMore)
+}
+
+/** "‹ Temmuz 2026 – Aralık 2026 ›": the periods on screen. */
+@Composable
+private fun Arrows(state: CourseDuesState, vm: CourseDuesViewModel) {
+    val colors = KursbulTheme.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        val back = state.group > 0
+        val on = state.group < state.groups.size - 1
+        IconButton(onClick = { vm.moveGroup(-1) }, enabled = back) {
+            Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.pdu_earlier), tint = if (back) colors.ink else colors.faint)
+        }
+        val ends = listOfNotNull(state.columns.firstOrNull(), state.columns.lastOrNull()).distinct()
+        Text(
+            ends.map { columnWords(it, state) }.joinToString(" – "),
+            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink, textAlign = TextAlign.Center, modifier = Modifier.weight(1f),
+        )
+        IconButton(onClick = { vm.moveGroup(1) }, enabled = on) {
+            Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.pdu_later), tint = if (on) colors.ink else colors.faint)
+        }
+    }
+}
+
+/** The name of a column; a year is only its number, because everyone's twelve months start on another day. */
+@Composable
+private fun columnWords(key: String, state: CourseDuesState): String {
+    if (state.billing == BillingPeriod.YEARLY) return key
+    val end = state.students.firstNotNullOfOrNull { s -> s.periods.find { it.start == key }?.end }
+    return periodWords(state.billing, key.takeIf { it != "once" }, end = end)
+}
+
+@Composable
+private fun StudentCard(s: DuesStudent, state: CourseDuesState, vm: CourseDuesViewModel, onOpenStudent: (String) -> Unit) {
+    val colors = KursbulTheme.colors
+    val draft = state.drafts[s.studentId]
+    // The student somebody came for stands first and softly blue
+    val surface = if (s.studentId == state.wanted) colors.primarySoft.compositeOver(colors.surface) else colors.surface
+    Column(Modifier.fillMaxWidth().background(surface, KursbulShapes.card).padding(KursbulSpacing.s4), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            Text(
+                s.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.primaryText,
+                modifier = Modifier.weight(1f).clickable(role = Role.Button) { onOpenStudent(s.studentId) },
+            )
+            if (s.passive) QuietPill(stringResource(R.string.pdu_passive), PillKind.NEUTRAL)
+        }
+        val price = s.amount?.let { stringResource(R.string.pdu_price, DuesRules.lira(it)) } ?: stringResource(R.string.pdu_no_price)
+        Text(if (s.personalAmount != null) stringResource(R.string.pdu_personal, price) else price, style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        // Months stand two in a row; a year, a term and a one-time price have longer words
+        val across = if (state.billing == BillingPeriod.MONTHLY || state.billing == BillingPeriod.PER_SESSION) 2 else 1
+        for (line in state.columns.chunked(across)) {
+            Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                for (column in line) PeriodCell(s, column, draft, state, vm, Modifier.weight(1f).fillMaxHeight())
+                if (line.size < across) Spacer(Modifier.weight(1f))
+            }
+        }
+        if (draft != null) {
+            val many = draft.periods.size > 1
+            FieldsBlock(draft.fields, { change -> vm.editDraft(s.studentId, change) }, amountLabel = if (many) R.string.pdu_amount_each else R.string.pdu_amount, noteLabel = if (many) R.string.pdu_note_each else R.string.pdu_note)
+            if (draft.tooMany) FieldErrorText(stringResource(R.string.pdu_too_many, DuesRules.MAX_PERIODS))
+            draft.error?.let { FieldErrorText(it.text()) }
+        }
+    }
+}
+
+/** One period of one student: paid opens the payment, unpaid or still ahead is ticked, "–" when the student was not in the course. */
+@Composable
+private fun PeriodCell(s: DuesStudent, column: String, draft: DuesDraft?, state: CourseDuesState, vm: CourseDuesViewModel, modifier: Modifier) {
+    val colors = KursbulTheme.colors
+    val p = s.periods.find { DuesEntry.columnKey(state.billing, it) == column }
+    val key = p?.let(DuesEntry::key)
+    val picked = key != null && key in draft?.periods.orEmpty()
+    val paid = p?.paid
+    val canTick = p != null && paid == null && vm.canWrite
+    val action = when {
+        paid != null -> Modifier.clickable(role = Role.Button) { vm.openPayment(paid.duesId) }
+        canTick && key != null -> Modifier.toggleable(value = picked, enabled = !state.busy, role = Role.Checkbox) { vm.toggle(s, key) }
+        else -> Modifier.semantics(mergeDescendants = true) {}
+    }
+    Row(
+        modifier.background(if (picked) colors.primarySoft else colors.field, KursbulShapes.quiet).then(action).heightIn(min = KursbulSpacing.target).padding(KursbulSpacing.s2),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
+    ) {
+        if (canTick) Checkbox(checked = picked, onCheckedChange = null, colors = CheckboxDefaults.colors(checkedColor = colors.primary, uncheckedColor = colors.control, checkmarkColor = colors.onPrimary))
+        Column(Modifier.weight(1f)) {
+            Text(
+                if (p == null) columnWords(column, state) else periodWords(state.billing, p.start, paid?.periodLabel, p.end),
+                style = MaterialTheme.typography.bodySmall, color = colors.ink,
+            )
+            val (word, tone) = when {
+                p == null -> R.string.pdu_no_period to colors.muted
+                paid != null -> R.string.pdu_paid to colors.success
+                picked -> R.string.pdu_picked to colors.primaryText
+                DuesEntry.isFuture(p, state.today) -> R.string.pdu_coming to colors.muted
+                else -> R.string.pdu_unpaid to colors.error
+            }
+            Text(stringResource(word), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = tone)
+        }
+        if (paid != null) Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.pdu_open), tint = colors.muted)
+    }
+}
+
+/** What is ticked, its sum, Kaydet and Vazgeç; stays at the foot of the page while something is ticked. */
+@Composable
+private fun SaveBar(vm: CourseDuesViewModel) {
+    val state by vm.state.collectAsStateWithLifecycle()
+    if (state.drafts.isEmpty()) return
+    val colors = KursbulTheme.colors
+    Column(Modifier.fillMaxWidth().background(colors.raised).padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        Text(
+            stringResource(R.string.pdu_selected, state.drafts.size, state.draftPeriods, DuesRules.lira(state.draftTotal)),
+            style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.ink,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            QuietButton(text = stringResource(R.string.pm_cancel), onClick = vm::dropDrafts, enabled = !state.busy)
+            PrimaryButton(text = stringResource(R.string.pdu_save), onClick = vm::save, busy = state.busy, enabled = !state.busy, icon = R.drawable.ic_check, modifier = Modifier.weight(1f))
+        }
+    }
+}
+
+/** The old payments of a course that became free; each opens. */
+@Composable
+private fun OldPayments(records: List<DuesRecord>, vm: CourseDuesViewModel) {
+    val colors = KursbulTheme.colors
+    if (records.isEmpty()) {
+        Text(stringResource(R.string.pdu_free_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        return
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        for (r in records) {
+            Column(
+                Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).clickable(role = Role.Button) { vm.openPayment(r.id) }.padding(KursbulSpacing.s4),
+                verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                    Text(r.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.primaryText, modifier = Modifier.weight(1f))
+                    Text(DuesRules.lira(r.amount), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+                }
+                Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                Text(stringResource(R.string.pdu_paid_on_day, day(r.paidOn)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                if (r.cancelled) QuietPill(stringResource(R.string.pdu_status_cancelled), PillKind.NEUTRAL)
+            }
+        }
+    }
+}
+
+/** Ödeme tarihleri of a one-time price: the switch opens the two days, off takes them away at once. */
+@Composable
+private fun WindowSection(state: CourseDuesState, vm: CourseDuesViewModel) {
+    val colors = KursbulTheme.colors
+    val w = state.view?.paymentWindow
+    SectionCard(title = stringResource(R.string.pdu_window_title), accent = colors.typeMusic) {
+        val on = w?.enabled == true || state.windowOpen
+        SwitchRow(label = stringResource(R.string.pdu_window_title), checked = on, enabled = vm.canWrite && !state.busy, onChange = vm::toggleWindow)
+        if (w?.enabled == true) Text("${day(w.startDate)} – ${day(w.endDate)}", style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+        if (vm.canWrite && on) {
+            DateField(
+                label = stringResource(R.string.pdu_window_start), value = state.windowStart, onChange = { vm.editWindow(start = it) }, invalid = state.windowMissing,
+                min = DuesRules.EARLIEST, max = DuesRules.latest(vm.today),
+            )
+            DateField(
+                label = stringResource(R.string.pdu_window_end), value = state.windowEnd, onChange = { vm.editWindow(end = it) }, invalid = state.windowMissing,
+                min = runCatching { LocalDate.parse(state.windowStart) }.getOrDefault(DuesRules.EARLIEST), max = DuesRules.latest(vm.today),
+            )
+            if (state.windowMissing) FieldErrorText(stringResource(R.string.pdu_window_required))
+            PrimaryButton(text = stringResource(R.string.pdu_save), onClick = vm::saveWindow, busy = state.busy, enabled = !state.busy, icon = R.drawable.ic_check)
+        }
+        Text(stringResource(R.string.pdu_window_help), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+    }
 }
 
 /** A blue note with a title, a line or two and an action (web `.alert.info`). */
@@ -231,152 +454,6 @@ private fun TermFields(start: String, end: String, thisYear: Int, onStart: (Stri
 }
 
 @Composable
-private fun PeriodBar(state: CourseDuesState, vm: CourseDuesViewModel) {
-    val colors = KursbulTheme.colors
-    when (DuesRules.picker(vm.billing)) {
-        DuesRules.Picker.MONTH, DuesRules.Picker.YEAR -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-          Text(
-              stringResource(if (vm.billing == BillingPeriod.YEARLY) R.string.pdu_year_start else R.string.pdu_period),
-              style = MaterialTheme.typography.labelLarge, color = colors.ink,
-          )
-          Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { vm.step(-1) }, enabled = vm.canStep(-1)) {
-                Icon(painterResource(R.drawable.ic_chevron_left), stringResource(R.string.pdu_previous), tint = colors.ink)
-            }
-            MonthFields(state.period.orEmpty(), vm.today.year, vm::pickDay, Modifier.weight(1f))
-            IconButton(onClick = { vm.step(1) }, enabled = vm.canStep(1)) {
-                Icon(painterResource(R.drawable.ic_chevron_right), stringResource(R.string.pdu_next), tint = colors.ink)
-            }
-          }
-          if (state.periodProblem) FieldErrorText(stringResource(R.string.pdu_period_not_allowed))
-          if (vm.billing == BillingPeriod.YEARLY) Text(periodWords(vm.billing, state.period), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-        }
-        DuesRules.Picker.DATE -> if (vm.billing == BillingPeriod.PER_TERM) {
-            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                TermFields(state.period.orEmpty(), state.periodEnd.orEmpty(), vm.today.year, vm::pickTermStart, vm::pickTermEnd)
-                if (state.periodProblem) FieldErrorText(stringResource(R.string.pdu_period_not_allowed))
-            }
-        } else {
-            DateField(
-                label = stringResource(R.string.pdu_lesson_date),
-                value = state.period.orEmpty(),
-                onChange = vm::pickDay,
-                min = DuesRules.EARLIEST,
-                max = DuesRules.latest(vm.today),
-                error = if (state.periodProblem) stringResource(R.string.pdu_period_not_allowed) else null,
-            )
-        }
-        DuesRules.Picker.NONE -> Text(stringResource(R.string.pdu_one_time_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-    }
-}
-
-@Composable
-private fun MissingSection(state: CourseDuesState, vm: CourseDuesViewModel, onOpenMembers: () -> Unit) {
-    val colors = KursbulTheme.colors
-    val rows = state.view?.notRecorded.orEmpty()
-    SectionCard(title = stringResource(R.string.pdu_missing_title), accent = colors.typeArt) {
-        if (rows.isEmpty()) {
-            Text(
-                stringResource(if (state.view?.records.isNullOrEmpty()) R.string.pdu_empty_text else R.string.pdu_empty_missing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.muted,
-            )
-            if (state.view?.records.isNullOrEmpty()) SecondaryButton(text = stringResource(R.string.pdu_members_link), onClick = onOpenMembers)
-            return@SectionCard
-        }
-        if (vm.canWrite && rows.size > 1) {
-            Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                SecondaryButton(text = stringResource(R.string.pdu_select_all), onClick = { vm.selectAll(true) }, fill = false)
-                if (state.selected.isNotEmpty()) QuietButton(text = stringResource(R.string.pdu_select_none), onClick = { vm.selectAll(false) })
-            }
-        }
-        for (r in rows) {
-            val price = vm.priceOf(r)
-          Column(Modifier.fillMaxWidth().background(colors.field, KursbulShapes.quiet).padding(KursbulSpacing.s2)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                if (vm.canWrite) {
-                    Checkbox(
-                        checked = r.studentId in state.selected,
-                        onCheckedChange = { vm.toggle(r.studentId) },
-                        colors = CheckboxDefaults.colors(checkedColor = colors.primary, uncheckedColor = colors.muted),
-                    )
-                }
-                Column(Modifier.weight(1f).padding(start = KursbulSpacing.s1)) {
-                    Text(r.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
-                    val amount = if (price != null) stringResource(R.string.pdu_price, DuesRules.lira(price)) else stringResource(R.string.pdu_no_price)
-                    Text(
-                        if (price != null && r.personalAmount != null) stringResource(R.string.pdu_personal, amount) else amount,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = colors.muted,
-                    )
-                    if (vm.billing == BillingPeriod.YEARLY && r.periodStart != null) {
-                        Text(periodWords(vm.billing, r.periodStart), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                    }
-                }
-                Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-                    QuietPill(stringResource(R.string.pdu_not_recorded), PillKind.WARNING)
-                    if (r.passive) QuietPill(stringResource(R.string.pdu_passive), PillKind.NEUTRAL)
-                }
-            }
-            if (vm.canWrite) {
-                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.padding(top = KursbulSpacing.s1)) {
-                    SecondaryButton(text = stringResource(R.string.pdu_mark_paid), onClick = { vm.startQuick(r) }, enabled = !state.busy, fill = false, icon = R.drawable.ic_check)
-                    if (vm.billing != BillingPeriod.ONE_TIME) QuietButton(text = stringResource(R.string.pdu_several), onClick = { vm.startSeveral(r) }, enabled = !state.busy)
-                }
-            }
-          }
-        }
-        if (vm.canWrite && state.selected.isNotEmpty()) {
-            Text(stringResource(R.string.pdu_selected, state.selected.size), style = MaterialTheme.typography.labelLarge, color = colors.ink)
-            DateField(label = stringResource(R.string.pdu_paid_on), value = state.bulkPaidOn, onChange = vm::editBulkPaidOn, min = DuesRules.EARLIEST, max = vm.today, error = state.bulkPaidOnProblem?.let { stringResource(it.text) })
-            PrimaryButton(
-                text = stringResource(R.string.pdu_bulk_record),
-                onClick = vm::saveBulk,
-                busy = state.busy,
-                enabled = !state.busy,
-                icon = R.drawable.ic_check,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun RecordedSection(records: List<DuesRecord>, vm: CourseDuesViewModel) {
-    val colors = KursbulTheme.colors
-    if (records.isEmpty()) return
-    SectionCard(title = stringResource(R.string.pdu_recorded_title), accent = colors.typeSports) {
-        for (r in records) {
-            Column(
-                Modifier
-                    .fillMaxWidth()
-                    .background(colors.field, KursbulShapes.quiet)
-                    .clickable(role = Role.Button) { vm.openRecord(r) }
-                    .padding(KursbulSpacing.s3),
-                verticalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    Text(r.name, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = colors.ink, modifier = Modifier.weight(1f))
-                    Text(DuesRules.lira(r.amount), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.pdu_paid_on_day, day(r.paidOn)), style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.weight(1f))
-                    if (r.cancelled) QuietPill(stringResource(R.string.pdu_status_cancelled), PillKind.NEUTRAL)
-                    else {
-                        if (r.differentAmountEntered) QuietPill(stringResource(R.string.pdu_different), PillKind.WARNING)
-                        QuietPill(stringResource(R.string.pdu_mark_paid), PillKind.SUCCESS)
-                    }
-                }
-                r.note?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.pdu_row_note, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
-                if (r.billingPeriod == BillingPeriod.YEARLY || vm.billing == BillingPeriod.PER_TERM || vm.billing == BillingPeriod.PER_SESSION) {
-                    Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 private fun ReminderSection(state: CourseDuesState, vm: CourseDuesViewModel) {
     val colors = KursbulTheme.colors
     val r = state.view?.reminder
@@ -407,9 +484,9 @@ private fun ReminderSection(state: CourseDuesState, vm: CourseDuesViewModel) {
 }
 
 @Composable
-private fun FieldsBlock(f: DuesFields, onChange: ((DuesFields) -> DuesFields) -> Unit) {
+private fun FieldsBlock(f: DuesFields, onChange: ((DuesFields) -> DuesFields) -> Unit, amountLabel: Int = R.string.pdu_amount, noteLabel: Int = R.string.pdu_note) {
     KursbulTextField(
-        label = stringResource(R.string.pdu_amount),
+        label = stringResource(amountLabel),
         value = f.amount,
         onValueChange = { v -> onChange { it.copy(amount = v, amountProblem = null) } },
         error = f.amountProblem?.let { stringResource(it.text) },
@@ -417,107 +494,11 @@ private fun FieldsBlock(f: DuesFields, onChange: ((DuesFields) -> DuesFields) ->
     )
     DateField(label = stringResource(R.string.pdu_paid_on), value = f.paidOn, onChange = { v -> onChange { it.copy(paidOn = v, paidOnProblem = null) } }, min = DuesRules.EARLIEST, max = DuesRules.today(), error = f.paidOnProblem?.let { stringResource(it.text) })
     KursbulTextField(
-        label = stringResource(R.string.pdu_note),
+        label = stringResource(noteLabel),
         value = f.note,
         onValueChange = { v -> onChange { it.copy(note = v.take(DuesRules.NOTE_MAX), noteTooLong = false) } },
         error = if (f.noteTooLong) stringResource(R.string.pdu_note_too_long, DuesRules.NOTE_MAX) else null,
         singleLine = false,
-    )
-}
-
-@Composable
-private fun SeveralDialog(m: SeveralRecord, busy: Boolean, error: String?, vm: CourseDuesViewModel) {
-    val colors = KursbulTheme.colors
-    val months = DuesRules.canStep(vm.billing)
-    AlertDialog(
-        onDismissRequest = vm::cancelSeveral,
-        containerColor = colors.raised,
-        title = { Text(stringResource(R.string.pdu_several_title, m.student.name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                if (error != null) MessageBox(MessageKind.ERROR, error)
-                Text(stringResource(R.string.pdu_several_intro), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                if (months) {
-                    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
-                        Text(stringResource(if (vm.billing == BillingPeriod.YEARLY) R.string.pdu_year_start else R.string.pdu_several_first), style = MaterialTheme.typography.labelLarge, color = colors.ink)
-                        MonthFields(m.first, vm.today.year, { v -> vm.editSeveral { it.copy(first = v, problem = null) } })
-                    }
-                    KursbulTextField(
-                        label = stringResource(R.string.pdu_several_count),
-                        value = m.count,
-                        onValueChange = { v -> vm.editSeveral { it.copy(count = v.filter(Char::isDigit).take(2)) } },
-                        keyboardType = KeyboardType.Number,
-                    )
-                    SecondaryButton(text = stringResource(R.string.pdu_several_run), onClick = vm::addRun, icon = R.drawable.ic_plus)
-                } else if (vm.billing == BillingPeriod.PER_TERM) {
-                    TermFields(m.first, m.end, vm.today.year, vm::pickSeveralStart, vm::pickSeveralEnd)
-                } else {
-                    DateField(
-                        label = stringResource(R.string.pdu_several_day), value = m.day, onChange = { v -> vm.editSeveral { it.copy(day = v, problem = null) } },
-                        min = DuesRules.EARLIEST, max = DuesRules.latest(vm.today),
-                    )
-                }
-                SecondaryButton(text = stringResource(R.string.pdu_several_one), onClick = if (vm.billing == BillingPeriod.PER_TERM) vm::addTerm else vm::addOne, icon = R.drawable.ic_plus)
-                m.problem?.let {
-                    FieldErrorText(
-                        when (it) {
-                            SeveralProblem.FULL -> stringResource(R.string.pdu_several_full, DuesRules.MAX_PERIODS)
-                            SeveralProblem.NOT_ALLOWED -> stringResource(R.string.pdu_period_not_allowed)
-                            SeveralProblem.NEED_ONE -> stringResource(R.string.pdu_several_need_one)
-                        },
-                    )
-                }
-                Text(stringResource(R.string.pdu_several_periods), style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-                if (m.periods.isEmpty()) Text(stringResource(R.string.pdu_several_none), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                for (p in m.periods) {
-                    Column(Modifier.fillMaxWidth().background(colors.field, KursbulShapes.quiet).padding(start = KursbulSpacing.s3)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(periodWords(vm.billing, p, end = m.ends[p]), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1f))
-                            QuietButton(text = stringResource(R.string.pdu_several_remove), onClick = { vm.removePeriod(p) }, icon = R.drawable.ic_x_circle)
-                        }
-                    }
-                }
-                Text(stringResource(R.string.pdu_several_amount_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                FieldsBlock(m.fields, vm::editSeveralFields)
-            }
-        },
-        confirmButton = {
-            DialogButtons(
-                cancelText = stringResource(R.string.pm_cancel),
-                onCancel = vm::cancelSeveral,
-                cancelEnabled = !busy,
-                confirm = { b -> PrimaryButton(text = stringResource(R.string.pdu_save), onClick = vm::saveSeveral, busy = busy, enabled = !busy, icon = R.drawable.ic_check, modifier = b) },
-            )
-        },
-    )
-}
-
-@Composable
-private fun QuickDialog(q: QuickRecord, busy: Boolean, error: String?, vm: CourseDuesViewModel) {
-    val colors = KursbulTheme.colors
-    AlertDialog(
-        onDismissRequest = vm::cancelQuick,
-        containerColor = colors.raised,
-        title = { Text(stringResource(R.string.pdu_quick_title, q.student.name)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-                if (error != null) MessageBox(MessageKind.ERROR, error)
-                if (q.prefill == null) Text(stringResource(R.string.pdu_quick_no_price), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                FieldsBlock(q.fields, vm::editQuick)
-                val typed = (DuesRules.parseAmount(q.fields.amount) as? DuesRules.Result.Ok)?.value
-                if (typed != null && q.prefill != null && typed != q.prefill) {
-                    Text(stringResource(R.string.pdu_different_note), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                }
-            }
-        },
-        confirmButton = {
-            DialogButtons(
-                cancelText = stringResource(R.string.pm_cancel),
-                onCancel = vm::cancelQuick,
-                cancelEnabled = !busy,
-                confirm = { m -> PrimaryButton(text = stringResource(R.string.pdu_save), onClick = vm::saveQuick, busy = busy, enabled = !busy, icon = R.drawable.ic_check, modifier = m) },
-            )
-        },
     )
 }
 
@@ -554,7 +535,7 @@ private fun RecordDialog(o: OpenRecord, courseName: String, busy: Boolean, error
                         )
                     }
                     else -> {
-                        QuietPill(stringResource(if (r.cancelled) R.string.pdu_status_cancelled else R.string.pdu_mark_paid), if (r.cancelled) PillKind.NEUTRAL else PillKind.SUCCESS)
+                        QuietPill(stringResource(if (r.cancelled) R.string.pdu_status_cancelled else R.string.pdu_paid), if (r.cancelled) PillKind.NEUTRAL else PillKind.SUCCESS)
                         Fact(R.string.pdu_amount, DuesRules.lira(r.amount))
                         val was = r.prefillAmount
                         if (r.differentAmountEntered && was != null) {

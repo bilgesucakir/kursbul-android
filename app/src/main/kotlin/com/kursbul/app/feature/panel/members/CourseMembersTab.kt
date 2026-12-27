@@ -17,6 +17,7 @@ import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,13 +34,17 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.applications.gradeText
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ListTools
+import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.students.KeepDiscountRow
+import com.kursbul.app.feature.panel.students.sourceRes
 import com.kursbul.app.feature.search.formatPhone
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -72,9 +77,9 @@ private fun moment(at: Instant): String = at.atZone(ZoneId.of("Europe/Istanbul")
 private fun day(iso: String): String = runCatching { LocalDate.parse(iso).format(DAY) }.getOrDefault(iso)
 
 /**
- * Course › Üyeler (web CourseMembersTab): "Bu kursun öğrencileri", the katılım kodu (create with an end date up to 180 days, copy,
+ * Course › Üyeler (web CourseMembersTab): the katılım kodu (create with an end date up to 180 days, copy,
  * on / off, renew) and the joins waiting for an answer (accept as a new student or matched to a suggested one, or reject with a
- * reason). The tab itself is hidden on Başlangıç (STUDENT_MANAGEMENT). Call inside the course page's column.
+ * reason), then "Bu kursun öğrencileri". The tab itself is hidden on Başlangıç (STUDENT_MANAGEMENT). Call inside the course page's column.
  */
 @Composable
 fun ColumnScope.CourseMembersTab(providerId: String, courseId: String, archived: Boolean, course: ProviderCourse, onOpenStudent: (String) -> Unit) {
@@ -89,8 +94,9 @@ fun ColumnScope.CourseMembersTab(providerId: String, courseId: String, archived:
         state.failed -> ErrorState(title = stringResource(R.string.pm_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
         else -> {
             if (!archived) PendingSection(state, vm, course, onOpenStudent)
-            StudentsSection(state, onOpenStudent)
             CodeSection(state, vm)
+            // Last, because the list grows while scrolling
+            StudentsSection(providerId, courseId, state.accepted, onOpenStudent)
         }
     }
 
@@ -151,20 +157,53 @@ private val MembersNotice.text: Int get() = when (this) {
 }
 
 @Composable
-private fun StudentsSection(state: CourseMembersState, onOpenStudent: (String) -> Unit) {
+private fun StudentsSection(providerId: String, courseId: String, refreshKey: Int, onOpenStudent: (String) -> Unit) {
     val colors = KursbulTheme.colors
+    val vm = appViewModel(key = "course-students-$courseId") { c, _ -> CourseStudentsViewModel(providerId, courseId, c.studentAdmin) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    LaunchedEffect(refreshKey) { if (refreshKey > 0) vm.refresh() }
     SectionCard(title = stringResource(R.string.pm_students_title), accent = colors.typeSports) {
-        if (state.students.isEmpty()) {
-            Text(stringResource(R.string.pm_students_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        // Nothing in the list, nothing to filter (owner 2026-12-27)
+        if (state.loading || state.items.isNotEmpty() || state.narrowed) ListTools(
+            sorts = listOf("NAME_ASC" to R.string.sort_name_asc, "NAME_DESC" to R.string.sort_name_desc, "AGE_ASC" to R.string.pstu_sort_age_asc, "AGE_DESC" to R.string.pstu_sort_age_desc)
+                .map { (key, label) -> key to stringResource(label) },
+            sort = state.query.sort,
+            onSort = vm::sort,
+            searchLabel = stringResource(R.string.pstu_search),
+            search = state.search,
+            onType = vm::typing,
+            onSearch = vm::search,
+            narrowed = state.narrowed,
+            onClear = vm::clear,
+            active = listOf(state.query.status != null, state.query.source != null).count { it },
+        ) {
+            PillDropdown(
+                options = listOf<Pair<String?, String>>(null to stringResource(R.string.pap_status_all), "ACTIVE" to stringResource(R.string.pstu_status_active), "PASSIVE" to stringResource(R.string.pstu_status_passive)),
+                selected = state.query.status,
+                onSelect = vm::status,
+            )
+            PillDropdown(
+                options = listOf<Pair<String?, String>>(null to stringResource(R.string.pstu_all_sources)) + listOf("APPLICATION", "MANUAL", "JOIN_CODE").map { it to stringResource(sourceRes(it)) },
+                selected = state.query.source,
+                onSelect = vm::source,
+            )
         }
-        for (s in state.students) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                StudentLink(s.name, Modifier.weight(1f)) { onOpenStudent(s.id) }
-                s.age?.let { Text(stringResource(R.string.pm_age, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
-                if (s.status == "PASSIVE") QuietPill(stringResource(R.string.pm_passive), PillKind.NEUTRAL)
+        val error = state.error
+        when {
+            state.loading -> LoadingBlock()
+            error != null -> ErrorState(title = stringResource(R.string.pstu_load_error), detail = error.text(), onRetry = vm::refresh)
+            state.items.isEmpty() -> Text(stringResource(if (state.narrowed) R.string.pstu_empty_filter_title else R.string.pm_students_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            else -> {
+                for (s in state.items) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                        StudentLink(s.name, Modifier.weight(1f)) { onOpenStudent(s.id) }
+                        s.age?.let { Text(stringResource(R.string.pm_age, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
+                        if (s.status == "PASSIVE") QuietPill(stringResource(R.string.pm_passive), PillKind.NEUTRAL)
+                    }
+                }
+                LoadMore(hasMore = state.query.page + 1 < state.totalPages, loaded = state.query.page, state = state.more, onMore = vm::loadMore)
             }
         }
-        if (state.studentsMore) Text(stringResource(R.string.pm_students_more), style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
 }
 

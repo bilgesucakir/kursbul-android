@@ -4,9 +4,10 @@ import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.Page
 import kotlinx.serialization.Serializable
 
-/** One student in one course with aidat: up to which day the records run, and whether this period has none ("Gecikti"). */
+/** One student in one course whose period of today has no payment (Aidat › Ödenmeyenler). Dates are "yyyy-MM-dd". */
 @Serializable
 public data class DuesStatusRow(
+    val enrolmentId: String = "",
     val courseId: String,
     val courseName: String = "",
     val billingPeriod: BillingPeriod? = null,
@@ -14,44 +15,65 @@ public data class DuesStatusRow(
     val firstName: String = "",
     val lastName: String = "",
     val currentPeriodStart: String? = null,
+    val currentPeriodEnd: String? = null,
+    val lastPaidPeriodStart: String? = null,
     val paidUntil: String? = null,
-    val lastPaidOn: String? = null,
-    val overdue: Boolean? = null,
+    val amount: Double? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 }
 
+/** [overdueStudentCount] and [overdueAmount] are over every match, not only this page. */
 @Serializable
-public data class DuesTotalsRow(val billingPeriod: BillingPeriod? = null, val periodStart: String? = null, val count: Int = 0, val total: Double = 0.0)
+public data class DuesStatusPage(
+    val items: List<DuesStatusRow> = emptyList(),
+    val page: Int = 0,
+    val size: Int = 0,
+    val totalElements: Long = 0,
+    val totalPages: Int = 0,
+    val overdueStudentCount: Int = 0,
+    val overdueAmount: Double = 0.0,
+) {
+    public fun asPage(): Page<DuesStatusRow> = Page(items, page, size, totalElements, totalPages)
+}
 
+/** Aidat › Ödemeler; [totalAmount] is over every match. */
 @Serializable
-public data class DuesTotalsCourse(val courseId: String, val courseName: String = "", val count: Int = 0, val total: Double = 0.0)
-
-@Serializable
-public data class DuesTotals(
-    val from: String = "",
-    val to: String = "",
-    val currency: String = "TRY",
-    val rows: List<DuesTotalsRow> = emptyList(),
-    val totalCount: Int = 0,
+public data class DuesRecordPage(
+    val items: List<DuesRecord> = emptyList(),
+    val page: Int = 0,
+    val size: Int = 0,
+    val totalElements: Long = 0,
+    val totalPages: Int = 0,
     val totalAmount: Double = 0.0,
-    val courses: List<DuesTotalsCourse> = emptyList(),
-)
+) {
+    public fun asPage(): Page<DuesRecord> = Page(items, page, size, totalElements, totalPages)
+}
 
-/** Kurum › Aidat (API doc 33 sections 8 and 9): reads only, open on every plan. */
+/** The names the API sorts by, the default first. */
+public enum class DuesStatusSort { PAID_UNTIL_ASC, PAID_UNTIL_DESC, NAME_ASC, NAME_DESC, COURSE_ASC, COURSE_DESC, AMOUNT_ASC, AMOUNT_DESC }
+public enum class DuesRecordSort { PAID_ON_DESC, PAID_ON_ASC, AMOUNT_ASC, AMOUNT_DESC, NAME_ASC, NAME_DESC }
+
+/** Kurum › Aidat (API doc 33 sections 8, 8a and 8b): reads only, open on every plan. Blank filters are left out. */
 public interface DuesOverview {
-    public suspend fun status(providerId: String, courseId: String?, overdueOnly: Boolean, page: Int, size: Int = StudentAdmin.LIST_SIZE): Page<DuesStatusRow>
-    /** Empty [from] / [to] mean 1 January of this year up to today. */
-    public suspend fun totals(providerId: String, from: String?, to: String?, courseId: String?): DuesTotals
+    /** The students with no payment for the period of today. */
+    public suspend fun unpaid(providerId: String, courseId: String?, q: String, sort: DuesStatusSort, page: Int, size: Int = StudentAdmin.LIST_SIZE): DuesStatusPage
+
+    /** Every payment, with the paid-on range [from]–[to]. */
+    public suspend fun records(providerId: String, courseId: String?, q: String, from: String, to: String, sort: DuesRecordSort, page: Int, size: Int = StudentAdmin.LIST_SIZE): DuesRecordPage
 }
 
 public class DuesOverviewApi(private val api: ApiClient) : DuesOverview {
-    override suspend fun status(providerId: String, courseId: String?, overdueOnly: Boolean, page: Int, size: Int): Page<DuesStatusRow> =
+    override suspend fun unpaid(providerId: String, courseId: String?, q: String, sort: DuesStatusSort, page: Int, size: Int): DuesStatusPage =
+        api.get(listOf("providers", providerId, "dues", "status"), common(courseId, q, sort.name, page, size) + ("overdueOnly" to "true"))
+
+    override suspend fun records(providerId: String, courseId: String?, q: String, from: String, to: String, sort: DuesRecordSort, page: Int, size: Int): DuesRecordPage =
         api.get(
-            listOf("providers", providerId, "dues", "status"),
-            listOfNotNull(courseId?.let { "courseId" to it }, ("overdueOnly" to "true").takeIf { overdueOnly }) + listOf("page" to page.toString(), "size" to size.toString()),
+            listOf("providers", providerId, "dues", "records"),
+            common(courseId, q, sort.name, page, size) + listOf("from" to from, "to" to to).filter { it.second.isNotBlank() },
         )
 
-    override suspend fun totals(providerId: String, from: String?, to: String?, courseId: String?): DuesTotals =
-        api.get(listOf("providers", providerId, "dues", "totals"), listOfNotNull(from?.let { "from" to it }, to?.let { "to" to it }, courseId?.let { "courseId" to it }))
+    private fun common(courseId: String?, q: String, sort: String, page: Int, size: Int) =
+        listOfNotNull(courseId?.let { "courseId" to it }, q.takeIf { it.isNotBlank() }?.let { "q" to it }) +
+            listOf("sort" to sort, "page" to page.toString(), "size" to size.toString())
 }

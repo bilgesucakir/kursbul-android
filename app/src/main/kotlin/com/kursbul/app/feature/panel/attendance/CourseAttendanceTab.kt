@@ -6,19 +6,23 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -27,13 +31,13 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.FilterBar
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.ToneTile
 import com.kursbul.app.feature.panel.excel.ExportSection
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.panel.courses.DateField
-import com.kursbul.app.feature.panel.courses.TimeField
 import com.kursbul.app.feature.panel.leftBar
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
@@ -54,11 +58,12 @@ import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.api.AttendanceSummary
-import com.kursbul.core.model.ScheduleSlot
+import com.kursbul.core.model.ProviderCourse
 import com.kursbul.core.panel.AttendanceRules
+import com.kursbul.core.panel.Lesson
+import com.kursbul.core.panel.LessonRules
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.format.TextStyle
 import java.util.Locale
 
 private val TR = Locale.forLanguageTag("tr")
@@ -67,13 +72,14 @@ private fun day(iso: String): String = runCatching { LocalDate.parse(iso).format
 /**
  * Course › Yoklama (web CourseAttendanceTab and CourseAttendanceFormTab, docs/tabs/panel-attendance.md): the yoklamas, newest first,
  * 10 a page, with a student filter (then each row says whether that student came, and a summary shows). "Yoklama al" opens the form in
- * place: date and time (with the course's lesson times as quick picks), the roster of that day with a tick and a note per student.
+ * place: the week and then the lesson from the course's program ([Picker]), the roster of that day with a tick and a note per student.
  * A row opens the same form to fix or delete it. The whole tab is hidden on plans without Yoklama; an archived course is read only.
  */
 @Composable
-fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, courseName: String, slots: List<ScheduleSlot>, canWrite: Boolean, openSession: String? = null, onOpenMembers: () -> Unit = {}) {
+fun ColumnScope.CourseAttendanceTab(providerId: String, course: ProviderCourse, canWrite: Boolean, openSession: String? = null, onOpenMembers: () -> Unit = {}) {
+    val courseId = course.id
     val vm = appViewModel(key = "course-att-$courseId-$canWrite") { c, _ ->
-        CourseAttendanceViewModel(providerId, courseId, c.attendance, c.courseMembers, slots, canWrite, openSession)
+        CourseAttendanceViewModel(providerId, courseId, c.attendance, c.courseMembers, course.scheduleSlots, course.startDate, course.endDate, canWrite, openSession)
     }
     val state by vm.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
@@ -94,25 +100,29 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, course
         return
     }
 
-    if (state.students.isNotEmpty()) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.pat_student), style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.muted, modifier = Modifier.weight(1f))
+    ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = course.name) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
+    if (canWrite) {
+        PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_check_double, modifier = Modifier.fillMaxWidth())
+    }
+    // Nothing in the list, nothing to filter (owner 2026-12-27)
+    if (state.loading || state.items.isNotEmpty() || state.filtered) FilterBar(
+        active = listOf(state.student != null, state.from.isNotEmpty() || state.to.isNotEmpty()).count { it },
+        narrowed = state.filtered,
+        onClear = vm::clearFilters,
+    ) {
+        if (state.students.isNotEmpty()) {
             PillDropdown(
                 options = listOf<Pair<String?, String>>(null to stringResource(R.string.pat_all_students)) + state.students.map { it.id to it.name },
                 selected = state.student,
                 onSelect = vm::pickStudent,
             )
         }
-    }
-    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        val from = runCatching { LocalDate.parse(state.from) }.getOrNull()
-        val to = runCatching { LocalDate.parse(state.to) }.getOrNull()
-        Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_from), value = state.from, onChange = { vm.pickDates(it, state.to) }, clearable = true, max = to) }
-        Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_to), value = state.to, onChange = { vm.pickDates(state.from, it) }, clearable = true, min = from) }
-    }
-    ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = courseName) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
-    if (canWrite) {
-        PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_check_double, modifier = Modifier.fillMaxWidth())
+        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+            val from = runCatching { LocalDate.parse(state.from) }.getOrNull()
+            val to = runCatching { LocalDate.parse(state.to) }.getOrNull()
+            Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_from), value = state.from, onChange = { vm.pickDates(it, state.to) }, clearable = true, max = to) }
+            Column(Modifier.weight(1f)) { DateField(label = stringResource(R.string.pat_to), value = state.to, onChange = { vm.pickDates(state.from, it) }, clearable = true, min = from) }
+        }
     }
     state.summary?.let { s ->
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
@@ -129,7 +139,6 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, courseId: String, course
                 title = stringResource(if (state.filtered) R.string.pat_empty_filter_title else R.string.pat_empty_title),
                 text = stringResource(if (state.filtered) R.string.pat_empty_filter_text else if (canWrite) R.string.pat_empty_text else R.string.pat_empty_read_only),
             )
-            if (state.filtered) SecondaryButton(text = stringResource(R.string.pstu_clear), onClick = vm::clearFilters)
         }
         else -> {
             for (item in state.items) AttendanceRow(item, state.student != null) { vm.open(item) }
@@ -188,7 +197,6 @@ private fun Counts(present: Int, absent: Int) {
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceForm, vm: CourseAttendanceViewModel, onOpenMembers: () -> Unit) {
     val colors = KursbulTheme.colors
@@ -200,35 +208,23 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
         color = colors.ink,
     )
 
-    Column(
-        Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
-        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
-    ) {
-        DateField(label = stringResource(R.string.pat_date), value = form.date, onChange = vm::editDate, invalid = form.timeProblem != null, min = AttendanceRules.FIRST_DAY, max = AttendanceRules.lastDay())
-        TimeField(label = stringResource(R.string.pat_time), value = form.time, onChange = vm::editTime, invalid = form.timeProblem != null || form.timeTaken)
-        val problem = form.timeProblem
-        if (problem != null || form.timeTaken) {
-            Text(
-                stringResource(if (form.timeTaken) R.string.pat_exists else problem!!.text),
-                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
-                color = colors.error,
-            )
-            form.existing?.let { there -> QuietButton(text = stringResource(R.string.pat_open_existing), onClick = { vm.open(there) }) }
-        }
-        if (form.session == null && editable) {
-            val picks = AttendanceRules.suggestions(vm.slots)
-            if (picks.isNotEmpty()) {
-                Text(stringResource(R.string.pat_suggestions), style = MaterialTheme.typography.labelLarge, color = colors.muted)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    val today = AttendanceRules.now().first
-                    for (p in picks) {
-                        val label = if (p.date == today) stringResource(R.string.pat_today_at, p.time)
-                        else "${java.time.DayOfWeek.of(p.dayOfWeek).getDisplayName(TextStyle.FULL, TR)} ${p.time}"
-                        SecondaryButton(text = label, onClick = { vm.pickSuggestion(p) }, fill = false)
-                    }
-                }
-            }
-        }
+    if (form.session != null) {
+        Text("${day(form.date)} · ${form.time}", style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.ink)
+        if (editable) SecondaryButton(text = stringResource(R.string.pat_lesson_change), onClick = vm::changeLesson, icon = R.drawable.ic_pencil, fill = false)
+    }
+    form.picker?.let { Picker(form, it, vm) }
+    val problem = form.timeProblem
+    if (problem != null || form.timeTaken) {
+        Text(
+            stringResource(if (form.timeTaken || problem == null) R.string.pat_exists else problem.text),
+            style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+            color = colors.error,
+        )
+        form.existing?.let { there -> QuietButton(text = stringResource(R.string.pat_open_existing), onClick = { vm.open(there) }) }
+    }
+    if (form.date.isEmpty()) {
+        if (!form.loading) Text(stringResource(R.string.pat_lesson_choose), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        return
     }
 
     Text(stringResource(R.string.pat_roster), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
@@ -242,10 +238,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
         else -> {
             if (editable) {
                 Text(stringResource(R.string.pat_tick_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    SecondaryButton(text = stringResource(R.string.pat_mark_all), onClick = { vm.setAll(true) }, fill = false, icon = R.drawable.ic_check_double)
-                    QuietButton(text = stringResource(R.string.pat_mark_none), onClick = { vm.setAll(false) }, icon = R.drawable.ic_x_circle)
-                }
+                CheckRow(text = stringResource(R.string.pat_mark_all), checked = form.rows.all { it.present }, onChange = vm::setAll)
             }
             for (r in form.rows) {
                 Column(
@@ -253,7 +246,18 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                     verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
                 ) {
                     if (editable) {
-                        CheckRow(text = r.name, checked = r.present, onChange = { vm.toggle(r.studentId, it) })
+                        // The note stands beside the name
+                        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                            Column(Modifier.weight(1f)) { CheckRow(text = r.name, checked = r.present, onChange = { vm.toggle(r.studentId, it) }) }
+                            KursbulTextField(
+                                label = stringResource(R.string.pat_note),
+                                value = r.note,
+                                onValueChange = { vm.editNote(r.studentId, it) },
+                                error = if (r.studentId in form.notesTooLong) stringResource(R.string.pat_note_too_long, AttendanceRules.NOTE_MAX) else null,
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
                     } else {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(r.name, style = MaterialTheme.typography.bodyLarge, color = colors.ink, modifier = Modifier.weight(1f))
@@ -261,15 +265,7 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                         }
                     }
                     if (r.passive) Text(stringResource(R.string.pat_passive), style = MaterialTheme.typography.bodySmall, color = colors.muted)
-                    if (editable) {
-                        KursbulTextField(
-                            label = stringResource(R.string.pat_note),
-                            value = r.note,
-                            onValueChange = { vm.editNote(r.studentId, it) },
-                            error = if (r.studentId in form.notesTooLong) stringResource(R.string.pat_note_too_long, AttendanceRules.NOTE_MAX) else null,
-                            singleLine = false,
-                        )
-                    } else if (r.note.isNotBlank()) {
+                    if (!editable && r.note.isNotBlank()) {
                         Text(r.note, style = MaterialTheme.typography.bodySmall, color = colors.muted)
                     }
                 }
@@ -312,6 +308,88 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                 )
             },
         )
+    }
+}
+
+/** "Hangi dersin yoklaması?" (web LessonPicker): a week with arrows and a list, its lessons, and a lesson outside the program by its day only. */
+@Composable
+private fun Picker(form: AttendanceForm, pick: LessonPick, vm: CourseAttendanceViewModel) {
+    val colors = KursbulTheme.colors
+    Column(
+        Modifier.fillMaxWidth().background(colors.surface, KursbulShapes.card).padding(KursbulSpacing.s4),
+        verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        Text(stringResource(R.string.pat_lesson_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+        if (vm.hasProgram) {
+            val at = pick.weeks.indexOf(pick.week)
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Arrow(R.drawable.ic_chevron_left, R.string.pat_week_earlier, pick.weeks.getOrNull(at + 1), vm::showWeek)
+                Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    PillDropdown(options = pick.weeks.map { it to weekLabel(it) }, selected = pick.week, onSelect = vm::showWeek)
+                }
+                Arrow(R.drawable.ic_chevron_right, R.string.pat_week_later, pick.weeks.getOrNull(at - 1), vm::showWeek)
+            }
+            if (pick.lessons.isEmpty()) Text(stringResource(R.string.pat_week_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            for (l in pick.lessons) LessonRow(l, form, pick.taken[l.key], vm)
+            QuietButton(text = stringResource(R.string.pat_lesson_extra), onClick = vm::toggleExtra)
+        }
+        if (pick.extra) {
+            DateField(label = stringResource(R.string.pat_lesson_extra_day), value = form.date, onChange = vm::pickDay, min = AttendanceRules.FIRST_DAY, max = LocalDate.parse(AttendanceRules.now().first))
+            if (!vm.hasProgram) Text(stringResource(R.string.pat_lesson_no_program), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+        }
+    }
+}
+
+@Composable
+private fun Arrow(icon: Int, label: Int, to: LocalDate?, onGo: (LocalDate) -> Unit) {
+    val colors = KursbulTheme.colors
+    IconButton(onClick = { to?.let(onGo) }, enabled = to != null) { Icon(painterResource(icon), stringResource(label), tint = if (to != null) colors.ink else colors.faint) }
+}
+
+/** One lesson: chosen with a tap; one that has not started cannot be, and one that has a yoklama opens it. */
+@Composable
+private fun LessonRow(l: Lesson, form: AttendanceForm, taken: AttendanceSummary?, vm: CourseAttendanceViewModel) {
+    val colors = KursbulTheme.colors
+    val chosen = l.date == form.date && l.time == form.time
+    val free = l.started && taken == null
+    val action = when {
+        free -> Modifier.selectable(selected = chosen, role = Role.RadioButton) { vm.pickLesson(l) }
+        taken != null && form.session == null -> Modifier.clickable(role = Role.Button) { vm.open(taken) }
+        else -> Modifier
+    }
+    Row(
+        Modifier.fillMaxWidth().background(if (chosen) colors.primarySoft else colors.field, KursbulShapes.quiet).then(action).padding(KursbulSpacing.s3),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        if (taken == null) RadioButton(selected = chosen, onClick = null, enabled = free, colors = RadioButtonDefaults.colors(selectedColor = colors.primary, unselectedColor = colors.muted, disabledUnselectedColor = colors.faint))
+        Column(Modifier.weight(1f)) {
+            Text(day(l.date), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold), color = if (l.started) colors.ink else colors.muted)
+            Text("${l.time}–${l.endTime}", style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            when {
+                taken != null && form.session == null -> Text(stringResource(R.string.pat_lesson_taken_open), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold), color = colors.primaryText)
+                taken != null -> Text(stringResource(R.string.pat_lesson_taken), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                !l.started -> Text(stringResource(R.string.pat_lesson_not_yet), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            }
+        }
+    }
+}
+
+/** "Bu hafta (21–27 Aralık)", "Geçen hafta (…)", then the days with the year. */
+@Composable
+private fun weekLabel(monday: LocalDate): String {
+    val last = monday.plusDays(6)
+    val thisWeek = LessonRules.monday(LocalDate.parse(AttendanceRules.now().first))
+    val recent = monday >= thisWeek.minusWeeks(1)
+    val to = last.format(DateTimeFormatter.ofPattern(if (recent) "d MMMM" else "d MMMM yyyy", TR))
+    val from = when {
+        monday.month == last.month -> "${monday.dayOfMonth}–"
+        recent || monday.year == last.year -> monday.format(DateTimeFormatter.ofPattern("d MMMM", TR)) + " – "
+        else -> monday.format(DateTimeFormatter.ofPattern("d MMMM yyyy", TR)) + " – "
+    }
+    return when (monday) {
+        thisWeek -> stringResource(R.string.pat_week_this, from + to)
+        thisWeek.minusWeeks(1) -> stringResource(R.string.pat_week_last, from + to)
+        else -> from + to
     }
 }
 

@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.lifecycle.ViewModel
@@ -29,10 +28,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ListTools
 import com.kursbul.app.feature.panel.excel.ExportSection
-import com.kursbul.app.feature.panel.PanelGroupCard
-import com.kursbul.app.feature.panel.PanelTone
-import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.ErrorText
@@ -66,7 +63,7 @@ import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.EquipmentAdmin
 import com.kursbul.core.api.EquipmentCreate
 import com.kursbul.core.api.EquipmentItem
-import com.kursbul.core.api.EquipmentLoan
+import com.kursbul.core.api.EquipmentSort
 import com.kursbul.core.panel.DuesRules.Result
 import com.kursbul.core.panel.EquipmentRules
 import kotlinx.coroutines.CancellationException
@@ -115,6 +112,7 @@ internal fun EquipmentRules.QuantityProblem.textRes(): Int = when (this) {
 data class EquipmentListState(
     val search: String = "",
     val q: String = "",
+    val sort: EquipmentSort = EquipmentSort.NAME_ASC,
     val page: Int = 0,
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -148,6 +146,7 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
     fun refresh() = load()
     fun typing(v: String) = _state.update { it.copy(search = v.take(100)) }
     fun search() { _state.update { it.copy(q = it.search.trim(), page = 0) }; load() }
+    fun sort(s: EquipmentSort) { _state.update { it.copy(sort = s, page = 0) }; load() }
     fun clear() { _state.update { it.copy(search = "", q = "", page = 0) }; load() }
 
     /** The next rows under the ones on screen. */
@@ -156,7 +155,7 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
         if (job?.isActive == true || s.page + 1 >= s.pages) return
         _state.update { it.copy(more = MoreState.LOADING) }
         job = viewModelScope.readMore(
-            read = { api.list(providerId, s.q, s.page + 1) },
+            read = { api.list(providerId, s.q, s.page + 1, s.sort) },
             failed = { _state.update { it.copy(more = MoreState.FAILED) } },
         ) { next ->
             _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, pages = next.pages, more = MoreState.IDLE) }
@@ -171,7 +170,7 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
             try {
                 // a scope of its own: a failed part lands in the catch below instead of ending the app
                 coroutineScope {
-                    val list = async { readPages(s.page + 1, { row -> row.id }) { n -> api.list(providerId, s.q, n).asPage() } }
+                    val list = async { readPages(s.page + 1, { row -> row.id }) { n -> api.list(providerId, s.q, n, s.sort).asPage() } }
                     val late = async { runCatching { api.overdue(providerId, 0) }.getOrNull() }
                     val l = list.await()
                     val o = late.await()
@@ -253,15 +252,27 @@ fun EquipmentScreen(
         if (loans) {
             EquipmentLoans(providerId, canWrite, refreshKey, onOpenStudent, onOpen, onTakeBack)
         } else {
-            if (state.overdueTotal > 0) {
-                QuietPill(
-                    text = stringResource(R.string.peq_overdue_count, state.overdueTotal.toInt()),
-                    kind = PillKind.DANGER,
-                    modifier = Modifier.clickable(role = Role.Button, onClick = onOverdue),
-                )
+            // Nothing in the list, nothing to filter (owner 2026-12-27)
+            if (state.loading || state.items.isNotEmpty() || state.q.isNotEmpty()) ListTools(
+                sorts = EquipmentSort.entries.map { it to stringResource(it.textRes()) },
+                sort = state.sort,
+                onSort = vm::sort,
+                searchLabel = stringResource(R.string.peq_search),
+                search = state.search,
+                onType = vm::typing,
+                onSearch = vm::search,
+                narrowed = state.q.isNotEmpty(),
+                onClear = vm::clear,
+            ) {
+                // In the row of Sırala, at the left (owner 2026-12-27)
+                if (state.overdueTotal > 0) {
+                    QuietPill(
+                        text = stringResource(R.string.peq_overdue_count, state.overdueTotal.toInt()),
+                        kind = PillKind.DANGER,
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onOverdue),
+                    )
+                }
             }
-            KursbulTextField(label = stringResource(R.string.peq_search), value = state.search, onValueChange = vm::typing, imeAction = ImeAction.Search, onImeAction = vm::search)
-            if (state.q.isNotEmpty()) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
             when {
                 state.loading -> LoadingBlock()
                 state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::refresh)
@@ -344,4 +355,12 @@ private fun Count(label: String, n: Int, color: androidx.compose.ui.graphics.Col
         Text(label, style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
         Text(n.toString(), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = color)
     }
+}
+
+@StringRes
+private fun EquipmentSort.textRes(): Int = when (this) {
+    EquipmentSort.NAME_ASC -> R.string.sort_name_asc
+    EquipmentSort.NAME_DESC -> R.string.sort_name_desc
+    EquipmentSort.TOTAL_DESC -> R.string.peq_sort_total_desc
+    EquipmentSort.TOTAL_ASC -> R.string.peq_sort_total_asc
 }

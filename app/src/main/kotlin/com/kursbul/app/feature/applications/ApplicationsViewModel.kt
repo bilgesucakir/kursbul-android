@@ -3,7 +3,11 @@ package com.kursbul.app.feature.applications
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.Applications
 import com.kursbul.core.api.SearchApi
@@ -24,9 +28,11 @@ import kotlinx.coroutines.launch
 data class ApplicationsUiState(
     val items: List<ApplicationSummary> = emptyList(),
     val totalElements: Long = 0,
-    /** The page on screen, counted from 1. */
+    /** How many pages are on screen. */
     val page: Int = 1,
     val totalPages: Int = 1,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     /** The status filter; null = every status. */
     val status: ApplicationStatus? = null,
     val loading: Boolean = true,
@@ -40,7 +46,7 @@ data class ApplicationsUiState(
 }
 
 /**
- * Başvurularım (web MyApplicationsView, API doc 19): the applications of this USER, newest first, one page at a time, with a status filter.
+ * Başvurularım (web MyApplicationsView, API doc 19): the applications of this USER, newest first, growing as the person scrolls, with a status filter.
  * The list has no tryout details, so a row that waits for a tryout reads them from its own application (best effort, a failure leaves the line out).
  * Answers of an older request are dropped.
  */
@@ -59,10 +65,18 @@ class ApplicationsViewModel(
         load(1)
     }
 
-    fun goTo(page: Int) {
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
         val s = _state.value
-        if (page < 1 || page > s.totalPages || (page == s.page && !s.loading && s.error == null)) return
-        load(page)
+        if (job?.isActive == true || s.page >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { applications.list(accountId, _state.value.status, s.page, pageSize) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages.coerceAtLeast(1), more = MoreState.IDLE) }
+            loadTryouts(next.items)
+        }
     }
 
     /** A status pill of the filter row; null shows every status again. */
@@ -85,29 +99,24 @@ class ApplicationsViewModel(
         if (!_state.value.loading) load(_state.value.page, pulled = true)
     }
 
-    /** Pull to refresh: asks for the page on screen again and keeps the rows until the answer comes. */
+    /** Pull to refresh: asks for the rows on screen again and keeps the rows until the answer comes. */
     fun refresh() = load(_state.value.page, pulled = true)
 
     private fun load(page: Int, pulled: Boolean = false) {
         job?.cancel()
         tryoutJob?.cancel()
-        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null) }
+        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val answer = applications.list(accountId, _state.value.status, page - 1, pageSize)
-                if (answer.items.isEmpty() && page > 1 && answer.totalPages > 0) {
-                    // A page past the end: the last page that exists
-                    load(answer.totalPages.coerceAtMost(page - 1).coerceAtLeast(1))
-                    return@launch
-                }
+                val answer = readPages(page, { row -> row.id }) { n -> applications.list(accountId, _state.value.status, n, pageSize) }
                 _state.update {
                     it.copy(
                         items = answer.items,
+                        page = answer.page + 1,
                         totalElements = answer.totalElements,
                         totalPages = answer.totalPages.coerceAtLeast(1),
                         loading = false,
                         refreshing = false,
-                        tryouts = emptyMap(),
                     )
                 }
                 loadTryouts(answer.items)
@@ -136,7 +145,7 @@ class ApplicationsViewModel(
                     }
                 }.awaitAll()
             }.filterNotNull().toMap()
-            _state.update { it.copy(tryouts = found) }
+            _state.update { it.copy(tryouts = it.tryouts + found) }
         }
     }
 }

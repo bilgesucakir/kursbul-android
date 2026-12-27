@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.DuesRecord
 import com.kursbul.core.api.EquipmentLoan
 import com.kursbul.core.api.StudentAdmin
@@ -37,6 +40,8 @@ data class StudentHistoryState(
     val applied: AttendanceFilter = AttendanceFilter(),
     @StringRes val rangeError: Int? = null,
     val dues: Section<Page<DuesRecord>> = Section(),
+    val attendanceMore: MoreState = MoreState.IDLE,
+    val duesMore: MoreState = MoreState.IDLE,
     val equipment: Section<HeldEquipment> = Section(),
     val moreBusy: Boolean = false,
 )
@@ -50,8 +55,8 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
     private var equipmentJob: Job? = null
 
     init {
-        attendancePage(0)
-        duesPage(0)
+        loadAttendance()
+        loadDues()
         loadEquipment()
     }
 
@@ -66,12 +71,29 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
         }
     }
 
-    fun attendancePage(page: Int) {
+    fun loadAttendance() {
         val f = _state.value.applied
         attendanceJob?.cancel()
+        _state.update { it.copy(attendanceMore = MoreState.IDLE) }
         attendanceJob = read({ why -> _state.update { it.copy(attendance = it.attendance.copy(failed = true, error = why)) } }) {
-            val res = api.attendance(providerId, studentId, f.courseId, f.from.ifEmpty { null }, f.to.ifEmpty { null }, page)
+            val res = readAttendance(f, 0)
             _state.update { it.copy(attendance = Section(res)) }
+        }
+    }
+
+    private suspend fun readAttendance(f: AttendanceFilter, page: Int) =
+        api.attendance(providerId, studentId, f.courseId, f.from.ifEmpty { null }, f.to.ifEmpty { null }, page)
+
+    fun moreAttendance() {
+        val shown = _state.value.attendance.data ?: return
+        val f = _state.value.applied
+        if (attendanceJob?.isActive == true || shown.page + 1 >= shown.totalPages) return
+        _state.update { it.copy(attendanceMore = MoreState.LOADING) }
+        attendanceJob = viewModelScope.readMore(
+            read = { readAttendance(f, shown.page + 1) },
+            failed = { _state.update { it.copy(attendanceMore = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(attendance = Section(next.copy(items = shown.items.withMore(next.items) { row -> row.sessionId })), attendanceMore = MoreState.IDLE) }
         }
     }
 
@@ -83,14 +105,27 @@ class StudentHistoryViewModel(private val providerId: String, private val studen
             return
         }
         _state.update { it.copy(filter = f, applied = f, rangeError = null) }
-        attendancePage(0)
+        loadAttendance()
     }
 
-    fun duesPage(page: Int) {
+    fun loadDues() {
         duesJob?.cancel()
+        _state.update { it.copy(duesMore = MoreState.IDLE) }
         duesJob = read({ why -> _state.update { it.copy(dues = it.dues.copy(failed = true, error = why)) } }) {
-            val res = api.dues(providerId, studentId, page)
+            val res = api.dues(providerId, studentId, 0)
             _state.update { it.copy(dues = Section(res)) }
+        }
+    }
+
+    fun moreDues() {
+        val shown = _state.value.dues.data ?: return
+        if (duesJob?.isActive == true || !shown.hasMore) return
+        _state.update { it.copy(duesMore = MoreState.LOADING) }
+        duesJob = viewModelScope.readMore(
+            read = { api.dues(providerId, studentId, shown.page + 1) },
+            failed = { _state.update { it.copy(duesMore = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(dues = Section(next.copy(items = shown.items.withMore(next.items) { row -> row.id })), duesMore = MoreState.IDLE) }
         }
     }
 

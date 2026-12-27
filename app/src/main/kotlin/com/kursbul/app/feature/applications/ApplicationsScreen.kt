@@ -50,8 +50,8 @@ import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.IconCircle
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.StatusPill
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
@@ -76,7 +76,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     val listState = rememberLazyListState()
-    LaunchedEffect(state.page) { listState.scrollToItem(0) }
+    LaunchedEffect(state.loading) { if (state.loading) listState.scrollToItem(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     val locale = LocalConfiguration.current.locales[0]
 
@@ -132,7 +132,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
                             modifier = Modifier.then(if (index == 0) Modifier.pullUp(KursbulSpacing.overlap) else Modifier).padding(horizontal = KursbulSpacing.s4),
                         )
                     }
-                    item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
+                    item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                 }
             }
             if (!state.loading && state.error == null) item(key = "flow") { FlowCard() }

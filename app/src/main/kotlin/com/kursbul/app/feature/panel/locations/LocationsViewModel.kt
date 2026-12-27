@@ -286,7 +286,7 @@ class LocationsViewModel(
         }
     }
 
-    fun stopPage(p: Int) = stops { it.copy(page = p) }
+    fun moreStops() = stops { it.copy(page = it.page + 1) }
     fun tickStop(key: String, on: Boolean) = stops { it.copy(ticked = if (on) it.ticked + key else it.ticked - key) }
 
     fun keepStops() {

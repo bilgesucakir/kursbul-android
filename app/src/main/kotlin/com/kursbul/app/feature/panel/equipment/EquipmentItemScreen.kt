@@ -42,11 +42,11 @@ import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
@@ -278,7 +278,7 @@ private fun HistoryCard(state: EquipmentItemState, vm: EquipmentItemViewModel) {
     val colors = KursbulTheme.colors
     PanelGroupCard(title = stringResource(R.string.psp_past), tone = PanelTone.EDUCATION) {
         when {
-            state.historyFailed == true -> ErrorState(title = stringResource(R.string.phis_load_error), detail = state.historyError?.text().orEmpty(), onRetry = { vm.history(state.historyPage) })
+            state.historyFailed == true -> ErrorState(title = stringResource(R.string.phis_load_error), detail = state.historyError?.text().orEmpty(), onRetry = vm::history)
             state.historyFailed == null -> LoadingBlock()
             state.history.isEmpty() -> Text(stringResource(R.string.peq_history_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             else -> {
@@ -291,7 +291,7 @@ private fun HistoryCard(state: EquipmentItemState, vm: EquipmentItemViewModel) {
                         e.byName?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.peq_history_by, it), style = MaterialTheme.typography.bodyMedium, color = colors.muted) }
                     }
                 }
-                if (state.historyPages > 1) PagerNav(current = state.historyPage + 1, total = state.historyPages, onPage = { vm.history(it - 1) })
+                LoadMore(hasMore = state.historyPage + 1 < state.historyPages, loaded = state.historyPage, state = state.historyMore, onMore = vm::moreHistory)
             }
         }
     }

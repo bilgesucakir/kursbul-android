@@ -34,12 +34,14 @@ import com.kursbul.app.feature.panel.courses.ProblemLine
 import com.kursbul.app.feature.panel.courses.text
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.search.TransitTexts
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.DangerButton
 import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -58,7 +60,6 @@ import com.kursbul.core.panel.LocationForms
 import com.kursbul.core.panel.NearbyStops
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.rememberCoroutineScope
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.map.MapController
 import com.kursbul.app.ui.map.rememberMapController
 
@@ -224,7 +225,7 @@ private fun StopSuggestions(edit: LocationEdit, saved: AdminLocation, map: MapCo
         Text(stringResource(R.string.ploc_stops_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
     } else {
         val have = saved.transitStops.map { NearbyStops.key(it.stopName, it.mode) }.toSet()
-        for (stop in found.drop(s.page * STOPS_PER_PAGE).take(STOPS_PER_PAGE)) {
+        for (stop in found.take((s.page + 1) * STOPS_PER_PAGE)) {
             val kept = stop.key in have
             CheckRow(
                 text = stop.name,
@@ -233,8 +234,7 @@ private fun StopSuggestions(edit: LocationEdit, saved: AdminLocation, map: MapCo
                 hint = listOfNotNull(modeName(stop.mode), stringResource(R.string.ploc_meters, stop.distanceM), if (kept) stringResource(R.string.ploc_stops_already) else null).joinToString(", "),
             )
         }
-        val pages = (found.size + STOPS_PER_PAGE - 1) / STOPS_PER_PAGE
-        if (pages > 1) PagerNav(current = s.page + 1, total = pages, onPage = { vm.stopPage(it - 1) })
+        LoadMore(hasMore = found.size > (s.page + 1) * STOPS_PER_PAGE, loaded = s.page, state = MoreState.IDLE, onMore = vm::moreStops, auto = false)
         PrimaryButton(text = stringResource(R.string.ploc_stops_keep), onClick = vm::keepStops, enabled = s.ticked.isNotEmpty(), busy = s.saving, icon = R.drawable.ic_check)
     }
     Text(stringResource(R.string.ploc_stops_credit), style = MaterialTheme.typography.bodySmall, color = colors.muted)

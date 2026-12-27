@@ -60,22 +60,23 @@ class ApplicationsViewModelTest {
     }
 
     @Test
-    fun goingToAPageAsksForItWithTheApisCountingFromZero() {
+    fun theNextRowsComeUnderTheShownOnesAndStopAtTheEnd() {
         api.onList = { _, page -> applicationsPage(page = page, totalPages = 3, from = page * 2 + 1, count = 2, total = 6) }
         val vm = vm()
-        vm.goTo(3)
-        assertEquals("list ALL 2", api.calls.last())
-        assertEquals(3, vm.state.value.page)
-        vm.goTo(9)
-        vm.goTo(0)
-        assertEquals(2, api.calls.size)
+        vm.loadMore()
+        assertEquals("list ALL 1", api.calls.last())
+        assertEquals(4, vm.state.value.items.size)
+        vm.loadMore()
+        assertEquals(6, vm.state.value.items.size)
+        vm.loadMore()
+        assertEquals(3, api.calls.size)
     }
 
     @Test
     fun aFilterAsksForThatStatusFromTheFirstPage() {
         api.onList = { status, page -> applicationsPage(page = page, totalPages = 2, from = 1, count = 2, status = status ?: ApplicationStatus.SUBMITTED) }
         val vm = vm()
-        vm.goTo(2)
+        vm.loadMore()
         vm.filter(ApplicationStatus.ACCEPTED)
         assertEquals("list ACCEPTED 0", api.calls.last())
         assertEquals(1, vm.state.value.page)
@@ -126,19 +127,17 @@ class ApplicationsViewModelTest {
     }
 
     @Test
-    fun aPageThatNoLongerExistsFallsBackToTheLastOne() {
-        var shrunk = false
-        api.onList = { _, page ->
-            if (page == 1 && !shrunk) {
-                shrunk = true
-                applicationsPage(page = 1, totalPages = 1, from = 1, count = 0, total = 2)
-            } else {
-                applicationsPage(page = 0, totalPages = 1, from = 1, count = 2, total = 2)
-            }
-        }
+    fun aRefreshReadsEveryShownPageAndStopsWhenTheListGotShorter() {
+        var pages = 2
+        api.onList = { _, page -> applicationsPage(page = page, totalPages = pages, from = page * 2 + 1, count = 2, total = pages * 2L) }
         val vm = vm()
-        vm.goTo(1)
+        vm.loadMore()
+        vm.refresh()
+        assertEquals(4, vm.state.value.items.size)
+        pages = 1
+        vm.refresh()
         assertEquals(2, vm.state.value.items.size)
+        assertEquals(1, vm.state.value.page)
     }
 
     @Test

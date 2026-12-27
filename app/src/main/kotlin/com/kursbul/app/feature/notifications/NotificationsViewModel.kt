@@ -3,7 +3,11 @@ package com.kursbul.app.feature.notifications
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.Applications
 import com.kursbul.core.api.Chat
@@ -25,9 +29,11 @@ data class CourseNames(val courses: Map<String, String>, val conversations: Map<
 
 data class NotificationsUiState(
     val items: List<AppNotification> = emptyList(),
-    /** The page on screen, counted from 1. */
+    /** How many pages are on screen. */
     val page: Int = 1,
     val totalPages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     /** Okunmamış: only the unread ones. */
     val onlyUnread: Boolean = false,
     val loading: Boolean = true,
@@ -51,7 +57,7 @@ data class NotificationsUiState(
 }
 
 /**
- * Bildirimler (web NotificationsView, user side): one page at a time, Tümü or Okunmamış, newest first; opening a row marks it read and goes to
+ * Bildirimler (web NotificationsView, user side): growing as the person scrolls, Tümü or Okunmamış, newest first; opening a row marks it read and goes to
  * its page; "Tümünü okundu işaretle" while something is unread. Course names come from the account's courses, applications and conversations.
  */
 class NotificationsViewModel(
@@ -81,10 +87,17 @@ class NotificationsViewModel(
         load(1)
     }
 
-    fun goTo(page: Int) {
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
         val s = _state.value
-        if (page < 1 || page > s.totalPages || page == s.page) return
-        load(page)
+        if (job?.isActive == true || s.page >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { api.list(accountId, _state.value.onlyUnread, s.page, pageSize) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages.coerceAtLeast(1), more = MoreState.IDLE) }
+        }
     }
 
     fun retry() = load(_state.value.page)
@@ -98,16 +111,11 @@ class NotificationsViewModel(
 
     private fun load(page: Int, pulled: Boolean = false, quiet: Boolean = false) {
         job?.cancel()
-        _state.update { it.copy(page = page, loading = !pulled && !quiet, refreshing = pulled && !quiet, error = null) }
+        _state.update { it.copy(page = page, loading = !pulled && !quiet, refreshing = pulled && !quiet, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val answer = api.list(accountId, _state.value.onlyUnread, page - 1, pageSize)
-                if (answer.items.isEmpty() && page > 1 && answer.totalPages > 0) {
-                    // A page past the end (rows were read away under Okunmamış): the last page that exists
-                    load(answer.totalPages.coerceAtMost(page - 1).coerceAtLeast(1))
-                    return@launch
-                }
-                _state.update { it.copy(items = answer.items, totalPages = answer.totalPages, loading = false, refreshing = false) }
+                val answer = readPages(page, { row -> row.id }) { n -> api.list(accountId, _state.value.onlyUnread, n, pageSize) }
+                _state.update { it.copy(items = answer.items, page = answer.page + 1, totalPages = answer.totalPages, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {

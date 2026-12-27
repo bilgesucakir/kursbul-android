@@ -33,15 +33,17 @@ import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.asPage
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
@@ -50,9 +52,12 @@ import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.optional
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.EquipmentAdmin
 import com.kursbul.core.api.EquipmentCreate
@@ -111,6 +116,8 @@ data class EquipmentListState(
     val failed: Boolean = false,
     val items: List<EquipmentItem> = emptyList(),
     val pages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val loadError: ErrorText? = null,
     /** The item that already has the typed name: offered to increase instead (web EquipmentNewView). */
     val existing: EquipmentItem? = null,
@@ -138,21 +145,33 @@ class EquipmentListViewModel(private val providerId: String, private val api: Eq
     fun typing(v: String) = _state.update { it.copy(search = v.take(100)) }
     fun search() { _state.update { it.copy(q = it.search.trim(), page = 0) }; load() }
     fun clear() { _state.update { it.copy(search = "", q = "", page = 0) }; load() }
-    fun goTo(p: Int) { _state.update { it.copy(page = p) }; load() }
+
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (job?.isActive == true || s.page + 1 >= s.pages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { api.list(providerId, s.q, s.page + 1) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, pages = next.pages, more = MoreState.IDLE) }
+        }
+    }
 
     private fun load() {
         job?.cancel()
         val s = _state.value
-        _state.update { it.copy(loading = it.items.isEmpty(), failed = false) }
+        _state.update { it.copy(loading = it.items.isEmpty(), failed = false, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
                 // a scope of its own: a failed part lands in the catch below instead of ending the app
                 coroutineScope {
-                    val list = async { api.list(providerId, s.q, s.page) }
+                    val list = async { readPages(s.page + 1, { row -> row.id }) { n -> api.list(providerId, s.q, n).asPage() } }
                     val late = async { runCatching { api.overdue(providerId, 0) }.getOrNull() }
                     val l = list.await()
                     val o = late.await()
-                    _state.update { it.copy(loading = false, items = l.items, pages = l.pages, overdueTotal = o?.totalElements ?: 0) }
+                    _state.update { it.copy(loading = false, items = l.items, page = l.page, pages = l.totalPages, overdueTotal = o?.totalElements ?: 0) }
                 }
             } catch (c: CancellationException) {
                 throw c
@@ -241,7 +260,7 @@ fun EquipmentScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                     state.items.forEach { ItemRow(it, canWrite, onOpen = { onOpen(it.id) }, onAction = { a -> onAction(it.id, a) }) }
                 }
-                if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
+                LoadMore(hasMore = state.page + 1 < state.pages, loaded = state.page, state = state.more, onMore = vm::loadMore)
             }
         }
         ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false) { equipment(providerId) }

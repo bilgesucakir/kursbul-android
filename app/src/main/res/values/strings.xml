@@ -188,10 +188,6 @@
     <string name="search_empty_title">Bu aramayla kurs bulunamadı.</string>
     <string name="search_empty_text">Başka bir sözcük deneyin.</string>
     <string name="search_load_error">Kurslar yüklenemedi.</string>
-    <string name="pager_label">Sayfalar</string>
-    <string name="pager_prev">Önceki</string>
-    <string name="pager_next">Sonraki</string>
-    <string name="pager_page">Sayfa %1$d</string>
 
     <!-- A course row and the price -->
     <string name="course_not_accepting">Başvuru almıyor</string>
@@ -392,16 +388,16 @@
         <item quantity="one">Filtreler, %1$d seçili</item>
         <item quantity="other">Filtreler, %1$d seçili</item>
     </plurals>
-    <string name="filters_clear">Temizle</string>
+    <string name="filters_clear">Filtreleri temizle</string>
     <string name="filters_show_results">Sonuçları göster</string>
     <string name="filter_remove_cd">%1$s filtresini kaldır</string>
     <string name="sort_label">Sırala</string>
-    <string name="sort_price">Ücret (artan)</string>
-    <string name="sort_price_desc">Ücret (azalan)</string>
+    <string name="sort_price">Ücret: artan</string>
+    <string name="sort_price_desc">Ücret: azalan</string>
     <string name="sort_newest">En yeni</string>
     <string name="sort_oldest">En eski</string>
-    <string name="sort_name_asc">A–Z</string>
-    <string name="sort_name_desc">Z–A</string>
+    <string name="sort_name_asc">Ad: A–Z</string>
+    <string name="sort_name_desc">Ad: Z–A</string>
     <string name="sort_relevance">En uygun</string>
     <string name="group_type">Kurs türü</string>
     <string name="group_branch">Branş</string>
@@ -437,6 +433,8 @@
     <string name="group_period">Dönem</string>
     <string name="group_sports">Spor kursları</string>
     <string name="filter_gender">Kimler katılabilir</string>
+    <string name="filter_gender_male">Erkekler</string>
+    <string name="filter_gender_female">Kadınlar</string>
     <string name="filter_para">Para spor (uyarlanmış spor)</string>
     <string name="filter_tryout">Seçme (deneme)</string>
     <string name="filter_tryout_yes">Seçme gerekir</string>
@@ -568,7 +566,7 @@
     <string name="tag_near_me">Yakınımda, %1$s km</string>
 
     <!-- Profil: hesap bilgileri, Kaydettiklerim, Oturumlar, Hesabı sil (step Android 4) -->
-    <string name="profile_details_title">Hesap bilgileri</string>
+    <string name="profile_details_title">Profil</string>
     <string name="profile_email_verified">Doğrulandı</string>
     <string name="profile_email_not_verified">Doğrulanmadı</string>
     <string name="field_phone">Telefon</string>
@@ -581,10 +579,10 @@
     <string name="profile_row_saved_text">Kaydettiğiniz kurslar</string>
     <string name="profile_row_sessions">Oturumlar</string>
     <string name="profile_row_sessions_text">Giriş yaptığınız cihazlar</string>
-    <string name="profile_row_security">Şifre ve e-posta</string>
+    <string name="profile_row_security">Güvenlik</string>
     <string name="profile_row_notifications">Bildirim ayarları</string>
     <string name="profile_row_blocked">Engellenen kurumlar</string>
-    <string name="profile_row_data">Verilerimi indir</string>
+    <string name="profile_row_data">Verilerim</string>
     <string name="profile_open_cd">%1$s sayfasını aç</string>
     <string name="delete_title">Hesabı sil</string>
     <string name="delete_text">Hesabınız ve ona bağlı bilgiler (başvurular, mesajlar, kaydettikleriniz) kalıcı olarak silinir.</string>
@@ -1095,6 +1093,7 @@
     <string name="space_no_upcoming">Yaklaşan etkinlik yok.</string>
     <string name="space_no_past">Geçmiş etkinlik yok.</string>
     <string name="space_more">Daha fazla göster</string>
+    <string name="more_failed">Devamı yüklenemedi.</string>
     <string name="space_open_link">Bağlantıyı aç</string>
     <string name="space_no_schedule">Kurum henüz ders programı eklemedi.</string>
     <string name="space_no_student">Kurum sizi henüz öğrenci olarak eklemedi; bu yüzden yoklama ve aidat gösterilemiyor.</string>
@@ -1664,9 +1663,9 @@
     <string name="pap_all_courses">Tüm kurslar</string>
     <string name="pap_sort_newest">En yeni</string>
     <string name="pap_sort_oldest">En eski</string>
-    <string name="pap_sort_name_asc">İsme göre A–Z</string>
-    <string name="pap_sort_name_desc">İsme göre Z–A</string>
-    <string name="pap_sort_status">Duruma göre</string>
+    <string name="pap_sort_name_asc">Başvuran: A–Z</string>
+    <string name="pap_sort_name_desc">Başvuran: Z–A</string>
+    <string name="pap_sort_status">Durum</string>
     <string name="pap_unseen">Görülmedi</string>
     <string name="pap_load_error">Başvurular yüklenemedi.</string>
     <string name="pap_empty_title">Henüz başvuru yok.</string>
@@ -2384,7 +2383,7 @@
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">En fazla %1$d karakter yazabilirsiniz.</string>
     <!-- Kurum › Aidat -->
     <string name="pdp_status_title">Ödeme durumu</string>
-    <string name="pdp_filter_all">Hepsi</string>
+    <string name="pdp_filter_all">Tümü</string>
     <string name="pdp_filter_paid">Zamanında ödenenler</string>
     <string name="pdp_filter_overdue">Gecikenler</string>
     <string name="pdp_status_empty">Aidatı olan bir kursa kayıtlı aktif öğrenci yok.</string>
@@ -2645,8 +2644,8 @@
     <!-- Kurum › Mesajlar -->
     <string name="pmsg_sort_newest">En yeni</string>
     <string name="pmsg_sort_oldest">En eski</string>
-    <string name="pmsg_sort_name_asc">İsme göre (A–Z)</string>
-    <string name="pmsg_sort_name_desc">İsme göre (Z–A)</string>
+    <string name="pmsg_sort_name_asc">Ad: A–Z</string>
+    <string name="pmsg_sort_name_desc">Ad: Z–A</string>
     <string name="pmsg_load_error">Konuşmalar yüklenemedi.</string>
     <string name="pmsg_empty_title">Henüz mesaj yok.</string>
     <string name="pmsg_empty_text">Başvuranlara bir başvurunun sayfasından yazabilirsiniz; kullanıcılar da size kursunuzun sayfasından yazabilir.</string>

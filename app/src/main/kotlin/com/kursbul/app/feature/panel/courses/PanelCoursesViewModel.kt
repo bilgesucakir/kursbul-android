@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.CourseCounts
 import com.kursbul.core.model.CourseSort
@@ -17,21 +21,24 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** What the Kurslar list shows (web CoursesView): the status filter with its counts, the order and one page of rows. */
+/** What the Kurslar list shows (web CoursesView): the status filter with its counts, the order and the rows read so far. */
 data class CoursesState(
     val status: CourseStatus? = null,
     val sort: CourseSort = CourseSort.NEWEST,
     val counts: CourseCounts? = null,
     val items: List<PanelCourse> = emptyList(),
+    /** The last page on screen, from 0. */
     val page: Int = 0,
     val totalPages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val failed: Boolean = false,
     val loadError: ErrorText? = null,
 )
 
-/** The kurum's courses, newest first by default. Phone pages are 10 rows, as on the web (LIST_SIZE_PHONE). */
+/** The kurum's courses, newest first by default. The list grows by 10 rows as the person scrolls. */
 class PanelCoursesViewModel(private val providerId: String, private val providers: Providers) : ViewModel() {
     private val _state = MutableStateFlow(CoursesState())
     val state: StateFlow<CoursesState> = _state.asStateFlow()
@@ -47,9 +54,17 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
         load()
     }
 
-    fun goTo(page: Int) {
-        _state.update { it.copy(page = page) }
-        load()
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (job?.isActive == true || s.page + 1 >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { providers.coursePage(providerId, s.status, s.sort, s.page + 1, PAGE_SIZE) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages, more = MoreState.IDLE) }
+        }
     }
 
     fun retry() = load()
@@ -64,12 +79,11 @@ class PanelCoursesViewModel(private val providerId: String, private val provider
     private fun load(pulled: Boolean = false, quiet: Boolean = false) {
         job?.cancel()
         val s = _state.value
-        _state.update { it.copy(loading = !pulled && !quiet, refreshing = pulled, failed = false) }
+        _state.update { it.copy(loading = !pulled && !quiet, refreshing = pulled, failed = false, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
                 val counts = runCatchingApi { providers.courseCounts(providerId) }
-                var page = providers.coursePage(providerId, s.status, s.sort, s.page, PAGE_SIZE)
-                if (page.items.isEmpty() && s.page > 0) page = providers.coursePage(providerId, s.status, s.sort, 0, PAGE_SIZE) // the last row of the last page went away
+                val page = readPages(s.page + 1, { row -> row.id }) { n -> providers.coursePage(providerId, s.status, s.sort, n, PAGE_SIZE) }
                 _state.update {
                     it.copy(
                         counts = counts ?: it.counts, items = page.items, page = page.page, totalPages = page.totalPages,

@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.Attendance
 import com.kursbul.core.api.AttendanceCounts
@@ -46,8 +50,11 @@ data class AttendanceForm(
 
 data class CourseAttendanceState(
     val items: List<AttendanceSummary> = emptyList(),
+    /** The last page on screen, from 0. */
     val page: Int = 0,
     val totalPages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val loading: Boolean = true,
     val failed: Boolean = false,
     val loadError: ErrorText? = null,
@@ -92,7 +99,20 @@ class CourseAttendanceViewModel(
     }
 
     fun retry() = load(_state.value.page)
-    fun goTo(page: Int) = load(page)
+
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (listJob?.isActive == true || s.page + 1 >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        listJob = viewModelScope.readMore(
+            read = { api.list(providerId, courseId, s.student, s.page + 1, from = s.from.ifEmpty { null }, to = s.to.ifEmpty { null }) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages, more = MoreState.IDLE) }
+        }
+    }
+
     fun onResumed() { if (_state.value.form == null && !_state.value.loading) load(_state.value.page, quiet = true) }
 
     fun pickStudent(id: String?) {
@@ -113,13 +133,13 @@ class CourseAttendanceViewModel(
 
     private fun load(page: Int, quiet: Boolean = false) {
         listJob?.cancel()
-        if (!quiet) _state.update { it.copy(loading = true, failed = false) }
+        _state.update { if (quiet) it.copy(more = MoreState.IDLE) else it.copy(loading = true, failed = false, more = MoreState.IDLE) }
         val student = _state.value.student
         val from = _state.value.from.ifEmpty { null }
         val to = _state.value.to.ifEmpty { null }
         listJob = viewModelScope.launch {
             try {
-                val res = api.list(providerId, courseId, student, page, from = from, to = to)
+                val res = readPages(page + 1, { row -> row.id }) { n -> api.list(providerId, courseId, student, n, from = from, to = to) }
                 _state.update { it.copy(items = res.items, page = res.page, totalPages = res.totalPages, loading = false, failed = false) }
                 val sum = student?.let { runCatching { api.summary(providerId, courseId, it, from, to) }.getOrNull() }
                 _state.update { it.copy(summary = sum) }

@@ -96,7 +96,7 @@ fun activeChips(f: SearchFilters, res: Resources, names: ChipNames = ChipNames()
     f.dateTo?.let { add("dateTo", res.getString(R.string.tag_date_to, it)) { x -> x.copy(dateTo = null) } }
     for (p in f.periodTypes) add("period-$p", res.text(EnumTexts.period(p))) { it.copy(periodTypes = it.periodTypes - p) }
     f.gender?.let { g ->
-        val id = if (g == Gender.MALE) R.string.gender_male else R.string.gender_female
+        val id = if (g == Gender.MALE) R.string.filter_gender_male else R.string.filter_gender_female
         add("gender", res.getString(id)) { it.copy(gender = null) }
     }
     if (f.para) add("para", res.getString(R.string.filter_para)) { it.copy(para = false) }

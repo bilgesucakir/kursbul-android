@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.Refreshable
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.CourseTypesInOrder
@@ -60,7 +61,6 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -99,8 +99,8 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
     val typeNames = CourseTypesInOrder.associateWith { type -> EnumTexts.type(type)?.let { stringResource(it) }.orEmpty() }
     var asking by rememberSaveable { mutableStateOf<GuestAction?>(null) }
 
-    // A new page starts at the top of the list.
-    LaunchedEffect(state.page, state.filters) { listState.scrollToItem(0) }
+    // A new search starts at the top; coming back from a course keeps the place.
+    LaunchedEffect(state.loading) { if (state.loading) listState.scrollToItem(0) }
 
     val mapVm = appViewModel(key = "$key-map") { c, _ -> SearchMapViewModel(c.catalog) }
     var mapMode by rememberSaveable { mutableStateOf(false) }
@@ -243,8 +243,8 @@ fun SearchScreen(onOpenCourse: (String) -> Unit, guest: GuestMode? = null, userI
                             .padding(horizontal = KursbulSpacing.s4),
                     )
                 }
-                item(key = "pager") {
-                    PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo)
+                item(key = "more") {
+                    LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore)
                 }
             }
         }

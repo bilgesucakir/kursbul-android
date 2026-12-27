@@ -15,7 +15,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.kursbul.app.ui.components.PagerNav
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -28,7 +27,9 @@ import com.kursbul.app.feature.panel.PanelGroupCard
 import com.kursbul.app.feature.panel.PanelTone
 import com.kursbul.app.feature.panel.courses.CheckRow
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.components.ExcelButton
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
@@ -92,12 +93,11 @@ private fun Preview(state: ImportState, check: ImportCheck, vm: ImportViewModel,
     if (state.stockChanged) MessageBox(kind = MessageKind.WARNING, text = stringResource(R.string.pxl_stock_changed))
     PanelGroupCard(title = stringResource(R.string.pxl_preview_title), tone = PanelTone.CRAFTS, count = check.rows.size) {
         Line(stringResource(R.string.pxl_preview_hint))
-        // The rows with an error first, so that none hides on a later page.
+        // The rows with an error first, so that none hides under "Daha fazla göster".
         val rows = remember(check) { check.rows.sortedBy { it.status != "ERROR" } }
         var page by remember(check) { mutableIntStateOf(0) }
-        val pages = (rows.size + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE
-        for (r in rows.drop(page * ROWS_PER_PAGE).take(ROWS_PER_PAGE)) PreviewRow(r, r.line in state.skipped, enabled = !state.busy, onTake = { vm.skip(r.line, !it) })
-        if (pages > 1) PagerNav(current = page + 1, total = pages, onPage = { page = it - 1 })
+        for (r in rows.take((page + 1) * ROWS_PER_PAGE)) PreviewRow(r, r.line in state.skipped, enabled = !state.busy, onTake = { vm.skip(r.line, !it) })
+        LoadMore(hasMore = rows.size > (page + 1) * ROWS_PER_PAGE, loaded = page, state = MoreState.IDLE, onMore = { page++ }, auto = false)
     }
     PanelGroupCard(title = stringResource(R.string.pxl_summary_title), tone = PanelTone.EDUCATION) {
         val valid = check.rows.filter { it.status != "ERROR" }

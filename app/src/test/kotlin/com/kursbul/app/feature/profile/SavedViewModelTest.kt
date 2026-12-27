@@ -59,15 +59,16 @@ class SavedViewModelTest {
     }
 
     @Test
-    fun goingToAPageAsksForItWithTheApisCountingFromZero() {
+    fun theNextRowsComeUnderTheShownOnesAndStopAtTheEnd() {
         actions.onSaved = { savedPage(page = it, totalPages = 3, from = it * 2 + 1, count = 2, total = 6) }
         val vm = vm()
-        vm.goTo(3)
-        assertEquals("page 2", actions.calls.last())
-        assertEquals(3, vm.state.value.page)
-        vm.goTo(9)
-        vm.goTo(0)
-        assertEquals(2, actions.calls.size)
+        vm.loadMore()
+        assertEquals("page 1", actions.calls.last())
+        assertEquals(4, vm.state.value.items.size)
+        vm.loadMore()
+        assertEquals(6, vm.state.value.items.size)
+        vm.loadMore()
+        assertEquals(3, actions.calls.size)
     }
 
     @Test
@@ -107,22 +108,13 @@ class SavedViewModelTest {
     }
 
     @Test
-    fun removingTheLastRowOfAPageShowsWhatIsThereNow() {
-        var total = 3L
-        actions.onSaved = {
-            when {
-                it == 1 && total == 3L -> savedPage(page = 1, totalPages = 2, from = 3, count = 1, total = total)
-                it == 1 -> com.kursbul.core.model.Page(items = emptyList(), page = 1, size = 2, totalElements = total, totalPages = 1)
-                else -> savedPage(page = 0, totalPages = if (total == 3L) 2 else 1, from = 1, count = 2, total = total)
-            }
-        }
+    fun aRemovedCourseReadsTheShownPagesAgainSoThatNoneIsSkipped() {
+        actions.onSaved = { savedPage(page = it, totalPages = 3, from = it * 2 + 1, count = 2, total = 6) }
         val vm = vm()
-        vm.goTo(2)
-        total = 2L
-        vm.unsave(vm.state.value.items.single().card)
-        // page 2 is gone: the list falls back to page 1
-        assertEquals(1, vm.state.value.page)
-        assertEquals(2, vm.state.value.items.size)
+        actions.onSaved = { savedPage(page = it, totalPages = 3, from = it * 2 + 2, count = 2, total = 5) }
+        vm.unsave(vm.state.value.items.first().card)
+        assertEquals("page 0", actions.calls.last())
+        assertEquals(listOf("c2", "c3"), vm.state.value.items.map { it.card.id })
     }
 
     @Test

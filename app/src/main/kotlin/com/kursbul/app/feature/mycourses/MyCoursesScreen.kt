@@ -50,10 +50,10 @@ import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.FieldBlock
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
@@ -94,7 +94,6 @@ fun MyCoursesScreen(
     val side = Modifier.padding(horizontal = KursbulSpacing.s4)
 
     val listState = rememberLazyListState()
-    LaunchedEffect(state.page) { listState.scrollToItem(0) }
 
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize().background(colors.bg)) {
         LazyColumn(state = listState, modifier = Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
@@ -142,7 +141,7 @@ fun MyCoursesScreen(
                         )
                     }
                     if (state.courses.isNotEmpty()) {
-                        item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
+                        item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                     }
                     if (state.events.isNotEmpty()) {
                         item(key = "events") {

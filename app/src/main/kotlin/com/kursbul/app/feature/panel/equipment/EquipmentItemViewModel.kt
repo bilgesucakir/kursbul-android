@@ -6,6 +6,9 @@ import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.EquipmentAdjust
 import com.kursbul.core.api.EquipmentAdmin
@@ -93,6 +96,7 @@ data class EquipmentItemState(
     val history: List<EquipmentHistoryEntry> = emptyList(),
     val historyPage: Int = 0,
     val historyPages: Int = 0,
+    val historyMore: MoreState = MoreState.IDLE,
     /** Null while it loads the first time, then whether the last read failed. */
     val historyFailed: Boolean? = null,
     val historyError: ErrorText? = null,
@@ -158,7 +162,7 @@ class EquipmentItemViewModel(
                     null -> Unit
                 }
                 action = null
-                history(0)
+                history()
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -185,17 +189,31 @@ class EquipmentItemViewModel(
 
     private var historyJob: Job? = null
 
-    fun history(page: Int) {
+    fun history() {
         historyJob?.cancel()
+        _state.update { it.copy(historyMore = MoreState.IDLE) }
         historyJob = viewModelScope.launch {
             try {
-                val h = api.history(providerId, itemId, page)
-                _state.update { it.copy(history = h.items, historyPage = page, historyPages = h.pages, historyFailed = false) }
+                val h = api.history(providerId, itemId, 0)
+                _state.update { it.copy(history = h.items, historyPage = 0, historyPages = h.pages, historyFailed = false) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
                 _state.update { it.copy(historyFailed = true, historyError = e.toPanelErrorText()) }
             }
+        }
+    }
+
+    /** The next lines under the ones on screen. */
+    fun moreHistory() {
+        val s = _state.value
+        if (historyJob?.isActive == true || s.historyPage + 1 >= s.historyPages) return
+        _state.update { it.copy(historyMore = MoreState.LOADING) }
+        historyJob = viewModelScope.readMore(
+            read = { api.history(providerId, itemId, s.historyPage + 1) },
+            failed = { _state.update { it.copy(historyMore = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(history = it.history.withMore(next.items) { row -> row.type to row.id }, historyPage = s.historyPage + 1, historyPages = next.pages, historyMore = MoreState.IDLE) }
         }
     }
 

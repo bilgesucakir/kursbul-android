@@ -48,10 +48,10 @@ import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
@@ -81,7 +81,7 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
     val state by vm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     val listState = rememberLazyListState()
-    LaunchedEffect(state.page, state.onlyUnread) { listState.scrollToItem(0) }
+    LaunchedEffect(state.loading) { if (state.loading) listState.scrollToItem(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     val now = Instant.now()
 
@@ -155,7 +155,7 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
                             )
                         }
                     }
-                    item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
+                    item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                 }
             }
             item(key = "end") { Box(Modifier.padding(bottom = KursbulSpacing.s4)) }

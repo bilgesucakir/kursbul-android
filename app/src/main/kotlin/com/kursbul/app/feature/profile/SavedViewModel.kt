@@ -3,7 +3,11 @@ package com.kursbul.app.feature.profile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.SearchApi
 import com.kursbul.core.api.UserActions
@@ -24,9 +28,11 @@ data class RemovedCourse(val id: String, val name: String)
 data class SavedUiState(
     val items: List<SavedCourse> = emptyList(),
     val totalElements: Long = 0,
-    /** The page on screen, counted from 1. */
+    /** How many pages are on screen. */
     val page: Int = 1,
     val totalPages: Int = 1,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val loading: Boolean = true,
     /** A pull to refresh is on its way (the list stays on screen). */
     val refreshing: Boolean = false,
@@ -39,7 +45,7 @@ data class SavedUiState(
 }
 
 /**
- * Kaydettiklerim (web SavedView, API doc 17): the courses this USER saved, newest first, one page at a time like Ara.
+ * Kaydettiklerim (web SavedView, API doc 17): the courses this USER saved, newest first; the list grows as the person scrolls, like Ara.
  * The heart on a row removes the course; the page then offers "Geri al" and keeps it until the next action (nothing disappears by itself).
  * The API leaves out a saved course that is not public now, so every row can be opened. Answers of an older request are dropped.
  */
@@ -58,10 +64,17 @@ class SavedViewModel(
         load(1)
     }
 
-    fun goTo(page: Int) {
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
         val s = _state.value
-        if (page < 1 || page > s.totalPages || (page == s.page && !s.loading && s.error == null)) return
-        load(page)
+        if (job?.isActive == true || s.page >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { actions.savedCourses(accountId, s.page, pageSize) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.card.id }, page = s.page + 1, totalPages = next.totalPages.coerceAtLeast(1), more = MoreState.IDLE) }
+        }
     }
 
     fun retry() = load(_state.value.page)
@@ -69,7 +82,7 @@ class SavedViewModel(
     private var seenFirstResume = false
 
     /**
-     * The page came back to the front (for example from a course page where the heart was tapped): asks for the page on screen again and
+     * The page came back to the front (for example from a course page where the heart was tapped): asks for the rows on screen again and
      * keeps the rows meanwhile. The first call (the page just opened and loads by itself) does nothing.
      */
     fun onResumed() {
@@ -80,23 +93,19 @@ class SavedViewModel(
         if (!_state.value.loading) load(_state.value.page, pulled = true)
     }
 
-    /** Pull to refresh: asks for the page on screen again and keeps the rows until the answer comes. */
+    /** Pull to refresh: asks for the rows on screen again and keeps the rows until the answer comes. */
     fun refresh() = load(_state.value.page, pulled = true)
 
     private fun load(page: Int, pulled: Boolean = false) {
         job?.cancel()
-        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null) }
+        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val answer = actions.savedCourses(accountId, page - 1, pageSize)
-                if (answer.items.isEmpty() && page > 1 && answer.totalPages > 0) {
-                    // A page past the end (the last row of the last page was removed): the last page that exists
-                    load(answer.totalPages.coerceAtMost(page - 1).coerceAtLeast(1))
-                    return@launch
-                }
+                val answer = readPages(page, { row -> row.card.id }) { n -> actions.savedCourses(accountId, n, pageSize) }
                 _state.update {
                     it.copy(
                         items = answer.items,
+                        page = answer.page + 1,
                         totalElements = answer.totalElements,
                         totalPages = answer.totalPages.coerceAtLeast(1),
                         loading = false,
@@ -125,8 +134,8 @@ class SavedViewModel(
                     )
                 }
                 val s = _state.value
-                // The page emptied but more courses exist: show what is there now
-                if (s.items.isEmpty() && s.totalElements > 0) load(s.page)
+                // The courses after it moved up by one: read them again, so that the next ones skip none
+                if (s.page < s.totalPages) load(s.page, pulled = true)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {

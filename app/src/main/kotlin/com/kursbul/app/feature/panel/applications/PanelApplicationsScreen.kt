@@ -47,9 +47,9 @@ import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulShapes
@@ -134,7 +134,7 @@ private fun ColumnScope.ApplicationsList(
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                 state.items.forEach { ApplicationRow(it, oneCourse, onOpen = { onOpen(it.id) }, onMessage = { messaging = it.id }) }
             }
-            if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
+            LoadMore(hasMore = state.page + 1 < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore)
         }
     }
 }

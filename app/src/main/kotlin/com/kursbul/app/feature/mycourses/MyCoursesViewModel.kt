@@ -3,7 +3,11 @@ package com.kursbul.app.feature.mycourses
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.MyCourses
 import com.kursbul.core.api.SearchApi
@@ -20,8 +24,11 @@ import kotlinx.coroutines.launch
 
 data class MyCoursesUiState(
     val courses: List<MyCourse> = emptyList(),
+    /** How many pages are on screen. */
     val page: Int = 1,
     val totalPages: Int = 1,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val events: List<CourseEvent> = emptyList(),
     val pending: List<MyCourseJoin> = emptyList(),
     val loading: Boolean = true,
@@ -40,7 +47,7 @@ data class MyCoursesUiState(
 
 /**
  * Kurslarım (web MyCoursesView, API docs 20 and 21): the courses the account is accepted to, then the next events and the invite-code joins
- * still waiting. The courses come in pages of 10, like every list of the phone. The courses decide the page; the events and the joins are extras, and when they fail the courses still show.
+ * still waiting. The courses come 10 at a time as the person scrolls. The courses decide the page; the events and the joins are extras, and when they fail the courses still show.
  */
 class MyCoursesViewModel(
     private val accountId: String,
@@ -58,11 +65,17 @@ class MyCoursesViewModel(
 
     fun retry() = load(pulled = false)
 
-    /** Another page of the courses; the rows on screen stay until the answer comes. */
-    fun goTo(page: Int) {
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
         val s = _state.value
-        if (page < 1 || page > s.totalPages || page == s.page || s.loading) return
-        load(pulled = true, page = page)
+        if (job?.isActive == true || s.page >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { api.courses(accountId, s.page, pageSize) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(courses = it.courses.withMore(next.items) { row -> row.key }, page = s.page + 1, totalPages = next.totalPages.coerceAtLeast(1), more = MoreState.IDLE) }
+        }
     }
 
     /** Pull to refresh: asks again and keeps the page until the answer comes. */
@@ -79,21 +92,16 @@ class MyCoursesViewModel(
 
     private fun load(pulled: Boolean, page: Int = _state.value.page) {
         job?.cancel()
-        _state.update { if (pulled) it.copy(refreshing = true) else it.copy(loading = true, error = null) }
+        _state.update { if (pulled) it.copy(refreshing = true, more = MoreState.IDLE) else it.copy(loading = true, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val answer = api.courses(accountId, page - 1, pageSize)
-                if (answer.items.isEmpty() && page > 1) {
-                    // A page past the end (a course was left): the last page that exists
-                    load(pulled, answer.totalPages.coerceIn(1, page - 1))
-                    return@launch
-                }
+                val answer = readPages(page, { row -> row.key }) { n -> api.courses(accountId, n, pageSize) }
                 val pending = extra { api.pendingJoins(accountId).items }
                 val events = extra { api.upcomingEvents(accountId).items.take(MAX_EVENTS) }
                 _state.update { 
                     it.copy(
                         courses = answer.items,
-                        page = page,
+                        page = answer.page + 1,
                         totalPages = answer.totalPages.coerceAtLeast(1),
                         pending = pending,
                         events = events,

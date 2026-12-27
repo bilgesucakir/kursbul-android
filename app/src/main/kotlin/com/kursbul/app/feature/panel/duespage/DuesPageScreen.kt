@@ -39,17 +39,20 @@ import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.feature.search.PriceFormat
 import com.kursbul.app.feature.search.priceUnits
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.readMore
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.DuesOverview
 import com.kursbul.core.api.DuesStatusRow
 import com.kursbul.core.api.DuesTotals
@@ -76,6 +79,8 @@ data class DuesPageState(
     val statusError: ErrorText? = null,
     val rows: List<DuesStatusRow> = emptyList(),
     val pages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val from: String = DuesRules.today().withDayOfYear(1).toString(),
     val to: String = DuesRules.today().toString(),
     val totalsCourse: String? = null,
@@ -107,21 +112,36 @@ class DuesPageViewModel(private val providerId: String, private val api: DuesOve
         }
     }
 
-    fun filter(f: PaidFilter) { _state.update { it.copy(filter = f, page = 0) }; loadStatus() }
-    fun statusCourse(id: String?) { _state.update { it.copy(statusCourse = id, page = 0) }; loadStatus() }
-    fun goTo(p: Int) { _state.update { it.copy(page = p) }; loadStatus() }
+    fun filter(f: PaidFilter) { _state.update { it.copy(filter = f) }; loadStatus() }
+    fun statusCourse(id: String?) { _state.update { it.copy(statusCourse = id) }; loadStatus() }
     fun retryStatus() = loadStatus()
+
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (statusJob?.isActive == true || s.page + 1 >= s.pages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        statusJob = viewModelScope.readMore(
+            read = { readStatus(s, s.page + 1) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(rows = it.rows.withMore(shown(s.filter, next.items)) { row -> row.studentId to row.courseId }, page = s.page + 1, pages = next.totalPages, more = MoreState.IDLE) }
+        }
+    }
+
+    private suspend fun readStatus(s: DuesPageState, page: Int) = api.status(providerId, s.statusCourse, s.filter == PaidFilter.OVERDUE, page)
+
+    /** The API filters only the overdue ones; "Zamanında ödenenler" is the rest, filtered here (as the web). */
+    private fun shown(filter: PaidFilter, rows: List<DuesStatusRow>) = if (filter == PaidFilter.PAID) rows.filter { it.overdue != true } else rows
 
     private fun loadStatus() {
         statusJob?.cancel()
         val s = _state.value
-        _state.update { it.copy(statusLoading = true, statusFailed = false) }
+        _state.update { it.copy(statusLoading = true, statusFailed = false, page = 0, more = MoreState.IDLE) }
         statusJob = viewModelScope.launch {
             try {
-                val res = api.status(providerId, s.statusCourse, s.filter == PaidFilter.OVERDUE, s.page)
-                // The API filters only the overdue ones; "Zamanında ödenenler" is the rest, filtered here (as the web).
-                val rows = if (s.filter == PaidFilter.PAID) res.items.filter { it.overdue != true } else res.items
-                _state.update { it.copy(statusLoading = false, rows = rows, pages = res.totalPages) }
+                val res = readStatus(s, 0)
+                _state.update { it.copy(statusLoading = false, rows = shown(s.filter, res.items), pages = res.totalPages) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -184,14 +204,15 @@ private fun StatusCard(state: DuesPageState, vm: DuesPageViewModel, onOpenCourse
         when {
             state.statusLoading -> LoadingBlock()
             state.statusFailed -> ErrorState(title = stringResource(R.string.pdu_load_error), detail = state.statusError?.text().orEmpty(), onRetry = vm::retryStatus)
-            state.rows.isEmpty() -> Text(
+            state.rows.isEmpty() && state.page + 1 >= state.pages -> Text(
                 stringResource(if (state.filter == PaidFilter.OVERDUE) R.string.pdp_status_empty_overdue else R.string.pdp_status_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = colors.muted,
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) { state.rows.forEach { StatusRow(it, onOpenCourse, onOpenStudent) } }
-                if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
+                // The totals are under this card, so a button and not by itself
+                LoadMore(hasMore = state.page + 1 < state.pages, loaded = state.page, state = state.more, onMore = vm::loadMore, auto = false)
             }
         }
     }

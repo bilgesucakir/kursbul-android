@@ -32,11 +32,11 @@ import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
@@ -93,7 +93,7 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                     state.items.forEach { StudentRow(it, onOpen = { onOpen(it.id) }) }
                 }
-                if (state.totalPages > 1) PagerNav(current = state.query.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
+                LoadMore(hasMore = state.query.page + 1 < state.totalPages, loaded = state.query.page, state = state.more, onMore = vm::loadMore)
             }
         }
     }
@@ -101,16 +101,14 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
 
 @Composable
 private fun Filters(state: StudentsState, vm: StudentsViewModel) {
-    val counts = state.counts
-    fun withCount(text: String, n: Int?) = if (n == null) text else "$text ($n)"
     val statusOptions = listOf<Pair<String?, String>>(
-        "ACTIVE" to withCount(stringResource(R.string.pstu_status_active), counts?.byStatus?.get("ACTIVE")),
-        "PASSIVE" to withCount(stringResource(R.string.pstu_status_passive), counts?.byStatus?.get("PASSIVE")),
-        null to withCount(stringResource(R.string.pstu_status_all), counts?.total),
+        "ACTIVE" to stringResource(R.string.pstu_status_active),
+        "PASSIVE" to stringResource(R.string.pstu_status_passive),
+        null to stringResource(R.string.pstu_status_all),
     )
     val sortOptions = listOf(
-        "NAME_ASC" to stringResource(R.string.pap_sort_name_asc),
-        "NAME_DESC" to stringResource(R.string.pap_sort_name_desc),
+        "NAME_ASC" to stringResource(R.string.sort_name_asc),
+        "NAME_DESC" to stringResource(R.string.sort_name_desc),
         "NEWEST" to stringResource(R.string.pap_sort_newest),
     )
     val sourceOptions = listOf<Pair<String?, String>>(null to stringResource(R.string.pstu_all_sources)) +

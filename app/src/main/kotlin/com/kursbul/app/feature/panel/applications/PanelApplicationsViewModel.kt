@@ -4,6 +4,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ProviderApplications
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.CourseSort
@@ -22,7 +26,7 @@ import kotlinx.coroutines.launch
 /** A course in the Kurs filter. */
 data class CourseChoice(val id: String, val name: String)
 
-/** What the Başvurular list shows (web ApplicationList): Durum, Sırala and, on the all-courses list, Kurs; one page of rows. */
+/** What the Başvurular list shows (web ApplicationList): Durum, Sırala and, on the all-courses list, Kurs; the rows read so far. */
 data class ApplicationsListState(
     val filter: StatusFilter = PanelApplicationRules.DEFAULT_STATUS,
     val sort: ApplicationSort = PanelApplicationRules.defaultSort(PanelApplicationRules.DEFAULT_STATUS),
@@ -31,8 +35,11 @@ data class ApplicationsListState(
     /** The courses an Excel file can be made of: a draft has no applications. */
     val exportCourses: List<CourseChoice> = emptyList(),
     val items: List<ProviderApplicationRow> = emptyList(),
+    /** The last page on screen, from 0. */
     val page: Int = 0,
     val totalPages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val loading: Boolean = true,
     val refreshing: Boolean = false,
     val failed: Boolean = false,
@@ -44,7 +51,7 @@ data class ApplicationsListState(
 
 /**
  * The kurum's applications, for every course or for [oneCourse] (the course's Başvurular tab). Every view is all statuses, newest
- * first, as the web (owner 2026-12-23); Yeni lists the unseen ones oldest first. Pages are 10 rows (LIST_SIZE_PHONE).
+ * first, as the web (owner 2026-12-23); Yeni lists the unseen ones oldest first. The list grows by 10 rows as the person scrolls.
  */
 class PanelApplicationsViewModel(
     private val providerId: String,
@@ -82,9 +89,17 @@ class PanelApplicationsViewModel(
         load()
     }
 
-    fun goTo(page: Int) {
-        _state.update { it.copy(page = page) }
-        load()
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (job?.isActive == true || s.page + 1 >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, s.page + 1, PAGE_SIZE), oneCourse) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { row -> row.id }, page = s.page + 1, totalPages = next.totalPages, more = MoreState.IDLE) }
+        }
     }
 
     fun retry() = load()
@@ -99,12 +114,12 @@ class PanelApplicationsViewModel(
     private fun load(pulled: Boolean = false, quiet: Boolean = false) {
         job?.cancel()
         val s = _state.value
-        _state.update { it.copy(loading = !pulled && !quiet, refreshing = pulled, failed = false) }
+        _state.update { it.copy(loading = !pulled && !quiet, refreshing = pulled, failed = false, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val query = PanelApplicationRules.query(s.filter, s.sort, s.courseId, s.page, PAGE_SIZE)
-                var page = applications.list(providerId, query, oneCourse)
-                if (page.items.isEmpty() && s.page > 0) page = applications.list(providerId, query.copy(page = 0), oneCourse)
+                val page = readPages(s.page + 1, { row -> row.id }) { n ->
+                    applications.list(providerId, PanelApplicationRules.query(s.filter, s.sort, s.courseId, n, PAGE_SIZE), oneCourse)
+                }
                 _state.update { it.copy(items = page.items, page = page.page, totalPages = page.totalPages, loading = false, refreshing = false) }
             } catch (e: CancellationException) {
                 throw e

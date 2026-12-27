@@ -3,7 +3,10 @@ package com.kursbul.app.feature.search
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.readMore
 import com.kursbul.app.ui.toErrorText
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.PublicCatalog
 import com.kursbul.core.api.SearchApi
@@ -22,18 +25,19 @@ data class SearchUiState(
     val text: String = "",
     /** The filters the list was searched with; the searched text is `filters.q` (null = no text). */
     val filters: SearchFilters = SearchFilters(),
-    /** The courses of the page on screen. */
+    /** The courses read so far. */
     val items: List<CourseCard> = emptyList(),
     val totalElements: Long = 0,
-    /** The page on screen, counted from 1 (what the pager shows). */
+    /** How many pages are on screen. */
     val page: Int = 1,
-    /** At least 1, so the pager always shows "1" (web search page, owner review W11). */
     val totalPages: Int = 1,
-    /** A page is on its way. */
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
+    /** The list is on its way. */
     val loading: Boolean = true,
     /** A pulled reload is running (the list stays until the answer comes). */
     val refreshing: Boolean = false,
-    /** The page failed: the screen shows the error state with a retry. */
+    /** The list failed: the screen shows the error state with a retry. */
     val error: ErrorText? = null,
 ) {
     /** The search worked and found nothing. */
@@ -44,7 +48,7 @@ data class SearchUiState(
 }
 
 /**
- * Ara: the text box and the result list of `GET /courses/search`, one page at a time with numbered pages under it (like the web: < 1 … 4 5 6 … 20 >).
+ * Ara: the text box and the result list of `GET /courses/search`, which grows as the person scrolls.
  * Starts with the newest courses (no text, no sort: the API default). A new search goes back to page 1; any answer still on its way for an
  * older request is dropped. The order of the list is the API's; nothing is sorted here.
  */
@@ -58,7 +62,7 @@ class SearchViewModel(
     private var job: Job? = null
 
     init {
-        load(1)
+        load()
     }
 
     fun onText(value: String) = _state.update { it.copy(text = value.take(SearchApi.MAX_QUERY_LENGTH)) }
@@ -67,20 +71,20 @@ class SearchViewModel(
     fun submit() {
         val text = _state.value.text.trim()
         _state.update { it.copy(text = text, filters = it.filters.copy(q = text.ifEmpty { null })) }
-        load(1)
+        load()
     }
 
     /** Empties the box; when a text search was showing, the list goes back to the other filters, page 1. */
     fun clear() {
         val wasSearching = _state.value.filters.q != null
         _state.update { it.copy(text = "", filters = it.filters.copy(q = null)) }
-        if (wasSearching) load(1)
+        if (wasSearching) load()
     }
 
     /** Takes new filters (the text stays what was searched), normalised, and reloads from page 1. */
     fun setFilters(filters: SearchFilters) {
         _state.update { it.copy(filters = filters.copy(q = it.filters.q).normalized()) }
-        load(1)
+        load()
     }
 
     /** "Temizle": every filter, the place and the sort go; the searched text stays. */
@@ -89,40 +93,46 @@ class SearchViewModel(
     /** "Tüm aramayı temizle": the text and every filter. */
     fun clearAll() {
         _state.update { it.copy(text = "", filters = SearchFilters()) }
-        load(1)
+        load()
     }
 
     /** Pull to refresh on Ara (owner 2026-12-23): back to the default search, the text and every filter gone, page 1. */
     fun refresh() {
         _state.update { it.copy(text = "", filters = SearchFilters()) }
-        load(1, pulled = true)
+        load(pulled = true)
     }
 
     /** Starts from the answers of the course finder (the text is dropped, as the web does). */
     fun applyFinder(filters: SearchFilters) {
         _state.update { it.copy(text = "", filters = filters.copy(q = null).normalized()) }
-        load(1)
+        load()
     }
 
-    /** Opens page [page] (from 1) of the current search. Ignores pages outside the list and the page already on screen. */
-    fun goTo(page: Int) {
+    /** The next courses under the ones on screen. */
+    fun loadMore() {
         val s = _state.value
-        if (page < 1 || page > s.totalPages || (page == s.page && !s.loading && s.error == null)) return
-        load(page)
+        if (job?.isActive == true || s.page >= s.totalPages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { catalog.search(s.filters, s.page, pageSize) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(items = it.items.withMore(next.items) { c -> c.id }, page = s.page + 1, totalPages = next.totalPages.coerceAtLeast(1), more = MoreState.IDLE) }
+        }
     }
 
-    /** Asks for the page that failed again. */
+    /** Asks again after a failure. */
     fun retry() {
-        if (_state.value.error != null) load(_state.value.page)
+        if (_state.value.error != null) load()
     }
 
-    private fun load(page: Int, pulled: Boolean = false) {
+    private fun load(pulled: Boolean = false) {
         job?.cancel()
-        _state.update { it.copy(page = page, loading = !pulled, refreshing = pulled, error = null) }
+        _state.update { it.copy(page = 1, loading = !pulled, refreshing = pulled, error = null, more = MoreState.IDLE) }
         val filters = _state.value.filters
         job = viewModelScope.launch {
             try {
-                val answer = catalog.search(filters, page - 1, pageSize)
+                val answer = catalog.search(filters, 0, pageSize)
                 _state.update {
                     it.copy(
                         items = answer.items,

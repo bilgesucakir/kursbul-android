@@ -27,8 +27,8 @@ import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.dues.periodWords
 import com.kursbul.app.feature.search.PriceFormat
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.QuietPill
@@ -99,7 +99,7 @@ internal fun AttendanceCard(state: StudentHistoryState, courses: List<Pair<Strin
             DateField(label = stringResource(R.string.phis_from), value = state.filter.from, onChange = { v -> vm.filter { it.copy(from = v) } }, invalid = state.rangeError != null, clearable = true, max = today())
             DateField(label = stringResource(R.string.phis_to), value = state.filter.to, onChange = { v -> vm.filter { it.copy(to = v) } }, clearable = true, max = today(), error = state.rangeError?.let { stringResource(it) })
         }
-        SectionBody(state.attendance, onRetry = { vm.attendancePage(state.attendance.data?.page ?: 0) }) { d ->
+        SectionBody(state.attendance, onRetry = vm::loadAttendance) { d ->
             if (d.summary.sessionCount > 0) Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                 ToneTile(stringResource(R.string.space_attendance), d.summary.sessionCount.toString(), PanelTone.EDUCATION, Modifier.weight(1f))
                 ToneTile(stringResource(R.string.pat_came), d.summary.presentCount.toString(), PanelTone.SPORTS, Modifier.weight(1f))
@@ -119,7 +119,7 @@ internal fun AttendanceCard(state: StudentHistoryState, courses: List<Pair<Strin
                         i.note?.takeIf { it.isNotBlank() }?.let { Muted(stringResource(R.string.phis_note, it)) }
                     }
                 }
-                if (d.totalPages > 1) PagerNav(current = d.page + 1, total = d.totalPages, onPage = { vm.attendancePage(it - 1) })
+                LoadMore(hasMore = d.page + 1 < d.totalPages, loaded = d.page, state = state.attendanceMore, onMore = vm::moreAttendance, auto = false)
             }
         }
     }
@@ -130,7 +130,7 @@ internal fun DuesHistoryCard(state: StudentHistoryState, vm: StudentHistoryViewM
     val locale = LocalConfiguration.current.locales[0]
     PanelGroupCard(title = stringResource(R.string.panel_dues), tone = PanelTone.MUSIC) {
         Muted(stringResource(R.string.phis_dues_intro))
-        SectionBody(state.dues, onRetry = { vm.duesPage(state.dues.data?.page ?: 0) }) { d ->
+        SectionBody(state.dues, onRetry = vm::loadDues) { d ->
             if (d.items.isEmpty()) Muted(stringResource(R.string.phis_dues_empty))
             for (r in d.items) {
                 val cancelled = r.status == "CANCELLED"
@@ -145,7 +145,7 @@ internal fun DuesHistoryCard(state: StudentHistoryState, vm: StudentHistoryViewM
                     Muted(stringResource(R.string.phis_paid_on, day(r.paidOn)))
                 }
             }
-            if (d.totalPages > 1) PagerNav(current = d.page + 1, total = d.totalPages, onPage = { vm.duesPage(it - 1) })
+            LoadMore(hasMore = d.hasMore, loaded = d.page, state = state.duesMore, onMore = vm::moreDues, auto = false)
         }
     }
 }

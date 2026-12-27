@@ -18,6 +18,8 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 - [ ] **Course:** Takvim right after Program ve ücret; students of the course with status, source, sort and search.
 - [ ] **Yardım:** last item of the panel, only for kurum accounts; the web has the topics, the guides are still to be written.
 
+**Lists grow while scrolling, and one wording (2026-12-27, owner):** no page numbers on the phone any more (`PagerNav` is gone; the web keeps them). `LoadMore` + `ui/ListPages.kt`: the next 10 rows are asked for when the end of the list comes on screen; a failure keeps the rows and offers "Tekrar dene"; coming back reads the shown rows again and keeps the place. Where something stands under the list (student page, Ödeme durumu, stops, Excel preview, courses of the kurum page) it is a "Daha fazla göster" button. Sort names are "field: direction" as on the web and iOS ("Ad: A–Z", "Ücret: artan"), no counts in the student status menu; Profil: Profil, Güvenlik, Verilerim. **Not built and not run here** (no Android SDK on this Mac): CI and a look on a phone are still needed. Giriş yöntemleri does not exist on Android yet. Older notes below that say "pager" are out of date.
+
 **Kurum pages like the web (2026-12-26, merged from `feat/kurum-match-web`):** 128 of the 129 differences in [comparison-investigation-kurum.md](comparison-investigation-kurum.md) are changed in code. Tests, lint and the build pass. **Seen on the emulator** with the demo kurum account, nothing saved: the main pages in dark and light; the forms, Ayarlar and Geciken iadeler in dark only. Fixed while looking: the Malzeme buttons fit in one row, "Profesyonel" and "Öğrencilerde" are not cut off, the plan names are on one line, the chosen course tab scrolls into view, chips no longer sit on the header stripe (Mesajlar, course form), "Kurum sayfanızı görün" is a button, Öğrenci ekle says nothing about the age before a birth date is chosen, Engelle in a conversation is a small button, and the send button sits inside the message field (users too). **Not seen on a screen:** dialogs, error messages, and what happens after a save, send or delete.
 - Wrong data fixed: a yearly aidat is saved on the student's own 12 months, also in bulk; malzeme forms start without an answer; a failed list says so instead of "nobody has it"; the course form shows every field it sends.
 - New: write to an applicant, "Birkaç dönem" and the term name in Aidat, a date filter in Yoklama, a page for late returns, notes on stock changes, "İndirimli fiyat bu öğrenciye kalsın" on a join request, Konumlar opened inside the app, link to the kurum's public page.
@@ -237,11 +239,11 @@ Every list the web pages is paged on Android too, with the same control, and eve
 
 | List | Web | Android |
 |---|---|---|
-| Ara (course search) | pager | pager |
-| Kurum page courses | pager, 10 | pager, 10 |
-| Kaydettiklerim | pager | pager |
-| Başvurularım | pager | pager |
-| Bildirimler | pager | pager |
+| Ara (course search) | pager | grows while scrolling |
+| Kurum page courses | pager, 10 | 10, then "Daha fazla göster" |
+| Kaydettiklerim | pager | grows while scrolling |
+| Başvurularım | pager | grows while scrolling |
+| Bildirimler | pager | grows while scrolling |
 | Mesajlar list | "Daha fazla" | "Daha fazla" |
 | A conversation | older messages, 30 | older messages, 30 |
 | Kurs alanı Duyurular / Etkinlikler | "Daha fazla" | "Daha fazla" |

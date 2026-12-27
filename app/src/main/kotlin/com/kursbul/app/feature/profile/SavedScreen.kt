@@ -36,10 +36,10 @@ import com.kursbul.app.ui.components.BandLead
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.pullUp
 import com.kursbul.app.ui.components.text
@@ -63,8 +63,6 @@ fun SavedScreen(accountId: String, onOpenCourse: (String) -> Unit, onOpenSearch:
     val hasNotice = state.failed != null || state.removed != null
     // The ids behind the hearts of Ara follow this list, so make sure they are read for this account
     LaunchedEffect(accountId) { container.saved.ensureLoaded(accountId) }
-    // A new page starts at the top of the list.
-    LaunchedEffect(state.page) { listState.scrollToItem(0) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
 
     PullToRefreshBox(isRefreshing = state.refreshing, onRefresh = vm::refresh, modifier = Modifier.fillMaxSize().background(colors.bg)) {
@@ -125,7 +123,7 @@ fun SavedScreen(accountId: String, onOpenCourse: (String) -> Unit, onOpenSearch:
                             modifier = Modifier.then(if (index == 0 && !hasNotice) Modifier.pullUp(KursbulSpacing.overlap) else Modifier).padding(horizontal = KursbulSpacing.s4),
                         )
                     }
-                    item(key = "pager") { PagerNav(current = state.page, total = state.totalPages, onPage = vm::goTo) }
+                    item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                 }
             }
         }

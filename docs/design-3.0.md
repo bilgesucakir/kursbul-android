@@ -145,4 +145,4 @@ No new colour tokens: the map reads `KursbulTheme.colors` and turns them into `#
 
 ## Pagination
 
-- Every list that has numbered pages on the web has them on Android (`PagerNav`): Kurs ara, Kaydettiklerim, Başvurularım, and the kurum page's courses (10 a page, only when there is more than one page, as on the web). Mesajlar keeps "Daha fazla göster" like the web. Bildirimler (not built yet) will use `PagerNav` too.
+- **No page numbers on the phone** (owner 2026-12-27; the web keeps them): a list grows while the person scrolls (`LoadMore`). A list with something under it that must stay in reach has a "Daha fazla göster" button instead (`auto = false`).

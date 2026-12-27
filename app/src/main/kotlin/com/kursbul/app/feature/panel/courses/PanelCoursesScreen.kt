@@ -33,9 +33,9 @@ import com.kursbul.app.feature.search.currentLocale
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
 import com.kursbul.app.ui.components.QuietButton
@@ -91,7 +91,7 @@ fun PanelCoursesScreen(providerId: String, courseLimit: Int?, onBack: () -> Unit
             )
             else -> {
                 state.items.forEach { CourseRow(it, onOpen = { t -> onOpen(it.id, t) }) }
-                if (state.totalPages > 1) PagerNav(current = state.page + 1, total = state.totalPages, onPage = { vm.goTo(it - 1) })
+                LoadMore(hasMore = state.page + 1 < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore)
             }
         }
     }

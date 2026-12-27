@@ -6,11 +6,11 @@ import com.kursbul.app.testing.MainDispatcherRule
 import com.kursbul.app.testing.apiError
 import com.kursbul.app.testing.cardsPage
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
 import com.kursbul.core.api.ApiNetworkException
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -39,25 +39,30 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun goToShowsOnlyThatPage() {
+    fun theNextCoursesComeUnderTheShownOnes() {
         catalog.onSearch = { _, page -> cardsPage(page, 3, page * 2 + 1, 2) }
         val vm = vm()
-        vm.goTo(3)
-        assertEquals(listOf("c5", "c6"), vm.state.value.items.map { it.id })
-        assertEquals(3, vm.state.value.page)
-        assertEquals(null to 2, catalog.searches.last())
-        vm.goTo(2)
-        assertEquals(listOf("c3", "c4"), vm.state.value.items.map { it.id })
+        vm.loadMore()
+        assertEquals(listOf("c1", "c2", "c3", "c4"), vm.state.value.items.map { it.id })
+        assertEquals(2, vm.state.value.page)
+        assertEquals(null to 1, catalog.searches.last())
     }
 
     @Test
-    fun goToIgnoresPagesOutsideTheListAndThePageOnScreen() {
+    fun aCourseThatMovedToTheNextPageIsShownOnce() {
+        catalog.onSearch = { _, page -> if (page == 0) cardsPage(0, 2, 1, 2) else cardsPage(1, 2, 2, 2) }
+        val vm = vm()
+        vm.loadMore()
+        assertEquals(listOf("c1", "c2", "c3"), vm.state.value.items.map { it.id })
+    }
+
+    @Test
+    fun nothingIsAskedAfterTheLastPage() {
         catalog.onSearch = { _, page -> cardsPage(page, 2, page * 2 + 1, 2) }
         val vm = vm()
-        vm.goTo(0)
-        vm.goTo(3)
-        vm.goTo(1)
-        assertEquals(1, catalog.searches.size)
+        vm.loadMore()
+        vm.loadMore()
+        assertEquals(2, catalog.searches.size)
     }
 
     @Test
@@ -70,7 +75,7 @@ class SearchViewModelTest {
     fun aNewSearchGoesBackToPage1() {
         catalog.onSearch = { _, page -> cardsPage(page, 3, page * 2 + 1, 2) }
         val vm = vm()
-        vm.goTo(3)
+        vm.loadMore()
         vm.onText("yüzme")
         vm.submit()
         assertEquals("yüzme" to 0, catalog.searches.last())
@@ -134,8 +139,8 @@ class SearchViewModelTest {
             }
         }
         val vm = vm()
-        vm.goTo(2)
-        assertTrue(vm.state.value.loading)
+        vm.loadMore()
+        assertEquals(MoreState.LOADING, vm.state.value.more)
         vm.onText("yeni")
         vm.submit()
         gate.complete(Unit)
@@ -170,20 +175,21 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aFailedPageIsAnErrorAndRetryAsksForThatPageAgain() {
+    fun failedNextCoursesKeepTheListAndCanBeAskedAgain() {
         var failSecond = true
         catalog.onSearch = { _, page ->
             if (page == 1 && failSecond) throw apiError(500, "SERVER_ERROR")
             cardsPage(page, 2, page * 2 + 1, 2)
         }
         val vm = vm()
-        vm.goTo(2)
-        assertNotNull(vm.state.value.error)
-        assertEquals(2, vm.state.value.page)
-        failSecond = false
-        vm.retry()
+        vm.loadMore()
+        assertEquals(MoreState.FAILED, vm.state.value.more)
         assertNull(vm.state.value.error)
-        assertEquals(listOf("c3", "c4"), vm.state.value.items.map { it.id })
+        assertEquals(listOf("c1", "c2"), vm.state.value.items.map { it.id })
+        failSecond = false
+        vm.loadMore()
+        assertEquals(MoreState.IDLE, vm.state.value.more)
+        assertEquals(listOf("c1", "c2", "c3", "c4"), vm.state.value.items.map { it.id })
         assertEquals(listOf(null to 0, null to 1, null to 1), catalog.searches)
     }
 

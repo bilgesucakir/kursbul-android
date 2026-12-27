@@ -24,18 +24,23 @@ import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.BackTitleRow
+import com.kursbul.app.ui.MoreState
+import com.kursbul.app.ui.asPage
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.PageFrame
-import com.kursbul.app.ui.components.PagerNav
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.SecondaryButton
 import com.kursbul.app.ui.components.text
+import com.kursbul.app.ui.readMore
+import com.kursbul.app.ui.readPages
 import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
+import com.kursbul.app.ui.withMore
 import com.kursbul.core.api.EquipmentAdmin
 import com.kursbul.core.api.EquipmentLoan
 import kotlinx.coroutines.CancellationException
@@ -52,9 +57,11 @@ data class EquipmentOverdueState(
     val loans: List<EquipmentLoan> = emptyList(),
     val page: Int = 0,
     val pages: Int = 0,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
 )
 
-/** Malzeme › Geciken iadeler (web EquipmentOverdueView): every loan past its expected day, page by page. */
+/** Malzeme › Geciken iadeler (web EquipmentOverdueView): every loan past its expected day; the list grows as the person scrolls. */
 class EquipmentOverdueViewModel(private val providerId: String, private val api: EquipmentAdmin) : ViewModel() {
     private val _state = MutableStateFlow(EquipmentOverdueState())
     val state: StateFlow<EquipmentOverdueState> = _state.asStateFlow()
@@ -63,17 +70,27 @@ class EquipmentOverdueViewModel(private val providerId: String, private val api:
     init { load() }
 
     fun refresh() = load()
-    fun goTo(p: Int) { _state.update { it.copy(page = p) }; load() }
+
+    /** The next rows under the ones on screen. */
+    fun loadMore() {
+        val s = _state.value
+        if (job?.isActive == true || s.page + 1 >= s.pages) return
+        _state.update { it.copy(more = MoreState.LOADING) }
+        job = viewModelScope.readMore(
+            read = { api.overdue(providerId, s.page + 1) },
+            failed = { _state.update { it.copy(more = MoreState.FAILED) } },
+        ) { next ->
+            _state.update { it.copy(loans = it.loans.withMore(next.items) { row -> row.id }, page = s.page + 1, pages = next.pages, more = MoreState.IDLE) }
+        }
+    }
 
     private fun load() {
         job?.cancel()
-        _state.update { it.copy(loading = it.loans.isEmpty(), error = null) }
+        _state.update { it.copy(loading = it.loans.isEmpty(), error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
-                val page = api.overdue(providerId, _state.value.page)
-                // The last loan of a later page was taken back: show the page before it
-                if (page.items.isEmpty() && _state.value.page > 0) return@launch goTo(_state.value.page - 1)
-                _state.update { it.copy(loading = false, loans = page.items, pages = page.pages) }
+                val page = readPages(_state.value.page + 1, { row -> row.id }) { n -> api.overdue(providerId, n).asPage() }
+                _state.update { it.copy(loading = false, loans = page.items, page = page.page, pages = page.totalPages) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -104,7 +121,7 @@ fun EquipmentOverdueScreen(
             state.loans.isEmpty() -> EmptyState(title = stringResource(R.string.peq_overdue_none), text = "")
             else -> {
                 for (l in state.loans) LoanRow(l, canWrite, onOpenStudent, onOpenItem, onTakeBack)
-                if (state.pages > 1) PagerNav(current = state.page + 1, total = state.pages, onPage = { vm.goTo(it - 1) })
+                LoadMore(hasMore = state.page + 1 < state.pages, loaded = state.page, state = state.more, onMore = vm::loadMore)
             }
         }
     }

@@ -29,24 +29,23 @@ class MyCoursesViewModelTest {
     }
 
     @Test
-    fun goesToAnotherPageButNotPastTheEnds() {
+    fun theNextCoursesComeUnderTheShownOnesUntilTheEnd() {
         api.ids = listOf("a", "b", "c", "d", "e")
         val vm = vm()
-        vm.goTo(3)
-        assertEquals(listOf("e"), vm.state.value.courses.map { it.courseId })
-        assertEquals(3, vm.state.value.page)
+        vm.loadMore()
+        assertEquals(listOf("a", "b", "c", "d"), vm.state.value.courses.map { it.courseId })
+        vm.loadMore()
+        assertEquals(listOf("a", "b", "c", "d", "e"), vm.state.value.courses.map { it.courseId })
         val asked = api.pages.size
-        vm.goTo(4)
-        vm.goTo(0)
-        vm.goTo(3)
-        assertEquals("nothing is asked for a page that does not exist or is already open", asked, api.pages.size)
+        vm.loadMore()
+        assertEquals("nothing is asked after the end", asked, api.pages.size)
     }
 
     @Test
-    fun aPageThatWentAwayShowsTheLastOne() {
+    fun aShorterListIsReadToItsNewEnd() {
         api.ids = listOf("a", "b", "c")
         val vm = vm()
-        vm.goTo(2)
+        vm.loadMore()
         api.ids = listOf("a", "b")
         vm.refresh()
         assertEquals(1, vm.state.value.page)

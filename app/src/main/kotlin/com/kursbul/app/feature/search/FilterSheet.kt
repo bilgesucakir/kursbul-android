@@ -268,7 +268,7 @@ private fun FilterGroups(f: SearchFilters, onChange: (SearchFilters) -> Unit, re
         FilterGroup(stringResource(R.string.group_sports)) {
             Text(text = stringResource(R.string.filter_gender), style = MaterialTheme.typography.labelLarge, color = KursbulTheme.colors.muted)
             SingleChips(
-                listOf(Gender.MALE to stringResource(R.string.gender_male), Gender.FEMALE to stringResource(R.string.gender_female)),
+                listOf(Gender.MALE to stringResource(R.string.filter_gender_male), Gender.FEMALE to stringResource(R.string.filter_gender_female)),
                 f.gender,
                 { onChange(f.copy(gender = it)) },
             )

@@ -183,10 +183,6 @@
     <string name="search_empty_title">No courses found for this search.</string>
     <string name="search_empty_text">Try another word.</string>
     <string name="search_load_error">The courses could not be loaded.</string>
-    <string name="pager_label">Pages</string>
-    <string name="pager_prev">Previous</string>
-    <string name="pager_next">Next</string>
-    <string name="pager_page">Page %1$d</string>
 
     <!-- A course row and the price -->
     <string name="course_not_accepting">Not accepting applications</string>
@@ -387,16 +383,16 @@
         <item quantity="one">Filters, %1$d selected</item>
         <item quantity="other">Filters, %1$d selected</item>
     </plurals>
-    <string name="filters_clear">Clear</string>
+    <string name="filters_clear">Clear filters</string>
     <string name="filters_show_results">Show results</string>
     <string name="filter_remove_cd">Remove filter %1$s</string>
     <string name="sort_label">Sort by</string>
-    <string name="sort_price">Price (low to high)</string>
-    <string name="sort_price_desc">Price (high to low)</string>
+    <string name="sort_price">Price: low to high</string>
+    <string name="sort_price_desc">Price: high to low</string>
     <string name="sort_newest">Newest</string>
     <string name="sort_oldest">Oldest</string>
-    <string name="sort_name_asc">A–Z</string>
-    <string name="sort_name_desc">Z–A</string>
+    <string name="sort_name_asc">Name: A–Z</string>
+    <string name="sort_name_desc">Name: Z–A</string>
     <string name="sort_relevance">Best match</string>
     <string name="group_type">Course type</string>
     <string name="group_branch">Branch</string>
@@ -432,6 +428,8 @@
     <string name="group_period">Period</string>
     <string name="group_sports">Sports courses</string>
     <string name="filter_gender">Who can join</string>
+    <string name="filter_gender_male">Men and boys</string>
+    <string name="filter_gender_female">Women and girls</string>
     <string name="filter_para">Para sport (adapted sport)</string>
     <string name="filter_tryout">Tryout</string>
     <string name="filter_tryout_yes">Tryout required</string>
@@ -563,7 +561,7 @@
     <string name="tag_near_me">Near me, %1$s km</string>
 
     <!-- Profile: account details, Saved courses, Sessions, Delete account (step Android 4) -->
-    <string name="profile_details_title">Account details</string>
+    <string name="profile_details_title">Profile</string>
     <string name="profile_email_verified">Verified</string>
     <string name="profile_email_not_verified">Not verified</string>
     <string name="field_phone">Phone</string>
@@ -576,10 +574,10 @@
     <string name="profile_row_saved_text">The courses you saved</string>
     <string name="profile_row_sessions">Sessions</string>
     <string name="profile_row_sessions_text">The devices you are signed in on</string>
-    <string name="profile_row_security">Password and email</string>
+    <string name="profile_row_security">Security</string>
     <string name="profile_row_notifications">Notification settings</string>
     <string name="profile_row_blocked">Blocked providers</string>
-    <string name="profile_row_data">Download my data</string>
+    <string name="profile_row_data">My data</string>
     <string name="profile_open_cd">Open %1$s</string>
     <string name="delete_title">Delete account</string>
     <string name="delete_text">Your account and everything tied to it (applications, messages, saved courses) is deleted for good.</string>
@@ -1090,6 +1088,7 @@
     <string name="space_no_upcoming">No upcoming events.</string>
     <string name="space_no_past">No past events.</string>
     <string name="space_more">Show more</string>
+    <string name="more_failed">The rest could not be loaded.</string>
     <string name="space_open_link">Open the link</string>
     <string name="space_no_schedule">The organisation has not added a schedule yet.</string>
     <string name="space_no_student">The organisation has not added you as a student yet, so attendance and fees cannot be shown.</string>
@@ -1657,9 +1656,9 @@
     <string name="pap_all_courses">All courses</string>
     <string name="pap_sort_newest">Newest</string>
     <string name="pap_sort_oldest">Oldest</string>
-    <string name="pap_sort_name_asc">Name A–Z</string>
-    <string name="pap_sort_name_desc">Name Z–A</string>
-    <string name="pap_sort_status">By status</string>
+    <string name="pap_sort_name_asc">Applicant: A–Z</string>
+    <string name="pap_sort_name_desc">Applicant: Z–A</string>
+    <string name="pap_sort_status">Status</string>
     <string name="pap_unseen">Not seen</string>
     <string name="pap_load_error">Applications could not be loaded.</string>
     <string name="pap_empty_title">No applications yet.</string>
@@ -2638,8 +2637,8 @@
     <!-- Kurum › Mesajlar -->
     <string name="pmsg_sort_newest">Newest</string>
     <string name="pmsg_sort_oldest">Oldest</string>
-    <string name="pmsg_sort_name_asc">By name (A–Z)</string>
-    <string name="pmsg_sort_name_desc">By name (Z–A)</string>
+    <string name="pmsg_sort_name_asc">Name: A–Z</string>
+    <string name="pmsg_sort_name_desc">Name: Z–A</string>
     <string name="pmsg_load_error">Could not load the conversations.</string>
     <string name="pmsg_empty_title">No messages yet.</string>
     <string name="pmsg_empty_text">You can write to applicants from an application\'s page; users can also write to you from your course page.</string>

@@ -13,6 +13,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -50,6 +53,7 @@ import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.ExcelButton
 import com.kursbul.app.ui.components.QuietPill
 import com.kursbul.app.ui.components.SecondaryButton
+import com.kursbul.app.ui.components.SegmentedSwitch
 import com.kursbul.app.ui.components.optional
 import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.readMore
@@ -231,10 +235,12 @@ fun EquipmentScreen(
     onAction: (String, ItemAction) -> Unit,
     onOverdue: () -> Unit,
     onImport: () -> Unit,
+    onOpenStudent: (String) -> Unit,
+    onTakeBack: (itemId: String, loanId: String) -> Unit,
 ) {
     val vm = appViewModel(key = "equipment-$providerId") { c, _ -> EquipmentListViewModel(providerId, c.equipmentAdmin) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val colors = KursbulTheme.colors
+    var loans by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(refreshKey) { if (refreshKey > 0) vm.refresh() }
     LaunchedEffect(state.createdId) { state.createdId?.let { vm.createdShown(); vm.refresh(); onOpen(it) } }
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_equipment), onBack) }, quiet = true) {
@@ -242,25 +248,31 @@ fun EquipmentScreen(
         if (!canWrite) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.peq_plan_notice))
         else if (state.adding) AddCard(state, vm, onIncrease = { id -> vm.openAdd(false); onAction(id, ItemAction.INCREASE) })
         else PrimaryButton(text = stringResource(R.string.peq_add), onClick = { vm.openAdd(true) }, icon = R.drawable.ic_plus)
-        if (state.overdueTotal > 0) {
-            QuietPill(
-                text = stringResource(R.string.peq_overdue_count, state.overdueTotal.toInt()),
-                kind = PillKind.DANGER,
-                modifier = Modifier.clickable(role = Role.Button, onClick = onOverdue),
-            )
-        }
-        KursbulTextField(label = stringResource(R.string.peq_search), value = state.search, onValueChange = vm::typing, imeAction = ImeAction.Search, onImeAction = vm::search)
-        if (state.q.isNotEmpty()) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
-        when {
-            state.loading -> LoadingBlock()
-            state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::refresh)
-            state.items.isEmpty() && state.q.isNotEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_filter_title), text = stringResource(R.string.peq_empty_filter_text))
-            state.items.isEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_title), text = stringResource(R.string.peq_empty_text))
-            else -> {
-                Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
-                    state.items.forEach { ItemRow(it, canWrite, onOpen = { onOpen(it.id) }, onAction = { a -> onAction(it.id, a) }) }
+        // Two lists, one at a time: the switch stands above the filters (web EquipmentView)
+        SegmentedSwitch(options = listOf(false to stringResource(R.string.peq_tab_items), true to stringResource(R.string.peq_tab_loans)), selected = loans, onSelect = { loans = it })
+        if (loans) {
+            EquipmentLoans(providerId, canWrite, refreshKey, onOpenStudent, onOpen, onTakeBack)
+        } else {
+            if (state.overdueTotal > 0) {
+                QuietPill(
+                    text = stringResource(R.string.peq_overdue_count, state.overdueTotal.toInt()),
+                    kind = PillKind.DANGER,
+                    modifier = Modifier.clickable(role = Role.Button, onClick = onOverdue),
+                )
+            }
+            KursbulTextField(label = stringResource(R.string.peq_search), value = state.search, onValueChange = vm::typing, imeAction = ImeAction.Search, onImeAction = vm::search)
+            if (state.q.isNotEmpty()) QuietButton(text = stringResource(R.string.pstu_clear), onClick = vm::clear, icon = R.drawable.ic_x_circle)
+            when {
+                state.loading -> LoadingBlock()
+                state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::refresh)
+                state.items.isEmpty() && state.q.isNotEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_filter_title), text = stringResource(R.string.peq_empty_filter_text))
+                state.items.isEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_title), text = stringResource(R.string.peq_empty_text))
+                else -> {
+                    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
+                        state.items.forEach { ItemRow(it, canWrite, onOpen = { onOpen(it.id) }, onAction = { a -> onAction(it.id, a) }) }
+                    }
+                    LoadMore(hasMore = state.page + 1 < state.pages, loaded = state.page, state = state.more, onMore = vm::loadMore)
                 }
-                LoadMore(hasMore = state.page + 1 < state.pages, loaded = state.page, state = state.more, onMore = vm::loadMore)
             }
         }
         ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false) { equipment(providerId) }
@@ -280,7 +292,7 @@ private fun AddCard(state: EquipmentListState, vm: EquipmentListViewModel, onInc
                 error = state.quantityError?.let { stringResource(it) },
                 keyboardType = KeyboardType.Number,
             )
-            KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.note, onValueChange = vm::note, hint = stringResource(R.string.peq_note_hint), singleLine = false)
+            KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.note, onValueChange = vm::note, singleLine = false)
             state.error?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
             state.existing?.let { x ->
                 MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.peq_exists, x.name, x.totalQuantity)) {
@@ -322,7 +334,6 @@ private fun ItemRow(i: EquipmentItem, canWrite: Boolean, onOpen: () -> Unit, onA
                 SecondaryButton(text = stringResource(R.string.peq_increase), onClick = { onAction(ItemAction.INCREASE) }, icon = R.drawable.ic_plus, fill = false, compact = true)
             }
         }
-        if (i.availableQuantity == 0) Text(stringResource(R.string.peq_none_in_storage), style = MaterialTheme.typography.bodySmall, color = colors.error)
     }
 }
 

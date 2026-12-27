@@ -72,21 +72,22 @@ public data class DuesCourseView(
 public data class DuesRecordRequest(
     val studentId: String,
     val period: String? = null,
-    val periodLabel: String? = null,
+    /** The last day of a term (PER_TERM only). */
+    val periodEnd: String? = null,
     val amount: Double? = null,
     val paidOn: String? = null,
     val note: String? = null,
 )
 
 @Serializable
-public data class DuesBulkRequest(val studentIds: List<String>, val period: String? = null, val periodLabel: String? = null, val paidOn: String? = null)
+public data class DuesBulkRequest(val studentIds: List<String>, val period: String? = null, val periodEnd: String? = null, val paidOn: String? = null)
 
-/** One student, up to 36 periods, one record for each; all or nothing. [periodLabels] runs parallel to [periods] (PER_TERM only). */
+/** One student, up to 36 periods, one record for each; all or nothing. [periodEnds] are the last days of the terms, parallel to [periods] (PER_TERM only). */
 @Serializable
 public data class DuesMultiPeriodRequest(
     val studentId: String,
     val periods: List<String>,
-    val periodLabels: List<String>? = null,
+    val periodEnds: List<String>? = null,
     val amount: Double? = null,
     val paidOn: String? = null,
     val note: String? = null,
@@ -112,7 +113,7 @@ public data class DuesReminderRequest(val startDay: Int, val endDay: Int)
  * (403 PLAN_FEATURE_NOT_INCLUDED). A record is never deleted: it is corrected or cancelled with a reason.
  */
 public interface DuesStaff {
-    public suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView
+    public suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String? = null): DuesCourseView
     public suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord
     public suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord
     public suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult
@@ -126,8 +127,8 @@ public interface DuesStaff {
 public class DuesStaffApi(private val api: ApiClient) : DuesStaff {
     private fun base(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId, "dues") + more
 
-    override suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView =
-        api.get(base(providerId, courseId), listOfNotNull(period?.let { "period" to it }))
+    override suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesCourseView =
+        api.get(base(providerId, courseId), listOfNotNull(period?.let { "period" to it }, periodEnd?.let { "periodEnd" to it }))
 
     override suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord = api.get(base(providerId, courseId, duesId))
 

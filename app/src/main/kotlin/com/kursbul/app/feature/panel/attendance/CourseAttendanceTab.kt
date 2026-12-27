@@ -267,7 +267,6 @@ private fun AttendanceFormView(state: CourseAttendanceState, form: AttendanceFor
                             value = r.note,
                             onValueChange = { vm.editNote(r.studentId, it) },
                             error = if (r.studentId in form.notesTooLong) stringResource(R.string.pat_note_too_long, AttendanceRules.NOTE_MAX) else null,
-                            hint = stringResource(R.string.pat_note_hint),
                             singleLine = false,
                         )
                     } else if (r.note.isNotBlank()) {

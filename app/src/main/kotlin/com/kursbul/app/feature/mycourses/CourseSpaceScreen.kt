@@ -523,6 +523,16 @@ private fun DueRow(due: DuesDue, currency: String?, locale: Locale) {
     }
 }
 
+/** Whole months by their names ("Mart 2026 – Mayıs 2026"), other periods by their days. */
+@Composable
+private fun paidPeriod(p: DuesPayment): String {
+    val start = p.periodStart
+    val end = p.periodEnd
+    if (start == null || end == null || !com.kursbul.core.panel.DuesRules.wholeMonths(start, end)) return period(start, end)
+    val format = DateTimeFormatter.ofPattern("LLLL yyyy", LocalConfiguration.current.locales[0])
+    return listOf(start, end).map { LocalDate.parse(it).format(format) }.distinct().joinToString(" – ")
+}
+
 @Composable
 private fun PaymentRow(p: DuesPayment, currency: String?, locale: Locale) {
     val colors = KursbulTheme.colors
@@ -530,7 +540,7 @@ private fun PaymentRow(p: DuesPayment, currency: String?, locale: Locale) {
         modifier = Modifier.fillMaxWidth().background(colors.field, KursbulShapes.control).padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
         horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(p.periodLabel ?: period(p.periodStart, p.periodEnd), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
+            Text(p.periodLabel ?: paidPeriod(p), style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
             Text(stringResource(R.string.space_dues_paid_on, day(p.paidOn)), style = MaterialTheme.typography.bodySmall, color = colors.muted)
         }
         Text(PriceFormat.money(p.amount, currency, locale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Black), color = colors.ink)

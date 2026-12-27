@@ -7,12 +7,11 @@ import java.time.ZoneId
 
 /**
  * Aidat rules (web `duesPeriod.ts` and `duesForm.ts`). The period follows the course's billing period: a month (MONTHLY), twelve
- * months (YEARLY), a start day (PER_TERM), a lesson day (PER_SESSION) or none (ONE_TIME). All values are "yyyy-MM-dd".
+ * months (YEARLY), the months the kurum picks (PER_TERM), a lesson day (PER_SESSION) or none (ONE_TIME). All values are "yyyy-MM-dd".
  */
 public object DuesRules {
     public const val NOTE_MAX: Int = 500
     public const val REASON_MAX: Int = 500
-    public const val LABEL_MAX: Int = 60
     public const val MAX_PERIODS: Int = 36
     private const val MONTHS_AHEAD = 24L
     public val EARLIEST: LocalDate = LocalDate.of(2000, 1, 1)
@@ -37,6 +36,28 @@ public object DuesRules {
         Picker.DATE -> date.toString()
         Picker.NONE -> null
     }
+
+    /** A term is at most this many months long (the API refuses a longer one). */
+    private const val TERM_MONTHS = 24L
+
+    /** "2026-05-01" -> "2026-05-31". */
+    public fun endOfMonth(day: String): String? = runCatching { LocalDate.parse(day) }.getOrNull()?.let { it.withDayOfMonth(it.lengthOfMonth()).toString() }
+
+    /** Does a term from [start] (the 1st of a month) to [end] (the last day of a month) make sense? */
+    public fun termAllowed(start: String, end: String, today: LocalDate): Boolean =
+        allowed(BillingPeriod.PER_TERM, start, today) && end > start && LocalDate.parse(end) < LocalDate.parse(start).plusMonths(TERM_MONTHS)
+
+    /** The end after the start moved: the term keeps its length. */
+    public fun movedEnd(oldStart: String, end: String, start: String): String {
+        val months = java.time.temporal.ChronoUnit.MONTHS.between(java.time.YearMonth.from(LocalDate.parse(oldStart)), java.time.YearMonth.from(LocalDate.parse(end)))
+        return java.time.YearMonth.from(LocalDate.parse(start)).plusMonths(maxOf(0L, months)).atEndOfMonth().toString()
+    }
+
+    /** Do two terms share a day? */
+    public fun overlap(aStart: String, aEnd: String, bStart: String, bEnd: String): Boolean = aStart <= bEnd && bStart <= aEnd
+
+    /** A term of whole months is shown by its months, another one by its days. */
+    public fun wholeMonths(start: String, end: String): Boolean = start.endsWith("-01") && end == endOfMonth(end)
 
     public fun canStep(b: BillingPeriod?): Boolean = b == BillingPeriod.MONTHLY || b == BillingPeriod.YEARLY
 

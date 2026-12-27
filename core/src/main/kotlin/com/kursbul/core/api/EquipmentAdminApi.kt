@@ -82,6 +82,24 @@ public interface EquipmentAdmin {
     /** Loans and adjustments, newest first. */
     public suspend fun history(providerId: String, itemId: String, page: Int): EquipmentPage<EquipmentHistoryEntry>
     public suspend fun overdue(providerId: String, page: Int): EquipmentPage<EquipmentLoan>
+    /** Who holds what in the whole kurum. */
+    public suspend fun allLoans(providerId: String, filter: EquipmentLoanFilter, page: Int): EquipmentPage<EquipmentLoan>
+    /** The items by name, for the filter of the loans. */
+    public suspend fun choices(providerId: String): List<EquipmentItem>
+}
+
+public enum class EquipmentLoanStatus { OPEN, LATE, CLOSED, ALL }
+public enum class EquipmentLoanSort { GIVEN_DESC, GIVEN_ASC, EXPECTED_ASC, EXPECTED_DESC, ITEM_ASC, ITEM_DESC, STUDENT_ASC, STUDENT_DESC, QUANTITY_DESC, QUANTITY_ASC }
+
+/** What "Verilenler" shows; it opens on what is with the students now. */
+public data class EquipmentLoanFilter(
+    val itemId: String? = null,
+    val q: String = "",
+    val status: EquipmentLoanStatus = EquipmentLoanStatus.OPEN,
+    val sort: EquipmentLoanSort = EquipmentLoanSort.GIVEN_DESC,
+) {
+    /** The order is not a filter. */
+    val narrowed: Boolean get() = itemId != null || q.isNotBlank() || status != EquipmentLoanStatus.OPEN
 }
 
 public class EquipmentAdminApi(private val api: ApiClient) : EquipmentAdmin {
@@ -106,4 +124,17 @@ public class EquipmentAdminApi(private val api: ApiClient) : EquipmentAdmin {
     override suspend fun history(providerId: String, itemId: String, page: Int): EquipmentPage<EquipmentHistoryEntry> =
         api.get(base(providerId, itemId, "history"), paging(page))
     override suspend fun overdue(providerId: String, page: Int): EquipmentPage<EquipmentLoan> = api.get(base(providerId, "overdue"), paging(page))
+    override suspend fun allLoans(providerId: String, filter: EquipmentLoanFilter, page: Int): EquipmentPage<EquipmentLoan> = api.get(
+        base(providerId, "loans"),
+        listOfNotNull(
+            filter.itemId?.let { "itemId" to it },
+            filter.q.trim().takeIf { it.isNotEmpty() }?.let { "q" to it.take(100) },
+            // A late loan is an open one
+            "status" to (if (filter.status == EquipmentLoanStatus.LATE) EquipmentLoanStatus.OPEN else filter.status).name,
+            "overdueOnly" to (filter.status == EquipmentLoanStatus.LATE).toString(),
+            "sort" to filter.sort.name,
+        ) + paging(page),
+    )
+    override suspend fun choices(providerId: String): List<EquipmentItem> =
+        api.get<EquipmentPage<EquipmentItem>>(base(providerId), listOf("sort" to "NAME_ASC") + paging(0, 200)).items
 }

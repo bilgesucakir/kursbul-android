@@ -140,7 +140,7 @@ internal fun DuesHistoryCard(state: StudentHistoryState, vm: StudentHistoryViewM
                         pill = stringResource(if (cancelled) R.string.pdu_status_cancelled else R.string.pdp_paid),
                         kind = if (cancelled) PillKind.DANGER else PillKind.SUCCESS,
                     )
-                    Muted(periodWords(r.billingPeriod, r.periodStart, r.periodLabel))
+                    Muted(periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd))
                     Text(PriceFormat.money(r.amount, "TRY", locale), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.Bold), color = KursbulTheme.colors.ink)
                     Muted(stringResource(R.string.phis_paid_on, day(r.paidOn)))
                 }

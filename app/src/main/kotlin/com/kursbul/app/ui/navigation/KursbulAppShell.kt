@@ -216,6 +216,8 @@ fun KursbulAppShell(
                                         onAction = { id, a -> navController.navigate("${tab.route}-$PANEL_EQUIPMENT/$id?action=${a.name}") },
                                         onOverdue = { navController.navigate("${tab.route}-$PANEL_EQUIPMENT_OVERDUE") },
                                         onImport = { navController.navigate("${tab.route}-$PANEL_EQUIPMENT_IMPORT") },
+                                        onOpenStudent = { sid -> navController.navigate("${tab.route}-$PANEL_STUDENT/$sid") },
+                                        onTakeBack = { item, loan -> navController.navigate("${tab.route}-$PANEL_EQUIPMENT/$item?loan=$loan") },
                                     )
                                 } else if (page == PanelPage.STUDENTS && ready != null) {
                                     val refresh by backStack.savedStateHandle.getStateFlow(STUDENTS_REFRESH, 0).collectAsState()

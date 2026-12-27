@@ -96,7 +96,7 @@ fun EquipmentItemScreen(
                     if (state.giving != null) GiveCard(state, item, vm)
                     PanelGroupCard(title = stringResource(R.string.peq_edit_title), tone = PanelTone.EDUCATION) {
                         KursbulTextField(label = stringResource(R.string.peq_name), value = state.name, onValueChange = vm::name)
-                        KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.note, onValueChange = vm::note, hint = stringResource(R.string.peq_note_hint), singleLine = false)
+                        KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.note, onValueChange = vm::note, singleLine = false)
                         SecondaryButton(text = stringResource(R.string.pinfo_save), onClick = vm::save, enabled = state.dirty && !state.working, icon = R.drawable.ic_check)
                     }
                 }
@@ -231,7 +231,7 @@ private fun GiveCard(state: EquipmentItemState, item: EquipmentItem, vm: Equipme
                 min = runCatching { LocalDate.parse(f.givenOn) }.getOrNull(), error = state.error(EXPECTED),
             )
         }
-        KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = f.note, onValueChange = vm::giveNote, hint = stringResource(R.string.peq_note_hint), singleLine = false)
+        KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = f.note, onValueChange = vm::giveNote, singleLine = false)
         Text(stringResource(R.string.peq_all_or_nothing), style = MaterialTheme.typography.bodySmall, color = colors.muted)
         state.error(GENERAL)?.let { MessageBox(kind = MessageKind.ERROR, text = it) }
         PrimaryButton(text = stringResource(R.string.peq_give), onClick = vm::confirmGive, busy = state.working, icon = R.drawable.ic_apply)
@@ -376,7 +376,7 @@ private fun StockDialogView(state: EquipmentItemState, d: StockDialog, vm: Equip
                     typed?.let { NewTotal(item.totalQuantity + EquipmentRules.delta(reason, it, item.totalQuantity)) }
                     }
                 }
-                KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.stockNote, onValueChange = vm::stockNote, hint = stringResource(R.string.peq_note_hint), singleLine = false)
+                KursbulTextField(label = optional(stringResource(R.string.peq_note)), value = state.stockNote, onValueChange = vm::stockNote, singleLine = false)
                 state.error(GENERAL)?.let { MessageBox(kind = MessageKind.ERROR, text = it) }
             }
         },

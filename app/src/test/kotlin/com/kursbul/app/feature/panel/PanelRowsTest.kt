@@ -6,6 +6,7 @@ import com.kursbul.app.feature.panel.dues.CourseDuesViewModel
 import com.kursbul.app.feature.panel.dues.DuesNotice
 import com.kursbul.app.feature.panel.dues.SeveralProblem
 import com.kursbul.app.feature.panel.equipment.EquipmentItemViewModel
+import com.kursbul.app.feature.panel.equipment.EquipmentLoansViewModel
 import com.kursbul.app.feature.panel.students.StudentViewModel
 import com.kursbul.app.testing.MainDispatcherRule
 import com.kursbul.core.api.ApiError
@@ -22,6 +23,9 @@ import com.kursbul.core.api.EquipmentAdmin
 import com.kursbul.core.api.EquipmentAdjust
 import com.kursbul.core.api.EquipmentItem
 import com.kursbul.core.api.EquipmentLoan
+import com.kursbul.core.api.EquipmentLoanFilter
+import com.kursbul.core.api.EquipmentLoanSort
+import com.kursbul.core.api.EquipmentLoanStatus
 import com.kursbul.core.api.EquipmentPage
 import com.kursbul.core.api.EquipmentReturn
 import com.kursbul.core.api.EquipmentStockResult
@@ -54,7 +58,8 @@ class PanelRowsTest {
         val bulks = mutableListOf<DuesBulkRequest>()
         val several = mutableListOf<DuesMultiPeriodRequest>()
         var failOn: String? = null
-        override suspend fun course(providerId: String, courseId: String, period: String?): DuesCourseView = view
+        var asked: Pair<String?, String?>? = null
+        override suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesCourseView = view.also { asked = period to periodEnd }
         override suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord = DuesRecord(duesId)
         override suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord = DuesRecord("r").also { records += body }
         override suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult {
@@ -140,6 +145,36 @@ class PanelRowsTest {
     fun aRowOfTheStudentPageOpensThatRecord() {
         val vm = CourseDuesViewModel("p", "c", FakeDues(DuesCourseView()), BillingPeriod.MONTHLY, null, canWrite = true, openRecord = "r9")
         assertEquals("r9", vm.state.value.open?.record?.id)
+    }
+
+    @Test
+    fun aTermIsSentAsItsMonths() {
+        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali)))
+        val vm = CourseDuesViewModel("p", "c", api, BillingPeriod.PER_TERM, 1200.0, canWrite = true)
+        val start = checkNotNull(vm.state.value.period)
+        val third = java.time.LocalDate.parse(start).plusMonths(2).toString()
+        vm.pickTermEnd(third)
+        val end = checkNotNull(DuesRules.endOfMonth(third))
+        assertEquals(start to end, api.asked)
+        vm.toggle("s1")
+        vm.saveBulk()
+        assertEquals(end, api.bulks.single().periodEnd)
+    }
+
+    @Test
+    fun lateLoansAreOpenOnesAndClearingKeepsTheOrder() {
+        val asked = mutableListOf<EquipmentLoanFilter>()
+        val api = object : EquipmentAdmin by unused() {
+            override suspend fun choices(providerId: String): List<EquipmentItem> = emptyList()
+            override suspend fun allLoans(providerId: String, filter: EquipmentLoanFilter, page: Int): EquipmentPage<EquipmentLoan> = EquipmentPage<EquipmentLoan>().also { asked += filter }
+        }
+        val vm = EquipmentLoansViewModel("p", api)
+        assertEquals(EquipmentLoanStatus.OPEN, asked.last().status)
+        vm.sort(EquipmentLoanSort.STUDENT_ASC)
+        vm.status(EquipmentLoanStatus.LATE)
+        assertTrue(asked.last().narrowed)
+        vm.clear()
+        assertEquals(EquipmentLoanFilter(sort = EquipmentLoanSort.STUDENT_ASC), asked.last())
     }
 
     private class FakeEquipment : EquipmentAdmin by unused() {

@@ -42,16 +42,18 @@ data class DuesFields(
 /** "Ödendi" for one student. */
 data class QuickRecord(val student: DuesNotRecorded, val fields: DuesFields, val prefill: Double?)
 
-/** "Birkaç dönem" for one student: the chosen [periods], and for a course paid by term their optional [labels]. */
+/** "Birkaç dönem" for one student: the chosen [periods], and for a course paid by term their last days ([ends]). */
 data class SeveralRecord(
     val student: DuesNotRecorded,
     val fields: DuesFields,
     val prefill: Double?,
     val first: String,
+    /** The last day of the term being chosen. */
+    val end: String = "",
     val count: String = "3",
     val day: String = "",
     val periods: List<String> = emptyList(),
-    val labels: Map<String, String> = emptyMap(),
+    val ends: Map<String, String> = emptyMap(),
     val problem: SeveralProblem? = null,
 )
 enum class SeveralProblem { FULL, NOT_ALLOWED, NEED_ONE }
@@ -67,6 +69,8 @@ data class OpenRecord(
 
 data class CourseDuesState(
     val period: String? = null,
+    /** The last day of the term (PER_TERM only). */
+    val periodEnd: String? = null,
     val view: DuesCourseView? = null,
     val loading: Boolean = true,
     val failed: Boolean = false,
@@ -77,8 +81,6 @@ data class CourseDuesState(
     val loadError: ErrorText? = null,
     /** The chosen day or month is out of the allowed range. */
     val periodProblem: Boolean = false,
-    /** The name of a term ("Güz dönemi"), sent with new records of a PER_TERM course. */
-    val label: String = "",
     val onlyMissing: Boolean = false,
     val bulkCount: Int = 0,
     val skipped: List<DuesSkipped> = emptyList(),
@@ -114,7 +116,14 @@ class CourseDuesViewModel(
     openRecord: String? = null,
 ) : ViewModel() {
     val today = DuesRules.today()
-    private val _state = MutableStateFlow(CourseDuesState(period = DuesRules.normalize(billing, today), bulkPaidOn = today.toString()))
+    private val byTerm = billing == BillingPeriod.PER_TERM
+    private val _state = MutableStateFlow(
+        CourseDuesState(
+            period = if (byTerm) today.withDayOfMonth(1).toString() else DuesRules.normalize(billing, today),
+            periodEnd = if (byTerm) DuesRules.endOfMonth(today.toString()) else null,
+            bulkPaidOn = today.toString(),
+        ),
+    )
     val state: StateFlow<CourseDuesState> = _state.asStateFlow()
     private var job: Job? = null
 
@@ -138,9 +147,10 @@ class CourseDuesViewModel(
         job?.cancel()
         if (!quiet) _state.update { it.copy(loading = true, failed = false, loadError = null) }
         val period = _state.value.period
+        val periodEnd = _state.value.periodEnd
         job = viewModelScope.launch {
             try {
-                val v = api.course(providerId, courseId, period)
+                val v = api.course(providerId, courseId, period, periodEnd)
                 _state.update { s ->
                     val r = v.reminder
                     s.copy(
@@ -177,13 +187,24 @@ class CourseDuesViewModel(
         load()
     }
 
-    fun editLabel(v: String) = _state.update { it.copy(label = v.take(DuesRules.LABEL_MAX)) }
+    fun pickTermStart(start: String) {
+        val s = _state.value
+        goToTerm(start, DuesRules.movedEnd(s.period ?: return, s.periodEnd ?: return, start))
+    }
+
+    fun pickTermEnd(month: String) {
+        goToTerm(_state.value.period ?: return, DuesRules.endOfMonth(month) ?: return)
+    }
+
+    private fun goToTerm(start: String, end: String) {
+        if (!DuesRules.termAllowed(start, end, today)) { _state.update { it.copy(periodProblem = true) }; return }
+        _state.update { it.copy(period = start, periodEnd = end, periodProblem = false, selected = emptySet(), notice = null, error = null, skipped = emptyList()) }
+        load()
+    }
+
     fun showOnlyMissing(on: Boolean) = _state.update { it.copy(onlyMissing = on) }
     fun clearNotice() = _state.update { it.copy(notice = null) }
     fun clearError() = _state.update { it.copy(error = null) }
-
-    /** The term's name for a new record; only a course paid by term has one. */
-    private fun labelToSend(s: CourseDuesState): String? = s.label.trim().takeIf { billing == BillingPeriod.PER_TERM && it.isNotEmpty() }
 
     fun canStep(dir: Int): Boolean {
         val p = _state.value.period ?: return false
@@ -224,7 +245,7 @@ class CourseDuesViewModel(
                 providerId, courseId,
                 DuesRecordRequest(
                     q.student.studentId, DuesRules.periodFor(billing, q.student.periodStart, _state.value.period),
-                    periodLabel = labelToSend(_state.value), amount = amount, paidOn = f.paidOn, note = f.note.trim().ifEmpty { null },
+                    periodEnd = _state.value.periodEnd, amount = amount, paidOn = f.paidOn, note = f.note.trim().ifEmpty { null },
                 ),
             )
             _state.update { it.copy(quick = null) }
@@ -237,7 +258,7 @@ class CourseDuesViewModel(
     fun startSeveral(row: DuesNotRecorded) {
         val amount = priceOf(row)
         val first = row.periodStart ?: _state.value.period ?: today.toString()
-        _state.update { it.copy(several = SeveralRecord(row, newFields(amount), amount, first = first), notice = null, error = null) }
+        _state.update { it.copy(several = SeveralRecord(row, newFields(amount), amount, first = first, end = it.periodEnd.orEmpty()), notice = null, error = null) }
     }
     fun cancelSeveral() = _state.update { it.copy(several = null, error = null) }
     fun editSeveral(change: (SeveralRecord) -> SeveralRecord) = _state.update { s -> s.copy(several = s.several?.let(change)) }
@@ -259,7 +280,18 @@ class CourseDuesViewModel(
             else -> DuesRules.merge(m.periods, listOf(key)).let { (list, full) -> m.copy(periods = list, problem = if (full) SeveralProblem.FULL else null) }
         }
     }
-    fun removePeriod(p: String) = editSeveral { it.copy(periods = it.periods - p, labels = it.labels - p, problem = null) }
+
+    fun pickSeveralStart(start: String) = editSeveral { it.copy(first = start, end = DuesRules.movedEnd(it.first, it.end, start), problem = null) }
+    fun pickSeveralEnd(month: String) = editSeveral { it.copy(end = DuesRules.endOfMonth(month) ?: it.end, problem = null) }
+
+    /** Adds the chosen term; one that shares a day with a term in the list is refused. */
+    fun addTerm() = editSeveral { m ->
+        val free = m.periods.none { DuesRules.overlap(m.first, m.end, it, m.ends[it] ?: it) }
+        if (!free || !DuesRules.termAllowed(m.first, m.end, today)) return@editSeveral m.copy(problem = SeveralProblem.NOT_ALLOWED)
+        val (list, full) = DuesRules.merge(m.periods, listOf(m.first))
+        m.copy(periods = list, ends = m.ends + (m.first to m.end), problem = if (full) SeveralProblem.FULL else null)
+    }
+    fun removePeriod(p: String) = editSeveral { it.copy(periods = it.periods - p, ends = it.ends - p, problem = null) }
 
     fun saveSeveral() {
         val m = _state.value.several ?: return
@@ -268,9 +300,9 @@ class CourseDuesViewModel(
             editSeveral { it.copy(fields = f, problem = if (m.periods.isEmpty()) SeveralProblem.NEED_ONE else null) }
             return
         }
-        val names = m.periods.map { m.labels[it].orEmpty().trim() }.takeIf { l -> billing == BillingPeriod.PER_TERM && l.any { it.isNotEmpty() } }
+        val ends = if (byTerm) m.periods.map { m.ends[it] ?: it } else null
         run(DuesNotice.SEVERAL_DONE, onFail = { it }) {
-            val made = api.multiPeriod(providerId, courseId, DuesMultiPeriodRequest(m.student.studentId, m.periods, names, amount, f.paidOn, f.note.trim().ifEmpty { null }))
+            val made = api.multiPeriod(providerId, courseId, DuesMultiPeriodRequest(m.student.studentId, m.periods, ends, amount, f.paidOn, f.note.trim().ifEmpty { null }))
             _state.update { it.copy(several = null, bulkCount = made.size) }
             load(quiet = true)
         }
@@ -295,7 +327,7 @@ class CourseDuesViewModel(
             val skipped = mutableListOf<DuesSkipped>()
             try {
                 for ((period, ids) in groups) {
-                    val res = api.bulk(providerId, courseId, DuesBulkRequest(ids, period, labelToSend(s), s.bulkPaidOn))
+                    val res = api.bulk(providerId, courseId, DuesBulkRequest(ids, period, s.periodEnd, s.bulkPaidOn))
                     added += res.records.size
                     skipped += res.skipped
                 }

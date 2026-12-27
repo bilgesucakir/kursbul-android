@@ -72,12 +72,26 @@ internal fun day(iso: String?): String = iso?.let { runCatching { LocalDate.pars
 private fun month(iso: String): String = runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("LLLL yyyy", TR)).replaceFirstChar { it.titlecase(TR) } }.getOrDefault(iso)
 
 @Composable
-internal fun periodWords(b: BillingPeriod?, start: String?, label: String? = null): String = when {
+internal fun periodWords(b: BillingPeriod?, start: String?, label: String? = null, end: String? = null): String = when {
     b == BillingPeriod.ONE_TIME || start == null -> stringResource(R.string.pdu_one_time)
     b == BillingPeriod.MONTHLY -> month(start)
     b == BillingPeriod.YEARLY -> "${month(start)} – ${month(LocalDate.parse(start).plusMonths(11).toString())}"
-    b == BillingPeriod.PER_TERM && !label.isNullOrBlank() -> "${label.trim()} (${day(start)})"
+    b == BillingPeriod.PER_TERM && !label.isNullOrBlank() -> "${label.trim()} (${termWords(start, end)})"
+    b == BillingPeriod.PER_TERM -> termWords(start, end)
     else -> day(start)
+}
+
+/** "Mart – Mayıs 2026", "Eylül 2026 – Ocak 2027"; an old term without an end is only its first day. */
+internal fun termWords(start: String, end: String?): String {
+    if (end == null || end == start) return day(start)
+    if (!DuesRules.wholeMonths(start, end)) return "${day(start)} – ${day(end)}"
+    val from = month(start)
+    val to = month(end)
+    return when {
+        from == to -> from
+        start.take(4) == end.take(4) -> "${from.substringBeforeLast(' ')} – $to"
+        else -> "$from – $to"
+    }
 }
 
 /**
@@ -204,6 +218,18 @@ private fun MonthFields(value: String, thisYear: Int, onChange: (String) -> Unit
     }
 }
 
+/** The first and the last month of a term. */
+@Composable
+private fun TermFields(start: String, end: String, thisYear: Int, onStart: (String) -> Unit, onEnd: (String) -> Unit) {
+    val colors = KursbulTheme.colors
+    for ((label, value, pick) in listOf(Triple(R.string.pdu_term_start, start, onStart), Triple(R.string.pdu_term_end, end, onEnd))) {
+        Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+            Text(stringResource(label), style = MaterialTheme.typography.labelLarge, color = colors.ink)
+            MonthFields(value, thisYear, pick)
+        }
+    }
+}
+
 @Composable
 private fun PeriodBar(state: CourseDuesState, vm: CourseDuesViewModel) {
     val colors = KursbulTheme.colors
@@ -225,18 +251,20 @@ private fun PeriodBar(state: CourseDuesState, vm: CourseDuesViewModel) {
           if (state.periodProblem) FieldErrorText(stringResource(R.string.pdu_period_not_allowed))
           if (vm.billing == BillingPeriod.YEARLY) Text(periodWords(vm.billing, state.period), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
         }
-        DuesRules.Picker.DATE -> Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+        DuesRules.Picker.DATE -> if (vm.billing == BillingPeriod.PER_TERM) {
+            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
+                TermFields(state.period.orEmpty(), state.periodEnd.orEmpty(), vm.today.year, vm::pickTermStart, vm::pickTermEnd)
+                if (state.periodProblem) FieldErrorText(stringResource(R.string.pdu_period_not_allowed))
+            }
+        } else {
             DateField(
-                label = stringResource(if (vm.billing == BillingPeriod.PER_TERM) R.string.pdu_term_date else R.string.pdu_lesson_date),
+                label = stringResource(R.string.pdu_lesson_date),
                 value = state.period.orEmpty(),
                 onChange = vm::pickDay,
                 min = DuesRules.EARLIEST,
                 max = DuesRules.latest(vm.today),
                 error = if (state.periodProblem) stringResource(R.string.pdu_period_not_allowed) else null,
             )
-            if (vm.billing == BillingPeriod.PER_TERM) {
-                KursbulTextField(label = stringResource(R.string.pdu_term_label), value = state.label, onValueChange = vm::editLabel)
-            }
         }
         DuesRules.Picker.NONE -> Text(stringResource(R.string.pdu_one_time_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
     }
@@ -341,7 +369,7 @@ private fun RecordedSection(records: List<DuesRecord>, vm: CourseDuesViewModel) 
                 }
                 r.note?.takeIf { it.isNotBlank() }?.let { Text(stringResource(R.string.pdu_row_note, it), style = MaterialTheme.typography.bodySmall, color = colors.muted) }
                 if (r.billingPeriod == BillingPeriod.YEARLY || vm.billing == BillingPeriod.PER_TERM || vm.billing == BillingPeriod.PER_SESSION) {
-                    Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+                    Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd), style = MaterialTheme.typography.bodySmall, color = colors.muted)
                 }
             }
         }
@@ -393,7 +421,6 @@ private fun FieldsBlock(f: DuesFields, onChange: ((DuesFields) -> DuesFields) ->
         value = f.note,
         onValueChange = { v -> onChange { it.copy(note = v.take(DuesRules.NOTE_MAX), noteTooLong = false) } },
         error = if (f.noteTooLong) stringResource(R.string.pdu_note_too_long, DuesRules.NOTE_MAX) else null,
-        hint = stringResource(R.string.pdu_note_hint),
         singleLine = false,
     )
 }
@@ -422,13 +449,15 @@ private fun SeveralDialog(m: SeveralRecord, busy: Boolean, error: String?, vm: C
                         keyboardType = KeyboardType.Number,
                     )
                     SecondaryButton(text = stringResource(R.string.pdu_several_run), onClick = vm::addRun, icon = R.drawable.ic_plus)
+                } else if (vm.billing == BillingPeriod.PER_TERM) {
+                    TermFields(m.first, m.end, vm.today.year, vm::pickSeveralStart, vm::pickSeveralEnd)
                 } else {
                     DateField(
                         label = stringResource(R.string.pdu_several_day), value = m.day, onChange = { v -> vm.editSeveral { it.copy(day = v, problem = null) } },
                         min = DuesRules.EARLIEST, max = DuesRules.latest(vm.today),
                     )
                 }
-                SecondaryButton(text = stringResource(R.string.pdu_several_one), onClick = vm::addOne, icon = R.drawable.ic_plus)
+                SecondaryButton(text = stringResource(R.string.pdu_several_one), onClick = if (vm.billing == BillingPeriod.PER_TERM) vm::addTerm else vm::addOne, icon = R.drawable.ic_plus)
                 m.problem?.let {
                     FieldErrorText(
                         when (it) {
@@ -443,16 +472,8 @@ private fun SeveralDialog(m: SeveralRecord, busy: Boolean, error: String?, vm: C
                 for (p in m.periods) {
                     Column(Modifier.fillMaxWidth().background(colors.field, KursbulShapes.quiet).padding(start = KursbulSpacing.s3)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(periodWords(vm.billing, p), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1f))
+                            Text(periodWords(vm.billing, p, end = m.ends[p]), style = MaterialTheme.typography.bodyMedium, color = colors.ink, modifier = Modifier.weight(1f))
                             QuietButton(text = stringResource(R.string.pdu_several_remove), onClick = { vm.removePeriod(p) }, icon = R.drawable.ic_x_circle)
-                        }
-                        if (vm.billing == BillingPeriod.PER_TERM) {
-                            KursbulTextField(
-                                label = stringResource(R.string.pdu_term_label),
-                                value = m.labels[p].orEmpty(),
-                                onValueChange = { v -> vm.editSeveral { it.copy(labels = it.labels + (p to v.take(DuesRules.LABEL_MAX))) } },
-                                modifier = Modifier.padding(end = KursbulSpacing.s3, bottom = KursbulSpacing.s3),
-                            )
                         }
                     }
                 }
@@ -518,7 +539,7 @@ private fun RecordDialog(o: OpenRecord, courseName: String, busy: Boolean, error
                     modifier = Modifier.clickable(role = Role.Button) { onOpenStudent(r.studentId) },
                 )
                 Text(r.courseName.ifBlank { courseName }, style = MaterialTheme.typography.bodyMedium, color = colors.ink)
-                Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+                Text(periodWords(r.billingPeriod, r.periodStart, r.periodLabel, r.periodEnd), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                 when {
                     o.correcting != null -> FieldsBlock(o.correcting, vm::editCorrect)
                     o.cancelling -> {

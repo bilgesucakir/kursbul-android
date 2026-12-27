@@ -54,6 +54,18 @@ class DuesRulesTest {
     }
 
     @Test
+    fun aTermIsWholeMonths() {
+        assertEquals("2026-05-31", DuesRules.endOfMonth("2026-05-01"))
+        assertEquals("2027-02-28", DuesRules.movedEnd("2026-09-01", "2027-01-31", "2026-10-01"))
+        assertEquals(true, DuesRules.termAllowed("2026-03-01", "2026-05-31", today))
+        assertEquals(false, DuesRules.termAllowed("2026-03-01", "2026-02-28", today))
+        assertEquals(false, DuesRules.termAllowed("2026-03-01", "2028-03-31", today))
+        assertEquals(true, DuesRules.overlap("2026-03-01", "2026-05-31", "2026-05-01", "2026-08-31"))
+        assertEquals(false, DuesRules.overlap("2026-03-01", "2026-05-31", "2026-06-01", "2026-08-31"))
+        assertEquals(false, DuesRules.wholeMonths("2026-03-10", "2026-05-31"))
+    }
+
+    @Test
     fun severalPeriods() {
         assertEquals(listOf("2026-11-01", "2026-12-01", "2027-01-01"), DuesRules.run(BillingPeriod.MONTHLY, "2026-11-15", 3))
         assertEquals(listOf("2026-11-15"), DuesRules.run(BillingPeriod.PER_SESSION, "2026-11-15", 3))

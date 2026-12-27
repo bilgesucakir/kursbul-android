@@ -1877,7 +1877,6 @@
     <string name="pat_mark_none">Hiçbirini</string>
     <string name="pat_passive">Pasif öğrenci</string>
     <string name="pat_note">Not (isteğe bağlı)</string>
-    <string name="pat_note_hint">Sağlık bilgisi yazmayın.</string>
     <string name="pat_note_too_long" tools:ignore="PluralsCandidate">Not en çok %1$d karakter olabilir.</string>
     <string name="pat_save">Kaydet</string>
     <string name="pat_delete">Sil</string>
@@ -1892,7 +1891,8 @@
     <string name="pdu_period">Dönem</string>
     <string name="pdu_previous">Önceki</string>
     <string name="pdu_next">Sonraki</string>
-    <string name="pdu_term_date">Dönemin başlangıç tarihi</string>
+    <string name="pdu_term_start">Başlangıç ayı</string>
+    <string name="pdu_term_end">Bitiş ayı</string>
     <string name="pdu_lesson_date">Ders tarihi</string>
     <string name="pdu_load_error">Aidat yüklenemedi.</string>
     <string name="pdu_free_title">Bu kurs ücretsiz</string>
@@ -1935,7 +1935,6 @@
     <string name="pdu_stale">Bu kaydı başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın.</string>
     <string name="pdu_amount">Tutar</string>
     <string name="pdu_note">Not (isteğe bağlı)</string>
-    <string name="pdu_note_hint">Sağlık bilgisi yazmayın.</string>
     <string name="pdu_note_too_long" tools:ignore="PluralsCandidate">Not en çok %1$d karakter olabilir.</string>
     <string name="pdu_quick_title">%1$s: ödendi olarak kaydet</string>
     <string name="pdu_quick_no_price">Bu öğrencinin ücreti bilinmiyor. Tutarı yazın.</string>
@@ -1946,7 +1945,7 @@
     <string name="pdu_cancel_intro">İptal edilen kayıt silinmez; geçmişte görünmeye devam eder ve o dönem yeniden kaydedilebilir.</string>
     <string name="pdu_reason">İptal nedeni</string>
     <string name="pdu_reason_required">İptal nedenini yazın.</string>
-    <string name="pdu_reason_hint">Örneğin yanlış öğrenciye girilmiş. Sağlık bilgisi yazmayın.</string>
+    <string name="pdu_reason_hint">Örneğin yanlış öğrenciye girilmiş.</string>
     <string name="pdu_prefill_was">Kayıt sırasındaki ücret %1$s idi.</string>
     <string name="pdu_no_note">Not yok</string>
     <string name="pdu_recorded_by">Kaydeden</string>
@@ -1964,7 +1963,6 @@
     <string name="pdu_only_missing">Yalnızca kaydı olmayanlar</string>
     <string name="pdu_members_link">Üyeler sekmesi</string>
     <string name="pdu_year_start">Yılın ilk ayı</string>
-    <string name="pdu_term_label">Dönem adı (isteğe bağlı)</string>
     <string name="pdu_period_not_allowed">Bu dönem seçilemez. 2000 yılından önce ya da bugünden iki yıldan fazla sonrası olamaz.</string>
     <string name="pdu_personal">%1$s (kişisel ücret)</string>
     <string name="pdu_not_recorded">Kayıt yok</string>
@@ -2497,13 +2495,11 @@
     <string name="peq_need_student">En az bir öğrenci seçin.</string>
     <string name="peq_no_expected">Beklenen iade: belirtilmemiş</string>
     <string name="peq_none_available">Bu malzemeden depoda hiç yok. Önce Adet artır ile ekleyin ya da öğrencilerden geri alın.</string>
-    <string name="peq_none_in_storage">Depoda yok</string>
     <string name="peq_not_found_text">Bu malzeme bulunamadı ya da silinmiş.</string>
     <string name="peq_not_found_title">Malzeme bulunamadı</string>
     <string name="peq_not_returnable">Geri alınmayacak</string>
     <string name="peq_not_returnable_hint">Öğrencide kalır (örneğin forma); toplam adet azalır.</string>
     <string name="peq_note">Not</string>
-    <string name="peq_note_hint">Sağlık bilgisi yazmayın.</string>
     <string name="peq_open_none">Şu an öğrencide bu malzemeden yok.</string>
     <string name="peq_out">Öğrencilerde</string>
     <string name="peq_outstanding" tools:ignore="PluralsCandidate">Kalan: %1$d adet</string>
@@ -2531,6 +2527,30 @@
     <string name="peq_stale">Bu malzemeyi başka biri değiştirmiş. Son hâli yüklendi; değişikliklerinizi yeniden yapın.</string>
     <string name="peq_stock">Stok</string>
     <string name="peq_student_search">Öğrenci ara</string>
+    <string name="peq_tab_items">Malzemeler</string>
+    <string name="peq_tab_loans">Verilenler</string>
+    <string name="peq_all_items">Tüm malzemeler</string>
+    <string name="peq_loans_search">Malzeme ya da öğrenci adı</string>
+    <string name="peq_loans_empty">Şu an öğrencide malzeme yok.</string>
+    <string name="peq_loans_empty_filter">Filtrelere uyan sonuç yok.</string>
+    <string name="peq_loans_count" tools:ignore="PluralsCandidate">%1$d adet</string>
+    <string name="peq_loans_of_given" tools:ignore="PluralsCandidate">%1$d adet (verilen %2$d)</string>
+    <string name="peq_loan_open">Öğrencide</string>
+    <string name="peq_loan_returned">Geri alındı</string>
+    <string name="peq_loans_open">Şu an öğrencide</string>
+    <string name="peq_loans_late">İadesi geciken</string>
+    <string name="peq_loans_closed">Geri alınan ve geri alınmayacak</string>
+    <string name="peq_loans_all">Tümü</string>
+    <string name="peq_sort_given_desc">Veriliş tarihi: en yeni</string>
+    <string name="peq_sort_given_asc">Veriliş tarihi: en eski</string>
+    <string name="peq_sort_expected_asc">İade tarihi: en yakın</string>
+    <string name="peq_sort_expected_desc">İade tarihi: en uzak</string>
+    <string name="peq_sort_item_asc">Malzeme: A–Z</string>
+    <string name="peq_sort_item_desc">Malzeme: Z–A</string>
+    <string name="peq_sort_student_asc">Öğrenci: A–Z</string>
+    <string name="peq_sort_student_desc">Öğrenci: Z–A</string>
+    <string name="peq_sort_quantity_desc">Adet: azalan</string>
+    <string name="peq_sort_quantity_asc">Adet: artan</string>
     <string name="peq_take_back">Geri al</string>
     <string name="peq_total">Toplam</string>
     <string name="peq_v_date_required">Tarihi seçin.</string>

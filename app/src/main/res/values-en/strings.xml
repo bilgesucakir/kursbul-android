@@ -1870,7 +1870,6 @@
     <string name="pat_mark_none">None</string>
     <string name="pat_passive">Inactive student</string>
     <string name="pat_note">Note (optional)</string>
-    <string name="pat_note_hint">Do not write health information.</string>
     <string name="pat_note_too_long" tools:ignore="PluralsCandidate">A note can be at most %1$d characters.</string>
     <string name="pat_save">Save</string>
     <string name="pat_delete">Delete</string>
@@ -1885,7 +1884,8 @@
     <string name="pdu_period">Period</string>
     <string name="pdu_previous">Previous</string>
     <string name="pdu_next">Next</string>
-    <string name="pdu_term_date">Term start date</string>
+    <string name="pdu_term_start">First month</string>
+    <string name="pdu_term_end">Last month</string>
     <string name="pdu_lesson_date">Lesson date</string>
     <string name="pdu_load_error">Dues could not be loaded.</string>
     <string name="pdu_free_title">This course is free</string>
@@ -1928,7 +1928,6 @@
     <string name="pdu_stale">Someone else changed this record. The latest version is loaded; make your changes again.</string>
     <string name="pdu_amount">Amount</string>
     <string name="pdu_note">Note (optional)</string>
-    <string name="pdu_note_hint">Do not write health information.</string>
     <string name="pdu_note_too_long" tools:ignore="PluralsCandidate">A note can be at most %1$d characters.</string>
     <string name="pdu_quick_title">%1$s: record as paid</string>
     <string name="pdu_quick_no_price">This student\'s price is not known. Type the amount.</string>
@@ -1939,7 +1938,7 @@
     <string name="pdu_cancel_intro">A cancelled record is not deleted; it stays in the history and the period can be recorded again.</string>
     <string name="pdu_reason">Reason</string>
     <string name="pdu_reason_required">Write the reason.</string>
-    <string name="pdu_reason_hint">For example, entered for the wrong student. Do not write health information.</string>
+    <string name="pdu_reason_hint">For example, entered for the wrong student.</string>
     <string name="pdu_prefill_was">The price at recording was %1$s.</string>
     <string name="pdu_no_note">No note</string>
     <string name="pdu_recorded_by">Recorded by</string>
@@ -1957,7 +1956,6 @@
     <string name="pdu_only_missing">Only those without a record</string>
     <string name="pdu_members_link">Members tab</string>
     <string name="pdu_year_start">First month of the year</string>
-    <string name="pdu_term_label">Term name (optional)</string>
     <string name="pdu_period_not_allowed">This period cannot be chosen. It cannot be before 2000 or more than two years from today.</string>
     <string name="pdu_personal">%1$s (personal price)</string>
     <string name="pdu_not_recorded">No record</string>
@@ -2490,13 +2488,11 @@
     <string name="peq_need_student">Pick at least one student.</string>
     <string name="peq_no_expected">Expected back: not set</string>
     <string name="peq_none_available">None of this is in storage. Add more with Add quantity or take some back from students.</string>
-    <string name="peq_none_in_storage">None in storage</string>
     <string name="peq_not_found_text">This equipment was not found or has been deleted.</string>
     <string name="peq_not_found_title">Equipment not found</string>
     <string name="peq_not_returnable">Not taken back</string>
     <string name="peq_not_returnable_hint">The student keeps it (a kit, for example); the total goes down.</string>
     <string name="peq_note">Note</string>
-    <string name="peq_note_hint">Do not write health information.</string>
     <string name="peq_open_none">No student holds this now.</string>
     <string name="peq_out">With students</string>
     <string name="peq_outstanding" tools:ignore="PluralsCandidate">Still out: %1$d</string>
@@ -2524,6 +2520,30 @@
     <string name="peq_stale">Someone else changed this equipment. The latest version is loaded; please make your changes again.</string>
     <string name="peq_stock">Stock</string>
     <string name="peq_student_search">Search students</string>
+    <string name="peq_tab_items">Items</string>
+    <string name="peq_tab_loans">Given out</string>
+    <string name="peq_all_items">All items</string>
+    <string name="peq_loans_search">Item or student name</string>
+    <string name="peq_loans_empty">No equipment is with students right now.</string>
+    <string name="peq_loans_empty_filter">Nothing matches the filters.</string>
+    <string name="peq_loans_count" tools:ignore="PluralsCandidate">Quantity: %1$d</string>
+    <string name="peq_loans_of_given" tools:ignore="PluralsCandidate">Quantity: %1$d (of %2$d given)</string>
+    <string name="peq_loan_open">With the student</string>
+    <string name="peq_loan_returned">Returned</string>
+    <string name="peq_loans_open">With students now</string>
+    <string name="peq_loans_late">Return is late</string>
+    <string name="peq_loans_closed">Returned or given for good</string>
+    <string name="peq_loans_all">All</string>
+    <string name="peq_sort_given_desc">Given on: newest</string>
+    <string name="peq_sort_given_asc">Given on: oldest</string>
+    <string name="peq_sort_expected_asc">Return date: nearest</string>
+    <string name="peq_sort_expected_desc">Return date: furthest</string>
+    <string name="peq_sort_item_asc">Item: A–Z</string>
+    <string name="peq_sort_item_desc">Item: Z–A</string>
+    <string name="peq_sort_student_asc">Student: A–Z</string>
+    <string name="peq_sort_student_desc">Student: Z–A</string>
+    <string name="peq_sort_quantity_desc">Quantity: high to low</string>
+    <string name="peq_sort_quantity_asc">Quantity: low to high</string>
     <string name="peq_take_back">Take back</string>
     <string name="peq_total">Total</string>
     <string name="peq_v_date_required">Pick the date.</string>

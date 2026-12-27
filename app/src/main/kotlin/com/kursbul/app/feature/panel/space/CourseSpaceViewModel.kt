@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.feature.panel.toPanelErrorText
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
 import com.kursbul.core.api.SpaceStaff
 import com.kursbul.core.model.Announcement
 import com.kursbul.core.model.CourseEvent
@@ -37,7 +38,7 @@ data class CourseSpaceState(
     val page: Int = 0,
     val totalPages: Int = 1,
     val loading: Boolean = true,
-    val loadingMore: Boolean = false,
+    val more: MoreState = MoreState.IDLE,
     val failed: Boolean = false,
     val loadError: ErrorText? = null,
     val form: SpaceForm? = null,
@@ -120,16 +121,16 @@ class CourseSpaceViewModel(
 
     fun more() {
         val s = _state.value
-        if (s.loadingMore || !s.hasMore) return
-        _state.update { it.copy(loadingMore = true) }
+        if (s.more == MoreState.LOADING || !s.hasMore) return
+        _state.update { it.copy(more = MoreState.LOADING) }
         viewModelScope.launch {
             try {
                 val (a, e, pages) = fetch(s.view, s.whenFilter, s.page + 1)
-                _state.update { it.copy(announcements = it.announcements + a, events = it.events + e, page = pages.first, totalPages = pages.second, loadingMore = false) }
+                _state.update { it.copy(announcements = it.announcements + a, events = it.events + e, page = pages.first, totalPages = pages.second, more = MoreState.IDLE) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
-                _state.update { it.copy(loadingMore = false, error = e.toPanelErrorText()) }
+                _state.update { it.copy(more = MoreState.FAILED) }
             }
         }
     }

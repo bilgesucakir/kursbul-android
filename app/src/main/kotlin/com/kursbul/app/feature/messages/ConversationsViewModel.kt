@@ -3,6 +3,7 @@ package com.kursbul.app.feature.messages
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.toErrorText
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.Chat
@@ -20,7 +21,8 @@ data class ConversationsUiState(
     val loading: Boolean = true,
     /** A pull to refresh is on its way (the list stays on screen). */
     val refreshing: Boolean = false,
-    val loadingMore: Boolean = false,
+    /** The next rows, asked for when the end of the list comes on screen. */
+    val more: MoreState = MoreState.IDLE,
     val hasMore: Boolean = false,
     val error: ErrorText? = null,
 ) {
@@ -29,7 +31,7 @@ data class ConversationsUiState(
 }
 
 /**
- * Mesajlar, the list (web `useConversationList`): the first page, "Daha fazla göster" pages, a quiet refresh for the poll (the first page put in
+ * Mesajlar, the list (web `useConversationList`): the first page, the next ones while scrolling, a quiet refresh for the poll (the first page put in
  * front of what is loaded, failures ignored) and a pull to refresh. Answers of an older request are dropped.
  */
 class ConversationsViewModel(private val accountId: String, private val chat: Chat) : ViewModel() {
@@ -57,7 +59,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
     fun load() {
         val mine = ++token
         job?.cancel()
-        _state.update { it.copy(loading = true, refreshing = false, error = null) }
+        _state.update { it.copy(loading = true, refreshing = false, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
                 val answer = chat.list(accountId, 0, sort = sort)
@@ -76,7 +78,7 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
     fun pull() {
         val mine = ++token
         job?.cancel()
-        _state.update { it.copy(refreshing = true, error = null) }
+        _state.update { it.copy(refreshing = true, error = null, more = MoreState.IDLE) }
         job = viewModelScope.launch {
             try {
                 val answer = chat.list(accountId, 0, sort = sort)
@@ -93,9 +95,9 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
 
     fun more() {
         val s = _state.value
-        if (s.loadingMore || !s.hasMore || s.loading) return
+        if (s.more == MoreState.LOADING || !s.hasMore || s.loading) return
         val mine = token
-        _state.update { it.copy(loadingMore = true) }
+        _state.update { it.copy(more = MoreState.LOADING) }
         viewModelScope.launch {
             try {
                 val answer = chat.list(accountId, page + 1, sort = sort)
@@ -103,12 +105,12 @@ class ConversationsViewModel(private val accountId: String, private val chat: Ch
                 page += 1
                 _state.update {
                     val have = it.items.mapTo(HashSet()) { c -> c.id }
-                    it.copy(items = it.items + answer.items.filter { c -> c.id !in have }, hasMore = answer.hasMore, loadingMore = false)
+                    it.copy(items = it.items + answer.items.filter { c -> c.id !in have }, hasMore = answer.hasMore, more = MoreState.IDLE)
                 }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                if (mine == token) _state.update { it.copy(loadingMore = false) }
+                if (mine == token) _state.update { it.copy(more = MoreState.FAILED) }
             }
         }
     }

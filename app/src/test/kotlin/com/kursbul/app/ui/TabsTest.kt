@@ -46,7 +46,7 @@ class TabsTest {
         val starter = Membership(state = "ACTIVE", planCode = "STARTER")
         val pro = Membership(state = "ACTIVE", planCode = "PRO")
         assertEquals(
-            listOf(PanelPage.COURSES, PanelPage.APPLICATIONS, PanelPage.MESSAGES, PanelPage.STATS, PanelPage.MEMBERSHIP, PanelPage.INFO, PanelPage.LOCATIONS, PanelPage.SETTINGS),
+            listOf(PanelPage.COURSES, PanelPage.APPLICATIONS, PanelPage.MESSAGES, PanelPage.STATS, PanelPage.MEMBERSHIP, PanelPage.INFO, PanelPage.LOCATIONS, PanelPage.SETTINGS, PanelPage.HELP),
             PanelPage.entries.filter { it.shownFor(starter, "OWNER") },
         )
         assertEquals(PanelPage.entries.toList(), PanelPage.entries.filter { it.shownFor(pro) })
@@ -58,7 +58,7 @@ class TabsTest {
         val starter = Membership(state = "ACTIVE", planCode = "STARTER")
 
         assertEquals(
-            listOf(CourseTab.INFO, CourseTab.SCHEDULE, CourseTab.APPLICATIONS, CourseTab.SPACE, CourseTab.CALENDAR),
+            listOf(CourseTab.INFO, CourseTab.SCHEDULE, CourseTab.CALENDAR, CourseTab.APPLICATIONS, CourseTab.SPACE),
             CourseTab.shownFor(starter),
         )
         assertEquals(CourseTab.entries.toList(), CourseTab.shownFor(Membership(state = "ACTIVE", planCode = "PRO")))

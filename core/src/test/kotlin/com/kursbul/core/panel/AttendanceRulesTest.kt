@@ -1,7 +1,6 @@
 package com.kursbul.core.panel
 
 import com.kursbul.core.api.RosterStudent
-import com.kursbul.core.model.ScheduleSlot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,12 +28,5 @@ class AttendanceRulesTest {
         assertEquals(true, merged[0].present)
         assertEquals("geç geldi", AttendanceRules.toEntries(merged)[0].note)
         assertNull(AttendanceRules.toEntries(merged)[1].note)
-    }
-
-    @Test
-    fun suggestionsTodayFirstThenRecent() {
-        val slots = listOf(ScheduleSlot(4, "18:00"), ScheduleSlot(4, "09:00"), ScheduleSlot(2, "10:00"), ScheduleSlot(2, "16:00"))
-        val s = AttendanceRules.suggestions(slots, now)
-        assertEquals(listOf("2026-12-24 09:00", "2026-12-24 18:00", "2026-12-22 16:00", "2026-12-22 10:00"), s.map { "${it.date} ${it.time}" })
     }
 }

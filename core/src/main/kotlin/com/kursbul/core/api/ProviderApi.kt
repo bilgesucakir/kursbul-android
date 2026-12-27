@@ -38,7 +38,7 @@ public interface Providers {
     public suspend fun courseCounts(providerId: String): CourseCounts
 
     /** One page of the Kurslar list; [status] null is every status. */
-    public suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int): Page<PanelCourse>
+    public suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int, q: String = ""): Page<PanelCourse>
 
     public suspend fun course(providerId: String, courseId: String): ProviderCourse
 
@@ -94,11 +94,12 @@ public class ProviderApi(private val api: ApiClient) : Providers {
 
     override suspend fun courseCounts(providerId: String): CourseCounts = api.get(listOf("providers", providerId, "courses", "counts"))
 
-    override suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int): Page<PanelCourse> =
+    override suspend fun coursePage(providerId: String, status: CourseStatus?, sort: CourseSort, page: Int, size: Int, q: String): Page<PanelCourse> =
         api.get(
             listOf("providers", providerId, "courses"),
             buildList {
                 status?.let { add("status" to it.name) }
+                if (q.isNotBlank()) add("q" to q)
                 add("sort" to sort.name)
                 add("page" to page.toString())
                 add("size" to size.toString())

@@ -90,12 +90,12 @@ import java.time.format.FormatStyle
 enum class CourseTab(val label: Int, val feature: PanelFeature? = null) {
     INFO(R.string.pc_tab_info),
     SCHEDULE(R.string.pc_tab_schedule),
+    CALENDAR(R.string.pc_tab_calendar),
     APPLICATIONS(R.string.pc_tab_applications),
     MEMBERS(R.string.pc_tab_members, PanelFeature.STUDENT_MANAGEMENT),
     ATTENDANCE(R.string.pc_tab_attendance, PanelFeature.ATTENDANCE),
     DUES(R.string.pc_tab_dues, PanelFeature.DUES),
     SPACE(R.string.pc_tab_space),
-    CALENDAR(R.string.pc_tab_calendar),
     ;
 
     companion object {
@@ -129,12 +129,16 @@ fun PanelCourseScreen(
     startTab: CourseTab = CourseTab.INFO,
     /** The yoklama or aidat record to open on that tab (a row of the student page). */
     openRow: String? = null,
+    /** The student a payment is entered for ("Aidat gir" on the Aidat page): first in the course's Aidat list. */
+    openStudent: String? = null,
 ) {
     val starterLimit = if (PlanAccess.isStarter(membership)) PlanAccess.STARTER_MAX_COURSES else null
     val vm = appViewModel(key = "panel-course-$courseId") { c, _ -> PanelCourseViewModel(providerId, courseId, c.providers, starterLimit) }
     val state by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf(if (startTab in CourseTab.shownFor(membership)) startTab else CourseTab.INFO) }
     var confirm by remember { mutableStateOf<CourseAction?>(null) }
+    // The Aidat tab's Kaydet stands at the foot of the page while something is ticked
+    val saveBar = remember { mutableStateOf<(@Composable () -> Unit)?>(null) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     LaunchedEffect(incoming) {
         if (incoming != null) {
@@ -152,6 +156,7 @@ fun PanelCourseScreen(
     PageFrame(
         header = { BackTitleRow(course?.name?.ifBlank { null } ?: stringResource(R.string.pc_unnamed), onBack) },
         quiet = true,
+        footer = { saveBar.value?.invoke() },
     ) {
         when {
             state.loading -> LoadingBlock()
@@ -180,8 +185,8 @@ fun PanelCourseScreen(
                     }
                     CourseTab.APPLICATIONS -> CourseApplicationsTab(providerId, courseId, course.name, onOpenApplication, onOpenConversation)
                     CourseTab.MEMBERS -> CourseMembersTab(providerId, courseId, archived = course.courseStatus == CourseStatus.ARCHIVED, course = course, onOpenStudent = onOpenStudent)
-                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, courseId, course.name, course.scheduleSlots, canWrite = course.courseStatus != CourseStatus.ARCHIVED, openSession = openRow.takeIf { startTab == CourseTab.ATTENDANCE }, onOpenMembers = { tab = CourseTab.MEMBERS })
-                    CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED, onOpenTab = { tab = it }, onOpenStudent = onOpenStudent, openRecord = openRow.takeIf { startTab == CourseTab.DUES })
+                    CourseTab.ATTENDANCE -> CourseAttendanceTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED, openSession = openRow.takeIf { startTab == CourseTab.ATTENDANCE }, onOpenMembers = { tab = CourseTab.MEMBERS })
+                    CourseTab.DUES -> CourseDuesTab(providerId, course, canWrite = course.courseStatus != CourseStatus.ARCHIVED, onOpenTab = { tab = it }, onOpenStudent = onOpenStudent, saveBar = saveBar, openRecord = openRow.takeIf { startTab == CourseTab.DUES }, wanted = openStudent)
                     CourseTab.SPACE -> CourseSpaceTab(
                         providerId, courseId,
                         eventsShown = !PlanAccess.hides(membership, PanelFeature.COURSE_SPACE_EVENTS),

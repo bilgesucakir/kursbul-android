@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,6 +44,7 @@ import com.kursbul.app.feature.applications.gradeText
 import com.kursbul.app.feature.applications.pillKind
 import com.kursbul.app.feature.applications.textRes
 import com.kursbul.app.feature.auth.appViewModel
+import com.kursbul.app.feature.panel.ListTools
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
@@ -124,7 +125,8 @@ private fun ColumnScope.ApplicationsList(
             onOpenConversation(conversation)
         }
     }
-    Filters(state, oneCourse, vm)
+    // Nothing in the list, nothing to filter (owner 2026-12-27)
+    if (state.loading || state.items.isNotEmpty() || state.narrowed) Filters(state, oneCourse, vm)
     when {
         state.loading -> LoadingBlock()
         state.failed -> ErrorState(title = stringResource(R.string.pap_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
@@ -139,16 +141,26 @@ private fun ColumnScope.ApplicationsList(
     }
 }
 
-/** Durum, Sırala and Kurs in one row without labels (owner 2026-12-24); the chosen value is the text. */
+/** Durum and Kurs at the left, Sırala at the right and the applicant's name under them; without labels (owner 2026-12-24). */
 @Composable
 private fun Filters(state: ApplicationsListState, oneCourse: Boolean, vm: PanelApplicationsViewModel) {
     val statusOptions = StatusFilter.OPTIONS.map { it to statusName(it) }
-    val sortOptions = ApplicationSort.entries.map { it to stringResource(it.textRes()) }
     val courseOptions = listOf<Pair<String?, String>>(null to stringResource(R.string.pap_all_courses)) + state.courses.map { it.id to it.name }
-    LazyRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        item(key = "status") { PillDropdown(statusOptions, state.filter, vm::status) }
-        item(key = "sort") { PillDropdown(sortOptions, state.sort, vm::sort) }
-        if (!oneCourse && state.courses.isNotEmpty()) item(key = "course") { PillDropdown(courseOptions, state.courseId, vm::course) }
+    ListTools(
+        sorts = ApplicationSort.entries.map { it to stringResource(it.textRes()) },
+        sort = state.sort,
+        onSort = vm::sort,
+        searchLabel = stringResource(R.string.pap_search),
+        search = state.search,
+        onType = vm::typing,
+        onSearch = vm::search,
+        narrowed = state.narrowed,
+        onClear = vm::clear,
+        // One course shows only the status, which stands on the page
+        active = if (oneCourse) null else listOf(state.filter != PanelApplicationRules.DEFAULT_STATUS, state.courseId != null).count { it },
+    ) {
+        PillDropdown(statusOptions, state.filter, vm::status)
+        if (!oneCourse && state.courses.isNotEmpty()) PillDropdown(courseOptions, state.courseId, vm::course)
     }
 }
 
@@ -202,7 +214,7 @@ fun <T> PillDropdown(options: List<Pair<T, String>>, selected: T, onSelect: (T) 
 
 private val PILL_MAX = 240.dp
 
-/** Name and date, then age and course, then the status. A row nobody has opened yet is tinted, with no dot (owner 2026-12-24). */
+/** Name and date, then age and course, then the status. A dot stands before one nobody has opened yet, with no coloured row (as the web, 2026-12-27). */
 @Composable
 private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen: () -> Unit, onMessage: () -> Unit) {
     val colors = KursbulTheme.colors
@@ -212,17 +224,18 @@ private fun ApplicationRow(a: ProviderApplicationRow, oneCourse: Boolean, onOpen
     val unseen = stringResource(R.string.pap_unseen)
     val grade = a.applicantGrade
     val age = if (a.courseType == CourseType.EDUCATION && grade != null) gradeText(grade, resources) else stringResource(R.string.pap_age_value, a.applicantAge)
-    val date = a.submittedAt?.let { DateTimeFormatter.ofPattern("d MMM", locale).withZone(ZoneId.of("Europe/Istanbul")).format(it) }
+    val date = a.submittedAt?.let { DateTimeFormatter.ofPattern("d MMM yyyy", locale).withZone(ZoneId.of("Europe/Istanbul")).format(it) }
     Column(
         verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
         modifier = Modifier
             .fillMaxWidth()
-            .background(if (a.unseen) colors.primarySoft else colors.surface, KursbulShapes.card)
+            .background(colors.surface, KursbulShapes.card)
             .clickable(role = Role.Button, onClick = onOpen)
             .then(if (a.unseen) Modifier.semantics { contentDescription = "$unseen, $name" } else Modifier)
             .padding(KursbulSpacing.s4),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+            if (a.unseen) Box(Modifier.padding(end = KursbulSpacing.s2).size(KursbulSpacing.s2).background(colors.primary, KursbulShapes.pill))
             Text(
                 text = name,
                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (a.unseen) FontWeight.ExtraBold else FontWeight.Bold),

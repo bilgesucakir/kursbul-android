@@ -108,7 +108,9 @@ Type icons (our own outline set, 24 dp, stroke 2.2): `ic_type_sports` (volleybal
 All inside `PageFrame(quiet = true)`; the parts read `LocalQuietPanel`.
 
 - **Buttons:** `PrimaryButton` blue for saving; `GoButton` sports green with dark text for publish, contact and Excel; `DangerButton(soft = true)` soft red with red text and the circled X on a page, full coral only in dialogs (and "Başvuruya kapat" on the course page). Corners come from `controlShape()`. `SecondaryButton(compact = true)` has narrower sides, for three buttons in one row (Malzeme list). `DangerButton(compact = true)` is a low box close around its text (Engelle in a conversation's head); the tap area stays 48 dp.
-- **Under the header:** a card or a full-width button may overlap the coloured stripe; a small chip may not, so a page that starts with chips has an `s5` space first.
+- **Under the header:** a card or a full-width button may overlap the coloured stripe; a small chip may not, so a page that starts with chips has an `s5` space first. Exception: the sort on kurum Mesajlar, its only tool, stands over the stripe at the left (owner 2026-12-27).
+- **Filters of a kurum list:** one stands on the page, two or more behind "Filtreler" (owner 2026-12-27).
+- **One action on a row card** stands at the right in the middle of the height (`ActionCard`), not on a line of its own.
 - **Messages:** `MessageBox` with an × (`onClose`); success closes by itself. Warning yellow, error coral tint.
 - **Headings:** a small round dot in the page's tone (`SectionCard` / `PanelGroupCard`, `DotHeading`). No dot inside a tinted label.
 - **Labels:** `StatusPill(PillKind)`: green good, red a negative end, yellow waiting for the tryout, grey the rest. `DiscountPill` for İndirim; the menu shows its counts in a badge.

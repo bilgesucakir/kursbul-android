@@ -42,6 +42,7 @@ import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.KursbulTextField
+import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -152,9 +153,7 @@ fun ColumnScope.CourseSpaceTab(providerId: String, courseId: String, eventsShown
             }
         }
     }
-    if (!state.loading && state.hasMore) {
-        SecondaryButton(text = stringResource(R.string.psp_more), onClick = vm::more, enabled = !state.loadingMore, modifier = Modifier.fillMaxWidth())
-    }
+    LoadMore(hasMore = !state.loading && state.hasMore, loaded = state.page, state = state.more, onMore = vm::more)
 
     state.deleting?.let { (view, _, title) ->
         AlertDialog(

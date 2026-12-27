@@ -17,6 +17,8 @@ public data class ProviderApplicationQuery(
     val courseId: String? = null,
     val status: ApplicationStatus? = null,
     val unseen: Boolean? = null,
+    /** A part of the applicant's name. */
+    val q: String = "",
     val sort: ApplicationSort = ApplicationSort.NEWEST,
     val page: Int = 0,
     val size: Int = 10,
@@ -54,6 +56,7 @@ public class ProviderApplicationApi(private val api: ApiClient) : ProviderApplic
             if (oneCourse == null && query.courseId != null) add("courseId" to query.courseId)
             if (query.status != null && query.status != ApplicationStatus.UNKNOWN) add("status" to query.status.name)
             if (query.unseen != null) add("unseen" to query.unseen.toString())
+            if (query.q.isNotBlank()) add("q" to query.q)
             add("sort" to query.sort.name)
             add("page" to query.page.toString())
             add("size" to query.size.toString())

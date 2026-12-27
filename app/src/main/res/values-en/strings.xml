@@ -924,7 +924,6 @@
     <string name="msg_empty_title">You have no messages yet.</string>
     <string name="msg_empty_text">You can write from the page of a course or a provider.</string>
     <string name="msg_empty_action">Find courses</string>
-    <string name="msg_more">Show more</string>
     <string name="msg_loading">Loading…</string>
     <string name="msg_you">You: %s</string>
     <string name="msg_today">Today</string>
@@ -1222,7 +1221,7 @@
     <string name="panel_membership">Membership</string>
     <string name="panel_row_courses">Your courses, drafts and course pages</string>
     <string name="panel_row_students">Student records</string>
-    <string name="panel_row_dues">Monthly dues and payments</string>
+    <string name="panel_row_dues">Unpaid students and entered payments</string>
     <string name="panel_row_equipment">Equipment and loans</string>
     <string name="panel_row_applications">Incoming applications</string>
     <string name="panel_row_messages">Conversations with applicants</string>
@@ -1232,6 +1231,28 @@
     <string name="panel_row_locations">Addresses and map pins</string>
     <string name="panel_row_team">People who manage the provider with you</string>
     <string name="panel_row_settings">Deleting the organisation</string>
+    <string name="phelp_lead">How to use the provider panel</string>
+    <string name="phelp_soon">The step-by-step guides are being written. Below you can see the topics they will cover.</string>
+    <string name="phelp_guides">Step-by-step guides</string>
+    <string name="phelp_faq">Frequently asked questions</string>
+    <string name="phelp_faq_soon">The questions and answers will be here.</string>
+    <string name="phelp_info">Provider details</string>
+    <string name="phelp_info_text">Editing the details, locations and team</string>
+    <string name="phelp_course">Adding and publishing a course</string>
+    <string name="phelp_course_text">Details, schedule and price, calendar</string>
+    <string name="phelp_applications">Applications</string>
+    <string name="phelp_applications_text">Reviewing, accepting and sending messages</string>
+    <string name="phelp_students">Students</string>
+    <string name="phelp_students_text">Adding students and enrolling them in a course</string>
+    <string name="phelp_attendance">Attendance</string>
+    <string name="phelp_attendance_text">Choosing a lesson and taking attendance</string>
+    <string name="phelp_dues">Dues</string>
+    <string name="phelp_dues_text">Entering payments and seeing who has not paid</string>
+    <string name="phelp_equipment">Equipment</string>
+    <string name="phelp_equipment_text">Adding, giving out and taking back equipment</string>
+    <string name="phelp_space">Course space</string>
+    <string name="phelp_space_text">Sharing announcements and events</string>
+    <string name="panel_help">Help</string>
     <string name="panel_soon">This page comes to Android in a later step. For now you can use it in the provider panel at kursbul.app.</string>
     <string name="pnew_title">Add your organisation</string>
     <string name="pnew_submit">Create organisation</string>
@@ -1286,11 +1307,9 @@
     <string name="panel_home_to_membership">Go to membership</string>
     <!-- Kurum paneli Kurslar (Android 5b) -->
     <string name="pc_add">Add course</string>
-    <string name="pc_status_all">All</string>
     <string name="pc_status_published">Published</string>
     <string name="pc_status_draft">Draft</string>
     <string name="pc_status_archived">Archived</string>
-    <string name="pc_filter_count">%1$s %2$d</string>
     <plurals name="pc_plan_count">
         <item quantity="one">%1$d/%2$d course</item>
         <item quantity="other">%1$d/%2$d courses</item>
@@ -1704,6 +1723,7 @@
     <string name="pap_stale">Another manager updated this application. Its current state is below; check your action and try again.</string>
     <string name="pap_not_allowed">This application no longer allows this action. Its current state is below.</string>
     <string name="pap_fix_fields">Please fix the marked fields.</string>
+    <string name="pap_search">Search by applicant name</string>
     <string name="psp_end_date">End date</string>
     <string name="psp_place">Place</string>
     <string name="psp_description">Description</string>
@@ -1737,7 +1757,6 @@
     <string name="psp_empty_past_text">Events whose date has passed are listed here.</string>
     <string name="psp_empty_announcements">No announcements yet</string>
     <string name="psp_empty_announcements_text">When you add an announcement, the course members see it.</string>
-    <string name="psp_more">Show more</string>
     <string name="psp_cancel">Cancel</string>
     <string name="psp_delete">Delete</string>
     <string name="psp_edit">Edit</string>
@@ -1776,7 +1795,6 @@
     <string name="pm_load_error">Members could not be loaded.</string>
     <string name="pm_students_title">Students of this course</string>
     <string name="pm_students_none">No students in this course yet.</string>
-    <string name="pm_students_more">Showing the first 100 students.</string>
     <string name="pm_age" tools:ignore="PluralsCandidate">Age %1$d</string>
     <string name="pm_passive">Inactive</string>
     <string name="pm_code_title">Join code</string>
@@ -1830,7 +1848,6 @@
     <string name="pm_reject_title">Reject the join request for %1$s?</string>
     <string name="pm_reject_text">The person who sent it is told it was rejected.</string>
     <string name="pm_reject_reason_hint">The person who sent the request sees this reason.</string>
-    <string name="pat_student">Student</string>
     <string name="pat_all_students">All students</string>
     <string name="pat_empty_filter_title">No attendance matches your choice</string>
     <string name="pat_empty_filter_text">You can choose other dates or another student.</string>
@@ -1857,17 +1874,12 @@
     <string name="pat_new_title">Take attendance</string>
     <string name="pat_edit_title">Attendance</string>
     <string name="pat_back">Back to attendance</string>
-    <string name="pat_date">Date</string>
-    <string name="pat_time">Time</string>
-    <string name="pat_suggestions">Lesson times</string>
-    <string name="pat_today_at">Today %1$s</string>
     <string name="pat_roster">Students</string>
     <string name="pat_roster_error">The student list could not be loaded.</string>
     <string name="pat_roster_empty_title">No students enrolled on this day</string>
     <string name="pat_roster_empty_text">No student is enrolled in this course on the chosen day. Pick another day or look at the Members tab.</string>
     <string name="pat_tick_hint">Tick the students who came. A student not ticked counts as missed.</string>
     <string name="pat_mark_all">Tick all</string>
-    <string name="pat_mark_none">None</string>
     <string name="pat_passive">Inactive student</string>
     <string name="pat_note">Note (optional)</string>
     <string name="pat_note_too_long" tools:ignore="PluralsCandidate">A note can be at most %1$d characters.</string>
@@ -1879,104 +1891,76 @@
     <string name="pat_t_invalid">Pick a valid date and time.</string>
     <string name="pat_t_future">Attendance can be at most one day ahead.</string>
     <string name="pat_t_past">The date must be after 2000.</string>
+    <string name="pat_lesson_change">Change the lesson</string>
+    <string name="pat_lesson_choose">Choose a lesson to see the students.</string>
+    <string name="pat_lesson_title">Which lesson is it for?</string>
+    <string name="pat_week_earlier">Earlier week</string>
+    <string name="pat_week_later">Later week</string>
+    <string name="pat_week_none">No lessons this week.</string>
+    <string name="pat_week_this">This week (%1$s)</string>
+    <string name="pat_week_last">Last week (%1$s)</string>
+    <string name="pat_lesson_extra">Lesson outside the schedule</string>
+    <string name="pat_lesson_extra_day">Day of the lesson</string>
+    <string name="pat_lesson_no_program">The course has no schedule, so only choose the day.</string>
+    <string name="pat_lesson_taken_open">Attendance taken, open</string>
+    <string name="pat_lesson_taken">Attendance taken</string>
+    <string name="pat_lesson_not_yet">Not started yet</string>
     <string name="pdu_one_time">One-time</string>
-    <string name="pdu_one_time_hint">This course has a one-time price; no period is chosen.</string>
-    <string name="pdu_period">Period</string>
-    <string name="pdu_previous">Previous</string>
-    <string name="pdu_next">Next</string>
     <string name="pdu_term_start">First month</string>
     <string name="pdu_term_end">Last month</string>
     <string name="pdu_lesson_date">Lesson date</string>
     <string name="pdu_load_error">Dues could not be loaded.</string>
     <string name="pdu_free_title">This course is free</string>
-    <string name="pdu_summary" tools:ignore="PluralsCandidate">%1$d students recorded, total %2$s</string>
-    <string name="pdu_missing_title">Not recorded</string>
-    <string name="pdu_empty_text">No student is enrolled in this period. Pick another period or look at the Members tab.</string>
-    <string name="pdu_empty_missing">Everyone is recorded.</string>
+    <string name="pdu_empty_text">Once you add a student to the course, you can enter their payments here.</string>
     <string name="pdu_select_all">Select all</string>
-    <string name="pdu_select_none">Clear selection</string>
     <string name="pdu_price">Price %1$s</string>
     <string name="pdu_no_price">No price</string>
-    <string name="pdu_mark_paid">Paid</string>
-    <string name="pdu_selected" tools:ignore="PluralsCandidate">%1$d students selected</string>
+    <string name="pdu_selected" tools:ignore="PluralsCandidate">%1$d students, %2$d periods, total %3$s</string>
     <string name="pdu_paid_on">Paid on</string>
-    <string name="pdu_bulk_record">Record the selected as paid</string>
-    <string name="pdu_bulk_done" tools:ignore="PluralsCandidate">%1$d records added.</string>
-    <string name="pdu_bulk_none">No new record was added.</string>
-    <string name="pdu_skipped_title">Skipped students</string>
-    <string name="pdu_skip_already">Already recorded for this period.</string>
-    <string name="pdu_skip_other">Not recorded.</string>
-    <string name="pdu_dismiss">Close</string>
-    <string name="pdu_recorded_title">Recorded</string>
     <string name="pdu_paid_on_day">Paid on %1$s</string>
     <string name="pdu_status_cancelled">Cancelled</string>
-    <string name="pdu_different">different amount</string>
     <string name="pdu_reminder_title">Payment reminder</string>
     <string name="pdu_reminder_summary" tools:ignore="PluralsCandidate">Every month from day %1$d to day %2$d</string>
     <string name="pdu_every_month">Every month</string>
     <string name="pdu_between">days</string>
     <string name="pdu_reminder_order">The start day cannot be after the end day.</string>
     <string name="pdu_save">Save</string>
-    <string name="pdu_reminder_help">Students get a reminder on the first day and, without a payment record, on the last day.</string>
+    <string name="pdu_reminder_help">Students get a reminder on the first day; on the last day only those with no payment entered get one.</string>
     <string name="pdu_reminder_saved">Reminder saved.</string>
     <string name="pdu_reminder_removed">Reminder turned off.</string>
-    <string name="pdu_recorded">Record added.</string>
-    <string name="pdu_corrected">Record corrected.</string>
-    <string name="pdu_cancelled">Record cancelled.</string>
-    <string name="pdu_already">This student is already recorded for this period. The list is refreshed.</string>
+    <string name="pdu_corrected">The payment was corrected.</string>
+    <string name="pdu_cancelled">The payment was cancelled.</string>
+    <string name="pdu_already">This student’s payment for this period was already entered. The list is refreshed.</string>
     <string name="pdu_not_enrolled">This student is not enrolled in the chosen period. Check the period.</string>
-    <string name="pdu_stale">Someone else changed this record. The latest version is loaded; make your changes again.</string>
+    <string name="pdu_stale">Someone else changed this payment. The latest version is loaded; make your changes again.</string>
     <string name="pdu_amount">Amount</string>
     <string name="pdu_note">Note (optional)</string>
     <string name="pdu_note_too_long" tools:ignore="PluralsCandidate">A note can be at most %1$d characters.</string>
-    <string name="pdu_quick_title">%1$s: record as paid</string>
-    <string name="pdu_quick_no_price">This student\'s price is not known. Type the amount.</string>
-    <string name="pdu_different_note">This amount differs from the student\'s price; the record is marked “different amount”.</string>
-    <string name="pdu_record_title">Dues record</string>
-    <string name="pdu_correct_title">Correct the record</string>
-    <string name="pdu_cancel_title">Cancel the record</string>
-    <string name="pdu_cancel_intro">A cancelled record is not deleted; it stays in the history and the period can be recorded again.</string>
+    <string name="pdu_record_title">Payment</string>
+    <string name="pdu_correct_title">Correct the payment</string>
+    <string name="pdu_cancel_title">Cancel the payment</string>
+    <string name="pdu_cancel_intro">A cancelled payment is not deleted; it stays in the history and the period can be entered again.</string>
     <string name="pdu_reason">Reason</string>
     <string name="pdu_reason_required">Write the reason.</string>
     <string name="pdu_reason_hint">For example, entered for the wrong student.</string>
-    <string name="pdu_prefill_was">The price at recording was %1$s.</string>
+    <string name="pdu_prefill_was">The price was %1$s when this was entered.</string>
     <string name="pdu_no_note">No note</string>
-    <string name="pdu_recorded_by">Recorded by</string>
+    <string name="pdu_recorded_by">Entered by</string>
     <string name="pdu_updated_by">Last edited by</string>
     <string name="pdu_cancel_reason">Cancel reason</string>
     <string name="pdu_cancelled_by">Cancelled by</string>
-    <string name="pdu_cancelled_note">This record is cancelled and cannot be corrected; record the period again from the list.</string>
+    <string name="pdu_cancelled_note">This payment is cancelled. It cannot be corrected; go back to the list to enter the same period again.</string>
     <string name="pdu_correct">Correct</string>
-    <string name="pdu_cancel_button">Cancel record</string>
-    <string name="pdu_free_text">Free courses keep no new dues records. If you give the course a price, you can keep records here.</string>
-    <string name="pdu_free_old">The dues recorded while the course had a price are listed below, newest first.</string>
-    <string name="pdu_free_none">There are no dues records for this course.</string>
+    <string name="pdu_cancel_button">Cancel payment</string>
+    <string name="pdu_free_text">No payments are entered for free courses. If you give the course a price, you can enter payments here.</string>
+    <string name="pdu_free_old">The payments entered while the course had a price are listed below, newest first.</string>
+    <string name="pdu_free_none">No payments have been entered for this course.</string>
     <string name="pdu_free_link">Schedule and price tab</string>
-    <string name="pdu_skipped_intro">No record was added for these students:</string>
-    <string name="pdu_only_missing">Only those without a record</string>
     <string name="pdu_members_link">Members tab</string>
-    <string name="pdu_year_start">First month of the year</string>
     <string name="pdu_period_not_allowed">This period cannot be chosen. It cannot be before 2000 or more than two years from today.</string>
     <string name="pdu_personal">%1$s (personal price)</string>
-    <string name="pdu_not_recorded">No record</string>
     <string name="pdu_passive">Passive</string>
-    <string name="pdu_row_note">Note: %1$s</string>
     <string name="pdu_deleted_account">deleted account</string>
-    <string name="pdu_several">Several periods</string>
-    <string name="pdu_several_title">%1$s: record several periods together</string>
-    <string name="pdu_several_intro">Each period gets its own record; they are saved together.</string>
-    <string name="pdu_several_first">First period</string>
-    <string name="pdu_several_count">How many periods</string>
-    <string name="pdu_several_run">Add in a row</string>
-    <string name="pdu_several_one">Add the period</string>
-    <string name="pdu_several_day">Date to add</string>
-    <string name="pdu_several_periods">Chosen periods</string>
-    <string name="pdu_several_none">No period chosen yet.</string>
-    <string name="pdu_several_remove">Remove</string>
-    <string name="pdu_several_full" tools:ignore="PluralsCandidate">You can choose at most %1$d periods.</string>
-    <string name="pdu_several_need_one">Choose at least one period.</string>
-    <string name="pdu_several_amount_hint">The amount is recorded separately for every chosen period.</string>
-    <string name="pdu_several_done" tools:ignore="PluralsCandidate">%1$d periods were recorded.</string>
     <string name="pdu_close">Close</string>
     <string name="pdu_amount_empty">Type the amount.</string>
     <string name="pdu_amount_invalid">Type the amount in digits (for example 1250.50).</string>
@@ -1985,6 +1969,34 @@
     <string name="pdu_paid_on_invalid">Pick a valid date.</string>
     <string name="pdu_paid_on_future">The payment date cannot be after today.</string>
     <string name="pdu_paid_on_past">The payment date must be after 2000.</string>
+    <string name="pdu_empty_title">No students in this course</string>
+    <string name="pdu_saved" tools:ignore="PluralsCandidate">Saved %2$d periods for %1$d students.</string>
+    <string name="pdu_window_saved">Payment dates saved.</string>
+    <string name="pdu_window_removed">Payment dates removed.</string>
+    <string name="pdu_window_title">Payment dates</string>
+    <string name="pdu_window_start">First day</string>
+    <string name="pdu_window_end">Last day</string>
+    <string name="pdu_window_required">Choose the first and the last day.</string>
+    <string name="pdu_window_help">The price is expected between these days. Payments after the last day are shown as late.</string>
+    <string name="pdu_fix_first">Correct the fields marked in red.</string>
+    <string name="pdu_some_failed" tools:ignore="PluralsCandidate">%1$d students were not saved. The reason is under the student.</string>
+    <string name="pdu_intro">Tick the periods that were paid, add a note if you like, then save them all together.</string>
+    <string name="pdu_status" tools:ignore="PluralsCandidate">This period: %1$d paid, %2$d unpaid</string>
+    <string name="pdu_all_students">All students</string>
+    <string name="pdu_only_unpaid">Only unpaid</string>
+    <string name="pdu_earlier_unpaid" tools:ignore="PluralsCandidate">%1$d unpaid in earlier periods</string>
+    <string name="pdu_empty_filter">No student matches the filter.</string>
+    <string name="pdu_earlier">Earlier periods</string>
+    <string name="pdu_later">Later periods</string>
+    <string name="pdu_amount_each">Amount for each period</string>
+    <string name="pdu_note_each">Note (saved with each chosen period)</string>
+    <string name="pdu_too_many" tools:ignore="PluralsCandidate">You can select at most %1$d periods for one student at a time.</string>
+    <string name="pdu_no_period">Not in the course in this period</string>
+    <string name="pdu_paid">Paid</string>
+    <string name="pdu_picked">Selected</string>
+    <string name="pdu_coming">Upcoming</string>
+    <string name="pdu_unpaid">Unpaid</string>
+    <string name="pdu_open">Open the payment</string>
     <!-- Kurum › Bilgiler -->
     <string name="pinfo_load_error">Could not load the organisation details.</string>
     <string name="pinfo_save">Save</string>
@@ -2373,30 +2385,41 @@
     <string name="pstu_v_guardian_contact">Enter the guardian\'s phone or e-mail.</string>
     <string name="pstu_v_too_long" tools:ignore="PluralsCandidate">You can enter at most %1$d characters.</string>
     <!-- Kurum › Aidat -->
-    <string name="pdp_status_title">Payment status</string>
-    <string name="pdp_filter_all">All</string>
-    <string name="pdp_filter_paid">Paid on time</string>
-    <string name="pdp_filter_overdue">Overdue</string>
-    <string name="pdp_status_empty">No active student is enrolled in a course with dues.</string>
-    <string name="pdp_status_empty_overdue">No overdue students.</string>
-    <string name="pdp_overdue">Overdue</string>
     <string name="pdp_paid">Paid</string>
-    <string name="pdp_paid_until">Paid up to %1$s</string>
-    <string name="pdp_no_record">No record</string>
-    <string name="pdp_totals_title">Records</string>
     <string name="pdp_from">From</string>
     <string name="pdp_to">To</string>
-    <string name="pdp_range_required">Choose a start and an end date.</string>
-    <string name="pdp_records">Records</string>
     <string name="pc_back_to_list">Back to courses</string>
-    <string name="pdp_range_bad">The start date cannot be after the end date.</string>
-    <string name="pdp_show">Show</string>
-    <string name="pdp_totals_empty">No records in this range.</string>
-    <string name="pdp_total_row">Total</string>
-    <string name="pdp_by_course">By course</string>
-    <string name="pdp_count" tools:ignore="PluralsCandidate">%1$d records</string>
-    <string name="pdp_courses_title">My paid courses</string>
+    <string name="pc_search">Search by course name</string>
+    <string name="pc_empty_search_title">No course matches your search.</string>
+    <string name="pc_empty_search_text">Try another name or show all courses.</string>
     <string name="pdp_courses_none">You have no paid courses. Free courses keep no dues.</string>
+    <string name="pdp_enter">Enter a payment</string>
+    <string name="pdp_tab_unpaid">Unpaid</string>
+    <string name="pdp_tab_payments">Payments</string>
+    <string name="pdp_open_ended">Courses paid per lesson have no fixed payment day, so their students are not listed here. Enter their payments on the Dues tab of the course.</string>
+    <string name="pdp_empty_filter">Nothing matches the filters.</string>
+    <string name="pdp_empty_payments">No payments have been entered yet.</string>
+    <string name="pdp_empty_unpaid">No student has a payment waiting.</string>
+    <string name="pdp_payment_count">Payments</string>
+    <string name="pdp_student_count">Students</string>
+    <string name="pdp_payment_total">Total</string>
+    <string name="pdp_unpaid_total">Total unpaid</string>
+    <string name="pdp_search">Search by student name</string>
+    <string name="pdp_last_paid">Last paid period</string>
+    <string name="pdp_never_paid">No payment</string>
+    <string name="pdp_price">Price</string>
+    <string name="pdp_late">Late</string>
+    <string name="pdp_on_time">On time</string>
+    <string name="pdp_timing">Payment status</string>
+    <string name="pdp_choose_course">Which course is the payment for?</string>
+    <string name="pdp_sort_last_asc">Last payment: oldest</string>
+    <string name="pdp_sort_last_desc">Last payment: newest</string>
+    <string name="pdp_sort_price_asc">Price: low to high</string>
+    <string name="pdp_sort_price_desc">Price: high to low</string>
+    <string name="pdp_sort_paid_desc">Paid on: newest</string>
+    <string name="pdp_sort_paid_asc">Paid on: oldest</string>
+    <string name="pdp_sort_amount_asc">Amount: low to high</string>
+    <string name="pdp_sort_amount_desc">Amount: high to low</string>
     <!-- Kurum › Malzeme -->
     <string name="label_optional">%1$s (optional)</string>
     <string name="cannot_undo">This cannot be undone.</string>
@@ -2763,6 +2786,10 @@
     <string name="phis_give_hint">To give equipment, choose the item on the Equipment page.</string>
     <string name="pstu_keep_discount">Keep the discounted price for this student</string>
     <string name="pstu_keep_discount_hint">The course’s discounted price now is %1$s. If you tick this, the student keeps this price after the discount ends.</string>
+    <string name="pstu_sort_course_asc">Course: A–Z</string>
+    <string name="pstu_sort_course_desc">Course: Z–A</string>
+    <string name="pstu_sort_age_asc">Age: low to high</string>
+    <string name="pstu_sort_age_desc">Age: high to low</string>
     <string name="peq_history_none">No entries yet.</string>
     <string name="peq_history_by">Recorded by %1$s</string>
     <string name="peq_history_given" tools:ignore="PluralsCandidate">%2$d given to %1$s (to be returned)</string>
@@ -2773,6 +2800,8 @@
     <string name="peq_history_adjustment">%1$s %2$s, total %3$d</string>
     <string name="peq_reason_purchased">Purchased</string>
     <string name="peq_reason_import">Loaded from Excel</string>
+    <string name="peq_sort_total_desc">Total: high to low</string>
+    <string name="peq_sort_total_asc">Total: low to high</string>
 
     <!-- Error codes of the kurum panel, the web's words (errors.byCode) -->
     <string name="error_panel_owner_only">Only provider managers can do this.</string>
@@ -2894,16 +2923,16 @@
     <string name="error_panel_invalid_period">The from date cannot be after the to date.</string>
     <string name="error_panel_attendance_not_found">Attendance not found. It may have been deleted.</string>
     <string name="error_panel_attendance_already_exists">This course already has attendance at this time. Choose another time.</string>
-    <string name="error_panel_dues_course_free">A free course keeps no dues.</string>
+    <string name="error_panel_dues_course_free">No payments are entered for a free course.</string>
     <string name="error_panel_dues_reminder_monthly_only">The payment reminder is only for paid monthly courses.</string>
     <string name="error_panel_dues_period_required">Choose the period.</string>
     <string name="error_panel_dues_period_invalid">This period cannot be chosen. It cannot be before 2000 or more than two years from today, and a one-time course has no periods.</string>
     <string name="error_panel_dues_paid_on_invalid">The paid-on day is not valid. It cannot be before 2000 or after today.</string>
     <string name="error_panel_dues_duplicate_student">A student is on the list twice. Reopen the page and try again.</string>
     <string name="error_panel_dues_duplicate_period">The same period is on the list twice. Check the periods.</string>
-    <string name="error_panel_dues_not_found">Dues record not found.</string>
-    <string name="error_panel_dues_already_recorded">This student already has a record for this period. Reopen the page and check the record.</string>
-    <string name="error_panel_dues_cancelled">This record is cancelled; it cannot be corrected or cancelled again.</string>
+    <string name="error_panel_dues_not_found">Payment not found.</string>
+    <string name="error_panel_dues_already_recorded">This student’s payment for this period was already entered. Reopen the page and check it.</string>
+    <string name="error_panel_dues_cancelled">This payment is cancelled; it cannot be corrected or cancelled again.</string>
     <string name="error_panel_tryout_date_in_past">The tryout must be in the future.</string>
     <string name="error_panel_tryout_not_required">This course has no tryouts. You can accept the application directly.</string>
     <string name="error_panel_application_not_found">Application not found.</string>

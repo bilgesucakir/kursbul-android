@@ -188,8 +188,11 @@ fun KursbulAppShell(
                                 } else if (page == PanelPage.DUES && ready != null) {
                                     com.kursbul.app.feature.panel.duespage.DuesPageScreen(
                                         providerId = ready.provider.id,
+                                        canWrite = !com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.DUES),
                                         onBack = { navController.popBackStack() },
-                                        onOpenCourse = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id?tab=${com.kursbul.app.feature.panel.courses.CourseTab.DUES.name}") },
+                                        onOpenCourse = { id -> navController.navigate("${tab.route}-$PANEL_COURSE/$id?tab=$DUES_TAB") },
+                                        onEnter = { id, student -> navController.navigate("${tab.route}-$PANEL_COURSE/$id?tab=$DUES_TAB" + student?.let { "&student=$it" }.orEmpty()) },
+                                        onOpenPayment = { id, dues -> navController.navigate("${tab.route}-$PANEL_COURSE/$id?tab=$DUES_TAB&row=$dues") },
                                         onOpenStudent = { sid -> navController.navigate("${tab.route}-$PANEL_STUDENT/$sid") },
                                     )
                                 } else if (page == PanelPage.MEMBERSHIP && ready != null) {
@@ -279,15 +282,18 @@ fun KursbulAppShell(
                                         onDeleted = { container.panel.reload(); navController.popBackStack() },
                                     )
                                 } else {
-                                    PanelSoonPage(page, onBack = { navController.popBackStack() })
+                                    // Yardım, and any page while the kurum is still loading
+                                    if (page == PanelPage.HELP) com.kursbul.app.feature.panel.help.HelpScreen(onBack = { navController.popBackStack() })
+                                    else PanelSoonPage(page, onBack = { navController.popBackStack() })
                                 }
                             }
                             composable(
-                                "${tab.route}-$PANEL_COURSE/{id}?tab={tab}&row={row}",
+                                "${tab.route}-$PANEL_COURSE/{id}?tab={tab}&row={row}&student={student}",
                                 arguments = listOf(
                                     navArgument("id") { type = NavType.StringType },
                                     navArgument("tab") { type = NavType.StringType; nullable = true; defaultValue = null },
                                     navArgument("row") { type = NavType.StringType; nullable = true; defaultValue = null },
+                                    navArgument("student") { type = NavType.StringType; nullable = true; defaultValue = null },
                                 ),
                             ) { backStack ->
                                 val id = backStack.arguments?.getString("id").orEmpty()
@@ -302,7 +308,7 @@ fun KursbulAppShell(
                                         membership = ready.membership,
                                         onBack = { navController.popBackStack() },
                                         onOpenCopy = { copy ->
-                                            navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}?tab={tab}&row={row}") { inclusive = true } }
+                                            navController.navigate("${tab.route}-$PANEL_COURSE/$copy") { popUpTo("${tab.route}-$PANEL_COURSE/{id}?tab={tab}&row={row}&student={student}") { inclusive = true } }
                                             navController.currentBackStackEntry?.savedStateHandle?.set(COURSE_NOTICE, PanelCourseViewModel.INCOMING_DUPLICATED)
                                         },
                                         onEdit = { navController.navigate("${tab.route}-$PANEL_COURSE_EDIT/$id") },
@@ -313,6 +319,7 @@ fun KursbulAppShell(
                                         onIncomingShown = { backStack.savedStateHandle[COURSE_NOTICE] = null },
                                         startTab = startTab ?: com.kursbul.app.feature.panel.courses.CourseTab.INFO,
                                         openRow = backStack.arguments?.getString("row"),
+                                        openStudent = backStack.arguments?.getString("student"),
                                     )
                                 }
                             }
@@ -791,6 +798,7 @@ private const val COURSE = "course"
 private const val PROVIDER = "provider"
 private const val PANEL_PAGE = "page"
 private const val PANEL_COURSE = "pcourse"
+private val DUES_TAB = com.kursbul.app.feature.panel.courses.CourseTab.DUES.name
 private const val PANEL_COURSE_NEW = "pcourse-new"
 private const val PANEL_COURSE_EDIT = "pcourse-edit"
 private const val PANEL_APPLICATION = "papp"

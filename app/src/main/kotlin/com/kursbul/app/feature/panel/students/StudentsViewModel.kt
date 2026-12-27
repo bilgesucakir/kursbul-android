@@ -39,8 +39,8 @@ data class StudentsState(
     val counts: StudentCounts? = null,
     val courses: List<PanelCourse> = emptyList(),
 ) {
-    /** A filter other than the default status narrows the list. */
-    val narrowed: Boolean get() = query.q.isNotBlank() || query.courseId != null || query.source != null
+    /** Anything but the first view, which is the active students. */
+    val narrowed: Boolean get() = query.status != "ACTIVE" || query.q.isNotBlank() || query.courseId != null || query.source != null
 }
 
 /** Kurum › Öğrenciler (web StudentsView): status tabs with counts, course and source filters, name search, sort; the list grows as the person scrolls. */
@@ -84,11 +84,6 @@ class StudentsViewModel(private val providerId: String, private val api: Student
     fun sort(s: String) = set(_state.value.query.copy(sort = s, page = 0))
     fun typing(v: String) = _state.update { it.copy(search = v.take(100)) }
     fun search() = set(_state.value.query.copy(q = _state.value.search.trim(), page = 0))
-    /** The × of the search chip. */
-    fun clearSearch() {
-        _state.update { it.copy(search = "") }
-        search()
-    }
     fun clear() {
         _state.update { it.copy(search = "") }
         set(StudentQuery(status = "ACTIVE", sort = _state.value.query.sort))

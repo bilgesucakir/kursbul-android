@@ -86,24 +86,6 @@ fun DotHeading(title: String, tone: PanelTone) = Row(verticalAlignment = Alignme
     )
 }
 
-/** A filter in force with an × that takes it away (web `.chip.removable`). */
-@Composable
-fun RemovableChip(text: String, onRemove: () -> Unit) {
-    val colors = KursbulTheme.colors
-    Row(
-        modifier = Modifier
-            .defaultMinSize(minHeight = KursbulSpacing.target)
-            .background(colors.primarySoft, KursbulShapes.pill)
-            .clickable(role = Role.Button, onClickLabel = stringResource(R.string.filter_remove_cd, text), onClick = onRemove)
-            .padding(horizontal = KursbulSpacing.s3),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
-    ) {
-        Text(text = text, style = MaterialTheme.typography.labelLarge, color = colors.primaryText)
-        Icon(painterResource(R.drawable.ic_close), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(16.dp))
-    }
-}
-
 /** A small round number on a filled colour. */
 @Composable
 private fun CountBadge(text: String, fill: Color) = Box(
@@ -151,5 +133,18 @@ fun PanelMenuRow(title: String, text: String, @DrawableRes icon: Int?, tone: Pan
         // what waits there: new applications, coral with dark text (web `.count-badge`)
         if (count != null) CountBadge(count, colors.typeArt)
         Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.faint, modifier = Modifier.size(KursbulSpacing.icon))
+    }
+}
+
+/** A row card: what it says at the left, its one [action] at the right in the middle of the height, not on a line of its own (owner 2026-12-27). */
+@Composable
+fun ActionCard(fill: Color, action: (@Composable () -> Unit)?, content: @Composable ColumnScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().background(fill, KursbulShapes.card).padding(KursbulSpacing.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3),
+    ) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1), content = content)
+        action?.invoke()
     }
 }

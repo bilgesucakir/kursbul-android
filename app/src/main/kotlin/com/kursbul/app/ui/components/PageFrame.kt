@@ -40,7 +40,7 @@ fun PageFrame(
     PageFrame(header = { PageTitle(title) }, modifier = modifier, quiet = quiet, refreshing = refreshing, onRefresh = onRefresh, content = content)
 }
 
-/** A page with its own band content (the title with a bell or a back button next to it). */
+/** A page with its own band content (the title with a bell or a back button next to it). [footer] stays under the scrolling part (a save bar). */
 @Composable
 fun PageFrame(
     header: @Composable ColumnScope.() -> Unit,
@@ -48,10 +48,12 @@ fun PageFrame(
     quiet: Boolean = false,
     refreshing: Boolean = false,
     onRefresh: (() -> Unit)? = null,
+    footer: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     androidx.compose.runtime.CompositionLocalProvider(LocalQuietPanel provides quiet) {
-    Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
+    Refreshable(refreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.weight(1f).fillMaxWidth()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -70,6 +72,8 @@ fun PageFrame(
             Spacer(Modifier.height(KursbulSpacing.s4))
         }
     }
+    }
+    footer?.invoke()
     }
     }
 }

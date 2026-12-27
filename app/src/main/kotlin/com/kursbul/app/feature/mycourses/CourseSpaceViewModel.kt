@@ -3,6 +3,7 @@ package com.kursbul.app.feature.mycourses
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.ui.ErrorText
+import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.toErrorText
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.api.Applications
@@ -60,7 +61,7 @@ data class CourseSpaceUiState(
     /** Another page of announcements / events exists ("Daha fazla göster", as the web); one is on its way. */
     val announcementsMore: Boolean = false,
     val eventsMore: Boolean = false,
-    val loadingMore: Boolean = false,
+    val more: MoreState = MoreState.IDLE,
     val refreshing: Boolean = false,
     /** Kurstan ayrıl: the dialog is open; the row chosen when there are several. */
     val leaving: Boolean = false,
@@ -251,10 +252,10 @@ class CourseSpaceViewModel(
     /** "Daha fazla göster": the next page of the list on screen, added under it. */
     fun loadMore() {
         val s = _state.value
-        if (s.loadingMore) return
+        if (s.more == MoreState.LOADING) return
         val view = s.view
         if (view != SpaceView.ANNOUNCEMENTS && view != SpaceView.EVENTS) return
-        _state.update { it.copy(loadingMore = true) }
+        _state.update { it.copy(more = MoreState.LOADING) }
         viewModelScope.launch {
             try {
                 if (view == SpaceView.ANNOUNCEMENTS) {
@@ -273,9 +274,9 @@ class CourseSpaceViewModel(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
-                // the list stays; the button can be pressed again
+                _state.update { it.copy(more = MoreState.FAILED) }
             } finally {
-                _state.update { it.copy(loadingMore = false) }
+                _state.update { if (it.more == MoreState.LOADING) it.copy(more = MoreState.IDLE) else it }
             }
         }
     }

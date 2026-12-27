@@ -4,20 +4,24 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.panel.applications.MessageApplicantViewModel
 import com.kursbul.app.feature.panel.dues.CourseDuesViewModel
 import com.kursbul.app.feature.panel.dues.DuesNotice
-import com.kursbul.app.feature.panel.dues.SeveralProblem
+import com.kursbul.app.feature.panel.duespage.DuesPageViewModel
 import com.kursbul.app.feature.panel.equipment.EquipmentItemViewModel
 import com.kursbul.app.feature.panel.equipment.EquipmentLoansViewModel
 import com.kursbul.app.feature.panel.students.StudentViewModel
 import com.kursbul.app.testing.MainDispatcherRule
 import com.kursbul.core.api.ApiError
-import com.kursbul.core.api.DuesBulkRequest
-import com.kursbul.core.api.DuesBulkResult
-import com.kursbul.core.api.DuesCourseView
 import com.kursbul.core.api.DuesMultiPeriodRequest
-import com.kursbul.core.api.DuesNotRecorded
+import com.kursbul.core.api.DuesOverview
 import com.kursbul.core.api.DuesRecord
+import com.kursbul.core.api.DuesRecordPage
 import com.kursbul.core.api.DuesRecordRequest
+import com.kursbul.core.api.DuesRecordSort
 import com.kursbul.core.api.DuesStaff
+import com.kursbul.core.api.DuesStatusPage
+import com.kursbul.core.api.DuesStatusSort
+import com.kursbul.core.api.DuesStudent
+import com.kursbul.core.api.DuesStudentPeriod
+import com.kursbul.core.api.DuesStudentsView
 import com.kursbul.core.api.Enrolment
 import com.kursbul.core.api.EquipmentAdmin
 import com.kursbul.core.api.EquipmentAdjust
@@ -36,6 +40,7 @@ import com.kursbul.core.api.StudentDetail
 import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.Conversation
 import com.kursbul.core.panel.DuesRules
+import java.time.LocalDate
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -45,7 +50,7 @@ import org.junit.Test
 import java.lang.reflect.Proxy
 
 /** An API of which only the overridden calls are used; any other one fails, which the view models handle as a load error. */
-private inline fun <reified T : Any> unused(): T =
+internal inline fun <reified T : Any> unused(): T =
     Proxy.newProxyInstance(T::class.java.classLoader, arrayOf(T::class.java)) { _, m, _ -> throw IllegalStateException("unused ${m.name}") } as T
 
 /** The kurum pages brought in line with the web (docs/comparison-investigation-kurum.md): what is sent and what is refused. */
@@ -53,112 +58,138 @@ class PanelRowsTest {
     @get:Rule
     val main = MainDispatcherRule()
 
-    private class FakeDues(private val view: DuesCourseView) : DuesStaff by unused() {
+    private class FakeDues(private val view: DuesStudentsView) : DuesStaff by unused() {
         val records = mutableListOf<DuesRecordRequest>()
-        val bulks = mutableListOf<DuesBulkRequest>()
-        val several = mutableListOf<DuesMultiPeriodRequest>()
-        var failOn: String? = null
+        val sent = mutableListOf<DuesMultiPeriodRequest>()
+        var refuse: Pair<String, Int>? = null
         var asked: Pair<String?, String?>? = null
-        override suspend fun course(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesCourseView = view.also { asked = period to periodEnd }
+        override suspend fun students(providerId: String, courseId: String, period: String?, periodEnd: String?): DuesStudentsView = view.also { asked = period to periodEnd }
         override suspend fun get(providerId: String, courseId: String, duesId: String): DuesRecord = DuesRecord(duesId)
         override suspend fun record(providerId: String, courseId: String, body: DuesRecordRequest): DuesRecord = DuesRecord("r").also { records += body }
-        override suspend fun bulk(providerId: String, courseId: String, body: DuesBulkRequest): DuesBulkResult {
-            if (body.period == failOn) throw ApiError(500, "X")
-            bulks += body
-            return DuesBulkResult(body.studentIds.map { DuesRecord(it) })
-        }
         override suspend fun multiPeriod(providerId: String, courseId: String, body: DuesMultiPeriodRequest): List<DuesRecord> {
-            several += body
+            refuse?.let { (id, status) -> if (id == body.studentId) throw ApiError(status, "DUES_ALREADY_RECORDED") }
+            sent += body
             return body.periods.map { DuesRecord(it) }
         }
     }
 
-    private val ali = DuesNotRecorded("s1", "Ali", periodStart = "2026-03-01")
-    private val ece = DuesNotRecorded("s2", "Ece", periodStart = "2026-09-01")
-    private val can = DuesNotRecorded("s3", "Can", periodStart = "2026-03-01")
-
-    private fun yearly(api: FakeDues) = CourseDuesViewModel("p", "c", api, BillingPeriod.YEARLY, 1200.0, canWrite = true)
+    private val month = DuesRules.today().withDayOfMonth(1)
+    private fun student(id: String, vararg starts: LocalDate) =
+        DuesStudent(id, id, amount = 500.0, periods = starts.map { DuesStudentPeriod(it.toString(), it.plusMonths(1).minusDays(1).toString()) })
+    private fun dues(api: FakeDues, billing: BillingPeriod = BillingPeriod.MONTHLY) = CourseDuesViewModel("p", "c", api, billing, canWrite = true)
 
     @Test
-    fun aYearlyRecordCarriesTheStudentsOwnPeriod() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali)))
-        val vm = yearly(api)
-        vm.startQuick(ali)
-        vm.saveQuick()
-        assertEquals("2026-03-01", api.records.single().period)
-        assertEquals(1200.0, api.records.single().amount)
-        assertEquals(DuesNotice.RECORDED, vm.state.value.notice)
+    fun oneSaveSendsEachStudentWithTheirOwnPeriods() {
+        val ali = student("ali", month.minusMonths(1), month)
+        val ece = student("ece", month)
+        val api = FakeDues(DuesStudentsView(students = listOf(ali, ece)))
+        val vm = dues(api)
+        vm.toggle(ali, month.toString())
+        vm.toggle(ali, month.minusMonths(1).toString())
+        vm.toggle(ece, month.toString())
+        vm.editDraft("ece") { it.copy(amount = "450", note = " elden ") }
+        assertEquals(1450.0, vm.state.value.draftTotal, 0.0)
+        vm.save()
+        assertEquals(listOf(month.minusMonths(1).toString(), month.toString()), api.sent[0].periods)
+        // The student's own price is left to the API
+        assertNull(api.sent[0].amount)
+        assertEquals(450.0, api.sent[1].amount)
+        assertEquals("elden", api.sent[1].note)
+        val s = vm.state.value
+        assertEquals(Triple(DuesNotice.SAVED, 2, 3), Triple(s.notice, s.savedStudents, s.savedPeriods))
+        assertTrue(s.drafts.isEmpty())
     }
 
     @Test
-    fun aBulkRecordGoesInGroupsOfTheSamePeriod() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali, ece, can)))
-        val vm = yearly(api)
+    fun aRefusedStudentStaysTickedWithTheReasonAndTheOthersAreSaved() {
+        val all = listOf(student("ali", month), student("ece", month))
+        val api = FakeDues(DuesStudentsView(students = all)).apply { refuse = "ali" to 409 }
+        val vm = dues(api)
         vm.selectAll(true)
-        vm.saveBulk()
-        assertEquals(mapOf("2026-03-01" to listOf("s1", "s3"), "2026-09-01" to listOf("s2")), api.bulks.associate { it.period to it.studentIds })
-        assertEquals(3, vm.state.value.bulkCount)
+        vm.save()
+        assertEquals("ece", api.sent.single().studentId)
+        assertEquals(1, vm.state.value.refused)
+        assertNotNull(vm.state.value.drafts.getValue("ali").error)
     }
 
     @Test
-    fun aBulkThatStopsHalfwaySaysWhatWasSaved() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali, ece, can))).apply { failOn = "2026-09-01" }
-        val vm = yearly(api)
+    fun aServerErrorStopsTheSaveAndKeepsWhatIsLeft() {
+        val all = listOf(student("ali", month), student("ece", month))
+        val api = FakeDues(DuesStudentsView(students = all)).apply { refuse = "ali" to 500 }
+        val vm = dues(api)
         vm.selectAll(true)
-        vm.saveBulk()
-        assertEquals(2, vm.state.value.bulkCount)
-        assertEquals(DuesNotice.BULK_DONE, vm.state.value.notice)
+        vm.save()
+        assertTrue(api.sent.isEmpty())
+        assertEquals(setOf("ali", "ece"), vm.state.value.drafts.keys)
         assertNotNull(vm.state.value.error)
     }
 
     @Test
-    fun aBulkWithAWrongDaySaysWhy() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali)))
-        val vm = yearly(api)
-        vm.selectAll(true)
-        vm.editBulkPaidOn(DuesRules.today().plusDays(1).toString())
-        vm.saveBulk()
-        assertEquals(DuesRules.PaidOnProblem.FUTURE, vm.state.value.bulkPaidOnProblem)
-        assertTrue(api.bulks.isEmpty())
+    fun aWrongDayIsSaidUnderItsStudentAndNothingIsSent() {
+        val ali = student("ali", month)
+        val api = FakeDues(DuesStudentsView(students = listOf(ali)))
+        val vm = dues(api)
+        vm.toggle(ali, month.toString())
+        vm.editDraft("ali") { it.copy(paidOn = DuesRules.today().plusDays(1).toString()) }
+        vm.save()
+        assertEquals(DuesRules.PaidOnProblem.FUTURE, vm.state.value.drafts.getValue("ali").fields.paidOnProblem)
+        assertTrue(vm.state.value.fixFirst)
+        assertTrue(api.sent.isEmpty())
     }
 
     @Test
-    fun severalPeriodsNeedOneAndAreSentTogether() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(DuesNotRecorded("s1", "Ali"))))
-        val vm = CourseDuesViewModel("p", "c", api, BillingPeriod.MONTHLY, 500.0, canWrite = true)
-        vm.startSeveral(DuesNotRecorded("s1", "Ali"))
-        vm.saveSeveral()
-        assertEquals(SeveralProblem.NEED_ONE, vm.state.value.several?.problem)
-        assertTrue(api.several.isEmpty())
-        vm.editSeveral { it.copy(count = "3") }
-        vm.addRun()
-        val first = DuesRules.today().withDayOfMonth(1)
-        val months = listOf(first, first.plusMonths(1), first.plusMonths(2)).map { it.toString() }
-        assertEquals(months, vm.state.value.several?.periods)
-        vm.saveSeveral()
-        assertEquals(months, api.several.single().periods)
-        assertNull(vm.state.value.several)
-        assertEquals(DuesNotice.SEVERAL_DONE, vm.state.value.notice)
+    fun aOneTimePriceIsSentWithoutAPeriod() {
+        val ali = DuesStudent("ali", "Ali", amount = 900.0, periods = listOf(DuesStudentPeriod()))
+        val api = FakeDues(DuesStudentsView(students = listOf(ali)))
+        val vm = dues(api, BillingPeriod.ONE_TIME)
+        vm.toggle(ali, "once")
+        vm.save()
+        assertEquals("ali", api.records.single().studentId)
+        assertTrue(api.sent.isEmpty())
     }
 
     @Test
-    fun aRowOfTheStudentPageOpensThatRecord() {
-        val vm = CourseDuesViewModel("p", "c", FakeDues(DuesCourseView()), BillingPeriod.MONTHLY, null, canWrite = true, openRecord = "r9")
+    fun aRowOfTheStudentPageOpensThatPayment() {
+        val vm = CourseDuesViewModel("p", "c", FakeDues(DuesStudentsView()), BillingPeriod.MONTHLY, canWrite = true, openRecord = "r9")
         assertEquals("r9", vm.state.value.open?.record?.id)
     }
 
     @Test
     fun aTermIsSentAsItsMonths() {
-        val api = FakeDues(DuesCourseView(notRecorded = listOf(ali)))
-        val vm = CourseDuesViewModel("p", "c", api, BillingPeriod.PER_TERM, 1200.0, canWrite = true)
+        val ali = student("ali", month)
+        val api = FakeDues(DuesStudentsView(students = listOf(ali)))
+        val vm = dues(api, BillingPeriod.PER_TERM)
         val start = checkNotNull(vm.state.value.period)
-        val third = java.time.LocalDate.parse(start).plusMonths(2).toString()
+        val third = LocalDate.parse(start).plusMonths(2).toString()
         vm.pickTermEnd(third)
         val end = checkNotNull(DuesRules.endOfMonth(third))
         assertEquals(start to end, api.asked)
-        vm.toggle("s1")
-        vm.saveBulk()
-        assertEquals(end, api.bulks.single().periodEnd)
+        vm.toggle(ali, start)
+        vm.save()
+        assertEquals(listOf(end), api.sent.single().periodEnds)
+    }
+
+    @Test
+    fun theOtherAidatListKeepsTheCourseAndTheNameOnly() {
+        var records: List<Any?> = emptyList()
+        val api = object : DuesOverview by unused() {
+            override suspend fun unpaid(providerId: String, courseId: String?, q: String, sort: DuesStatusSort, page: Int, size: Int) = DuesStatusPage(overdueStudentCount = 4, overdueAmount = 80.0)
+            override suspend fun records(providerId: String, courseId: String?, q: String, from: String, to: String, sort: DuesRecordSort, page: Int, size: Int) =
+                DuesRecordPage(totalElements = 2, totalAmount = 30.0).also { records = listOf(courseId, q, from, to, sort) }
+        }
+        val vm = DuesPageViewModel("p", api, unused<Providers>())
+        assertEquals(4L to 80.0, vm.state.value.let { it.count to it.sum })
+        vm.show(payments = true)
+        vm.course("c1")
+        vm.typing(" ali ")
+        vm.search()
+        vm.dates("2026-01-01", "2026-02-01")
+        vm.sortPayments(DuesRecordSort.AMOUNT_ASC)
+        assertEquals(listOf("c1", "ali", "2026-01-01", "2026-02-01", DuesRecordSort.AMOUNT_ASC), records)
+        assertEquals(2L to 30.0, vm.state.value.let { it.count to it.sum })
+        vm.show(payments = false)
+        vm.show(payments = true)
+        assertEquals(listOf("c1", "ali", "", "", DuesRecordSort.PAID_ON_DESC), records)
     }
 
     @Test

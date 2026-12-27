@@ -66,9 +66,12 @@ public data class EquipmentPage<T>(val items: List<T> = emptyList(), val page: I
 @Serializable public data class EquipmentGiveResult(val item: EquipmentItem? = null)
 @Serializable public data class EquipmentStockResult(val item: EquipmentItem? = null)
 
+/** The orders of the item list, as the API names them. */
+public enum class EquipmentSort { NAME_ASC, NAME_DESC, TOTAL_DESC, TOTAL_ASC }
+
 /** Kurum › Malzeme (API doc 34). Reads are open; writes need EQUIPMENT (403 PLAN_FEATURE_NOT_INCLUDED). */
 public interface EquipmentAdmin {
-    public suspend fun list(providerId: String, q: String, page: Int): EquipmentPage<EquipmentItem>
+    public suspend fun list(providerId: String, q: String, page: Int, sort: EquipmentSort = EquipmentSort.NAME_ASC): EquipmentPage<EquipmentItem>
     public suspend fun create(providerId: String, body: EquipmentCreate): EquipmentItem
     public suspend fun get(providerId: String, itemId: String): EquipmentItem
     public suspend fun update(providerId: String, itemId: String, body: EquipmentUpdate): EquipmentItem
@@ -106,8 +109,8 @@ public class EquipmentAdminApi(private val api: ApiClient) : EquipmentAdmin {
     private fun base(providerId: String, vararg more: String) = listOf("providers", providerId, "equipment") + more
     private fun paging(page: Int, size: Int = StudentAdmin.LIST_SIZE) = listOf("page" to page.toString(), "size" to size.toString())
 
-    override suspend fun list(providerId: String, q: String, page: Int): EquipmentPage<EquipmentItem> =
-        api.get(base(providerId), listOfNotNull(q.trim().takeIf { it.isNotEmpty() }?.let { "q" to it.take(100) }) + paging(page))
+    override suspend fun list(providerId: String, q: String, page: Int, sort: EquipmentSort): EquipmentPage<EquipmentItem> =
+        api.get(base(providerId), listOfNotNull(q.trim().takeIf { it.isNotEmpty() }?.let { "q" to it.take(100) }, "sort" to sort.name) + paging(page))
     override suspend fun create(providerId: String, body: EquipmentCreate): EquipmentItem = api.post(base(providerId), body)
     override suspend fun get(providerId: String, itemId: String): EquipmentItem = api.get(base(providerId, itemId))
     override suspend fun update(providerId: String, itemId: String, body: EquipmentUpdate): EquipmentItem = api.put(base(providerId, itemId), body)

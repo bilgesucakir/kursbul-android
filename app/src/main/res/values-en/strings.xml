@@ -118,8 +118,8 @@
     <string name="register_password_rule">10–128 characters; at least one letter and one digit.</string>
     <string name="register_accept_terms">I have read and accept the terms of use.</string>
     <string name="register_accept_privacy">I have read the privacy notice.</string>
-    <string name="register_read_terms">Read the terms of use</string>
-    <string name="register_read_privacy">Read the privacy notice</string>
+    <string name="register_read_terms">terms of use</string>
+    <string name="register_read_privacy">privacy notice</string>
     <string name="register_adult_note">You must be 18 or older to open an account.</string>
     <string name="register_have_account">Already have an account?</string>
     <string name="register_login_after_failed">Your sign-up request was received but we could not sign you in automatically. If this email is already registered, sign in with your own password.</string>
@@ -473,6 +473,18 @@
     <string name="finder_step_interest">Interest</string>
     <string name="finder_step_place">Place</string>
     <string name="finder_step_format">Format</string>
+    <string name="finder_step_days">Days</string>
+    <string name="finder_step_budget">Budget</string>
+    <string name="finder_branch_hint">You can pick more than one.</string>
+    <string name="finder_days_question">Which days suit you?</string>
+    <string name="finder_days_hint">You can pick more than one day.</string>
+    <string name="finder_weekdays">Weekdays</string>
+    <string name="finder_weekend">Weekend</string>
+    <string name="finder_budget_question">How much can you spend a month?</string>
+    <string name="finder_budget_hint">Prices are compared by the monthly fee.</string>
+    <string name="finder_budget_up_to">Up to %1$s</string>
+    <string name="finder_trial_title">Trial lesson</string>
+    <string name="finder_trial">With a free trial lesson</string>
     <string name="finder_progress_cd">Question %1$d of %2$d</string>
     <string name="finder_who_question">Who is the course for?</string>
     <string name="finder_who_self">For me</string>
@@ -509,10 +521,9 @@
     <string name="finder_error">The courses could not be loaded right now.</string>
     <string name="finder_empty">We found no course for these answers.</string>
     <string name="finder_empty_hint">To widen the search, you can remove one:</string>
-    <string name="finder_widen_branch">Remove the branch</string>
-    <string name="finder_widen_format">Remove the lesson type</string>
-    <string name="finder_widen_place">Remove the place</string>
-    <string name="finder_widen_age">Remove the age</string>
+    <string name="finder_widen_branch">Branches</string>
+    <string name="finder_widen_format">Lesson type</string>
+    <string name="finder_widen_place">Place</string>
     <string name="course_photo_cd">Photo from %1$s</string>
     <string name="course_unsave">Remove from saved</string>
     <string name="report_action">Report</string>
@@ -757,6 +768,8 @@
     <string name="error_app_duplicate">You already have an active application for this person on this course.</string>
     <string name="error_app_status_changed">The status of the application does not allow this. Refresh the page to see the current status.</string>
     <string name="error_app_limit">You have sent too many applications today (at most 20 in 24 hours). Try again in a while.</string>
+    <string name="error_method_already_linked">A sign-in method of this kind is already linked to your account.</string>
+    <string name="error_last_login_method">It is the only way to sign in to your account, so it cannot be removed.</string>
 
     <!-- Başvurularım: the list -->
     <string name="apps_filter_all">All</string>
@@ -860,6 +873,13 @@
     <string name="profile_edit">Edit</string>
     <string name="profile_edit_cd">Edit account details</string>
     <string name="profile_phone_none">Not added</string>
+    <string name="profile_home_title">Your place of interest</string>
+    <string name="profile_home_hint">Used as the default place in search and for notices about courses near you.</string>
+    <string name="profile_home_none">Not chosen</string>
+    <string name="profile_home_pick_district">Choose a district</string>
+    <string name="profile_home_incomplete">Choose a district together with the city.</string>
+    <string name="profile_language">Email language</string>
+    <string name="profile_language_hint">Every email we send you is in this language.</string>
     <!-- Maps (Search map, course page, provider page) -->
     <string name="search_view_cd">View</string>
     <string name="search_view_list">List</string>
@@ -899,6 +919,8 @@
     <string name="map_locations_cd">Map showing the locations of the provider</string>
     <string name="map_enlarge">Open the map</string>
     <string name="map_close">Close the map</string>
+    <string name="map_directions">Directions</string>
+    <string name="share_action">Share</string>
     <string name="course_transit">Public transport nearby</string>
     <string name="course_transit_distance">%d m</string>
     <string name="course_transit_lines">Lines: %s</string>
@@ -980,7 +1002,22 @@
 
     <!-- Profil settings pages (Android 4, account settings) -->
     <string name="profile_row_security_text">Change your password and email address</string>
-    <string name="profile_row_notifications_text">Choose which emails you get</string>
+    <string name="logins_row_text">Manage your Google and Apple links</string>
+    <string name="logins_title">Sign-in methods</string>
+    <string name="logins_password">Email and password</string>
+    <string name="logins_account">Account: %1$s</string>
+    <string name="logins_unlink">Unlink</string>
+    <string name="logins_unlink_title">Unlink %1$s?</string>
+    <string name="logins_unlink_text">You will no longer be able to sign in with it. It cannot be removed if it is your only way to sign in.</string>
+    <string name="logins_unlinked">Sign-in method unlinked.</string>
+    <string name="logins_add_title">Add a sign-in method</string>
+    <string name="logins_link_google">Link a Google account</string>
+    <string name="logins_linked">Sign-in method linked.</string>
+    <string name="logins_all_linked">Google and Apple are already linked.</string>
+    <string name="logins_apple_elsewhere">You can link an Apple account on kursbul.app.</string>
+    <string name="logins_no_google">There is no Google account on your phone. Add one in the phone settings first.</string>
+    <string name="logins_load_error">Your sign-in methods could not be loaded.</string>
+    <string name="profile_row_notifications_text">Choose which notifications you get</string>
     <string name="profile_row_interests">Interests</string>
     <string name="profile_row_interests_text">The branches you follow</string>
     <string name="profile_row_data_text">Your account’s data in one file</string>
@@ -1021,6 +1058,9 @@
     <string name="prefs_manager_application_status">Application status updates</string>
     <string name="prefs_new_message">New message</string>
     <string name="prefs_user_dues_reminder">Fee reminders</string>
+    <string name="prefs_phone_title">Phone notifications</string>
+    <string name="prefs_new_course_match">New courses in my interests</string>
+    <string name="prefs_new_course_match_hint">When there are new courses, once a week on Monday in the Kursbul app on your phone. Choose the interests on the Interests page.</string>
     <string name="prefs_saved">Your notification settings are saved.</string>
     <string name="prefs_load_error">Your notification settings could not be loaded.</string>
     <string name="prefs_note_in_app">In-app notifications always arrive.</string>
@@ -1757,6 +1797,9 @@
     <string name="psp_empty_past_text">Events whose date has passed are listed here.</string>
     <string name="psp_empty_announcements">No announcements yet</string>
     <string name="psp_empty_announcements_text">When you add an announcement, the course members see it.</string>
+    <string name="psp_seen_everyone">Seen by everyone</string>
+    <string name="psp_seen_missing">Not seen by everyone</string>
+    <string name="psp_empty_seen">No announcement matches this filter.</string>
     <string name="psp_cancel">Cancel</string>
     <string name="psp_delete">Delete</string>
     <string name="psp_edit">Edit</string>
@@ -2407,11 +2450,11 @@
     <string name="pdp_last_paid">Last paid period</string>
     <string name="pdp_never_paid">No payment</string>
     <string name="pdp_price">Price</string>
-    <string name="pdp_price_lessons">%1$d × %2$s = %3$s</string>
-    <string name="pdp_unpaid_since">First unpaid lesson</string>
-    <plurals name="pdp_lessons">
-        <item quantity="one">%1$d lesson</item>
-        <item quantity="other">%1$d lessons</item>
+    <string name="pdp_price_lessons">%1$d × %2$s</string>
+    <string name="pdp_lesson_of">Lesson of %1$s</string>
+    <plurals name="pdp_more_lessons">
+        <item quantity="one">and %1$d more lesson</item>
+        <item quantity="other">and %1$d more lessons</item>
     </plurals>
     <string name="pdp_late">Late</string>
     <string name="pdp_on_time">On time</string>
@@ -2594,6 +2637,8 @@
     <string name="pxl_file_equipment">equipment</string>
     <string name="pxl_file_applicants">applications</string>
     <string name="pxl_file_stats">statistics</string>
+    <string name="pxl_file_summary">summary-report</string>
+    <string name="pxl_pdf">PDF report</string>
     <string name="pxl_choose_course">Choose a course</string>
     <string name="pxl_kvkk_applicants">The file has applicants’ names, phone numbers and application details. Keep it safe and share it only with those who need it.</string>
     <string name="pxl_saved_all_courses">The file was downloaded. It has all your courses.</string>
@@ -2949,6 +2994,7 @@
     <string name="auth_purpose_provider">Manage your courses, students and dues with ease.</string>
     <string name="profile_legal_privacy">Privacy notice</string>
     <string name="profile_legal_terms">Terms of use</string>
+    <string name="profile_support">Support</string>
     <string name="pc_sort_newest">Updated: newest</string>
     <string name="pc_sort_oldest">Updated: oldest</string>
 </resources>

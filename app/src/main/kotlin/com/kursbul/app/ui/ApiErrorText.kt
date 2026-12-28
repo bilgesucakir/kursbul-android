@@ -78,6 +78,8 @@ internal val ERROR_CODE_TEXTS: Map<String, Int> = mapOf(
     "CONVERSATION_EXISTS" to R.string.error_chat_exists,
     "CONVERSATION_NOT_FOUND" to R.string.error_chat_not_found,
     // Account settings (API doc 17)
+    "METHOD_ALREADY_LINKED" to R.string.error_method_already_linked,
+    "LAST_LOGIN_METHOD" to R.string.error_last_login_method,
     "UNKNOWN_BRANCH" to R.string.error_unknown_branch,
     "INTERESTS_FOR_USERS_ONLY" to R.string.error_interests_users_only,
 )

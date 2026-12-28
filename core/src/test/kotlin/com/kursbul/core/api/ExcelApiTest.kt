@@ -36,15 +36,19 @@ class ExcelApiTest {
 
     @Test
     fun applicationsAndStatisticsHaveTheirOwnAddresses() = runBlocking<Unit> {
-        repeat(2) { server.enqueue(MockResponse.Builder().code(200).body("x").build()) }
+        repeat(3) { server.enqueue(MockResponse.Builder().code(200).body("x").build()) }
         excel.applicants("p1", "c1")
         excel.stats("p1", "2026-11-27", "2026-12-26")
+        excel.summary("p1", "2026-11-27", "2026-12-26")
         val applicants = server.takeRequest().url
         assertEquals("/api/v1/providers/p1/courses/c1/exports/applicants.xlsx", applicants.encodedPath)
         assertEquals("acknowledgeKvkk=true", applicants.encodedQuery)
         val stats = server.takeRequest().url
         assertEquals("/api/v1/providers/p1/exports/stats.xlsx", stats.encodedPath)
         assertEquals("from=2026-11-27&to=2026-12-26", stats.encodedQuery)
+        val summary = server.takeRequest().url
+        assertEquals("/api/v1/providers/p1/exports/summary.pdf", summary.encodedPath)
+        assertEquals("from=2026-11-27&to=2026-12-26", summary.encodedQuery)
     }
 
     @Test

@@ -53,7 +53,11 @@ public object NotificationTypes {
     public const val NEW_MESSAGE: String = "NEW_MESSAGE"
     public const val DUES_REMINDER: String = "DUES_REMINDER"
     public const val NEW_APPLICATION: String = "NEW_APPLICATION"
+
+    /** New courses in the chosen interests, once a week; only on the phone, off until it is switched on. */
+    public const val NEW_COURSE_MATCH: String = "NEW_COURSE_MATCH"
     public const val EMAIL: String = "EMAIL"
+    public const val PUSH: String = "PUSH"
 }
 
 /** The answer to a phone permission, as the phone reports it now (`PUT .../app-permissions/{platform}/{permission}`, API doc 17). */

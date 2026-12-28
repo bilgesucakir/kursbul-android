@@ -4,9 +4,11 @@ import com.kursbul.app.feature.profile.ProfileBackend
 import com.kursbul.core.api.ReportTarget
 import com.kursbul.core.api.UserActions
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.AccountLanguage
 import com.kursbul.core.model.BranchInterest
 import com.kursbul.core.model.ChangePasswordRequest
 import com.kursbul.core.model.EmailChangeRequest
+import com.kursbul.core.model.Identity
 import com.kursbul.core.model.NotificationPreference
 import com.kursbul.core.model.DeleteAccountRequest
 import com.kursbul.core.model.Page
@@ -19,7 +21,7 @@ class FakeProfileBackend : ProfileBackend {
     val calls = mutableListOf<String>()
     var lastProfile: UpdateProfileRequest? = null
     var lastDelete: DeleteAccountRequest? = null
-    var onUpdate: suspend (UpdateProfileRequest) -> Account = { account().copy(firstName = it.firstName, lastName = it.lastName, phone = it.phone) }
+    var onUpdate: suspend (UpdateProfileRequest) -> Account = { account().copy(firstName = it.firstName, lastName = it.lastName, phone = it.phone, homeCityId = it.homeCityId, homeDistrictId = it.homeDistrictId, homeNeighborhoodId = it.homeNeighborhoodId, language = it.language ?: AccountLanguage.TR) }
     var onSessions: suspend () -> List<SessionInfo> = { emptyList() }
     var onEnd: suspend (String) -> Unit = {}
     var onRevokeAll: suspend () -> Unit = {}
@@ -69,6 +71,24 @@ class FakeProfileBackend : ProfileBackend {
     var onInterests: suspend () -> List<BranchInterest> = { emptyList() }
     var onSetInterests: suspend (List<Int>) -> List<BranchInterest> = { ids -> ids.map { BranchInterest(id = it, nameTr = "B$it", nameEn = "B$it") } }
     var onExport: suspend () -> String = { "{}" }
+    var onIdentities: suspend () -> List<Identity> = { emptyList() }
+    var onLinkGoogle: suspend (String) -> Identity = { Identity("i-google", Identity.GOOGLE) }
+    var onUnlink: suspend (String) -> Unit = {}
+
+    override suspend fun identities(accountId: String): List<Identity> {
+        calls += "identities"
+        return onIdentities()
+    }
+
+    override suspend fun linkGoogle(accountId: String, idToken: String): Identity {
+        calls += "linkGoogle"
+        return onLinkGoogle(idToken)
+    }
+
+    override suspend fun unlinkIdentity(accountId: String, identityId: String) {
+        calls += "unlink $identityId"
+        onUnlink(identityId)
+    }
 
     override suspend fun changePassword(accountId: String, request: ChangePasswordRequest) {
         calls += "changePassword"

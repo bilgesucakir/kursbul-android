@@ -7,6 +7,8 @@ import com.kursbul.app.ui.toErrorText
 import com.kursbul.core.api.ApiError
 import com.kursbul.core.api.ApiException
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.AccountLanguage
+import com.kursbul.core.model.AccountType
 import com.kursbul.core.model.UpdateProfileRequest
 import com.kursbul.core.validation.ValidationError
 import com.kursbul.core.validation.checkName
@@ -34,6 +36,15 @@ data class ProfileFormState(
     val phone: String,
     val firstNameError: ValidationError? = null,
     val lastNameError: ValidationError? = null,
+    /** İlgilendiğiniz konum (a USER only): the ids of the pickers and, for the view mode, the saved place in words. */
+    val cityId: Int? = null,
+    val districtId: Int? = null,
+    val neighborhoodId: Int? = null,
+    val homeText: String = "",
+    /** A city without its district: the API takes both or neither. */
+    val districtMissing: Boolean = false,
+    /** The language of the emails. */
+    val language: AccountLanguage = AccountLanguage.TR,
     /** The API refused the phone number (INVALID_PHONE). */
     val phoneError: ErrorText? = null,
     val busy: Boolean = false,
@@ -42,9 +53,22 @@ data class ProfileFormState(
     val editing: Boolean = false,
 )
 
+/** The form of a saved account. */
+private fun Account.toForm(): ProfileFormState = ProfileFormState(
+    firstName = firstName,
+    lastName = lastName,
+    phone = phone.orEmpty(),
+    cityId = homeCityId,
+    districtId = homeDistrictId,
+    neighborhoodId = homeNeighborhoodId,
+    homeText = listOfNotNull(homeNeighborhoodName, homeDistrictName, homeCityName).filter { it.isNotBlank() }.joinToString(", "),
+    language = if (language == AccountLanguage.EN) AccountLanguage.EN else AccountLanguage.TR,
+)
+
 /**
- * Hesap bilgileri (the web Profil form): name and phone can be changed; the email and the birth date are shown, not edited here.
- * `PUT /profile` replaces everything, so the home location is sent back as it is and an empty phone clears the phone.
+ * Hesap bilgileri (the web Profil form): name, phone, the email language and, for a user, İlgilendiğiniz konum can be changed; the email
+ * and the birth date are shown, not edited here. `PUT /profile` replaces everything, so a kurum account sends its own location back as it
+ * is and an empty phone clears the phone.
  * After the 200 the app loads the account again ([onSaved]) so every screen shows the new name.
  */
 class ProfileViewModel(
@@ -52,32 +76,25 @@ class ProfileViewModel(
     private val backend: ProfileBackend,
     private val onSaved: suspend () -> Unit,
 ) : ViewModel() {
-    private val _state = MutableStateFlow(ProfileFormState(account.firstName, account.lastName, account.phone.orEmpty()))
+    private val _state = MutableStateFlow(account.toForm())
     val state: StateFlow<ProfileFormState> = _state.asStateFlow()
 
-    /** The account as last read: `PUT /profile` sends its home location back as it is. */
+    /** The account as last read or saved: Vazgeç goes back to it. */
     private var account: Account = account
 
-    /** What was last saved (or came with the account): Vazgeç goes back to it. */
-    private var committed = Triple(account.firstName, account.lastName, account.phone.orEmpty())
+    /** Only a user looks for courses, so a kurum account has no İlgilendiğiniz konum. */
+    val hasHome: Boolean = account.accountType == AccountType.USER
 
     /** The account was read again: the shown values follow it, unless the person is editing or saving. */
     fun sync(fresh: Account) {
         account = fresh
-        committed = Triple(fresh.firstName, fresh.lastName, fresh.phone.orEmpty())
-        _state.update { if (it.editing || it.busy) it else it.copy(firstName = committed.first, lastName = committed.second, phone = committed.third) }
+        _state.update { if (it.editing || it.busy) it else fresh.toForm().copy(message = it.message) }
     }
 
     fun edit() = _state.update { if (it.busy) it else it.copy(editing = true, message = null) }
 
     /** Vazgeç: the typed values are thrown away and the saved ones are shown again. */
-    fun cancel() = _state.update {
-        if (it.busy) {
-            it
-        } else {
-            ProfileFormState(committed.first, committed.second, committed.third)
-        }
-    }
+    fun cancel() = _state.update { if (it.busy) it else account.toForm() }
 
     fun onFirstName(value: String) = _state.update { it.copy(firstName = value.take(NAME_MAX), firstNameError = null, message = null) }
 
@@ -85,13 +102,22 @@ class ProfileViewModel(
 
     fun onPhone(value: String) = _state.update { it.copy(phone = value.take(PHONE_MAX), phoneError = null, message = null) }
 
+    fun onCity(id: Int?) = _state.update { it.copy(cityId = id, districtId = null, neighborhoodId = null, districtMissing = false, message = null) }
+
+    fun onDistrict(id: Int?) = _state.update { it.copy(districtId = id, neighborhoodId = null, districtMissing = false, message = null) }
+
+    fun onNeighborhood(id: Int?) = _state.update { it.copy(neighborhoodId = id, message = null) }
+
+    fun onLanguage(language: AccountLanguage) = _state.update { it.copy(language = language, message = null) }
+
     fun save() {
         val s = _state.value
         if (s.busy) return
         val firstError = checkName(s.firstName)
         val lastError = checkName(s.lastName)
-        if (firstError != null || lastError != null) {
-            _state.update { it.copy(firstNameError = firstError, lastNameError = lastError, message = ProfileMessage.FixFields) }
+        val districtMissing = hasHome && s.cityId != null && s.districtId == null
+        if (firstError != null || lastError != null || districtMissing) {
+            _state.update { it.copy(firstNameError = firstError, lastNameError = lastError, districtMissing = districtMissing, message = ProfileMessage.FixFields) }
             return
         }
         _state.update { it.copy(busy = true, message = null, firstNameError = null, lastNameError = null, phoneError = null) }
@@ -103,22 +129,14 @@ class ProfileViewModel(
                         firstName = normalizeName(s.firstName),
                         lastName = normalizeName(s.lastName),
                         phone = s.phone.trim().ifEmpty { null },
-                        homeCityId = account.homeCityId,
-                        homeDistrictId = account.homeDistrictId,
-                        homeNeighborhoodId = account.homeNeighborhoodId,
+                        homeCityId = if (hasHome) s.cityId else account.homeCityId,
+                        homeDistrictId = if (hasHome) s.districtId else account.homeDistrictId,
+                        homeNeighborhoodId = if (hasHome) s.neighborhoodId else account.homeNeighborhoodId,
+                        language = s.language,
                     ),
                 )
-                committed = Triple(saved.firstName, saved.lastName, saved.phone.orEmpty())
-                _state.update {
-                    it.copy(
-                        firstName = saved.firstName,
-                        lastName = saved.lastName,
-                        phone = saved.phone.orEmpty(),
-                        busy = false,
-                        message = ProfileMessage.Saved,
-                        editing = false,
-                    )
-                }
+                account = saved
+                _state.value = saved.toForm().copy(message = ProfileMessage.Saved)
                 try {
                     onSaved()
                 } catch (e: CancellationException) {

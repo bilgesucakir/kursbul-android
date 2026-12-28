@@ -10,6 +10,8 @@ import com.kursbul.core.model.ChangePasswordRequest
 import com.kursbul.core.model.CodeRequest
 import com.kursbul.core.model.DeleteAccountRequest
 import com.kursbul.core.model.EmailChangeRequest
+import com.kursbul.core.model.Identity
+import com.kursbul.core.model.LinkGoogleRequest
 import com.kursbul.core.model.NotificationPreference
 import com.kursbul.core.model.NotificationPreferences
 import com.kursbul.core.model.LegalVersions
@@ -38,6 +40,17 @@ public class AccountApi(private val api: ApiClient) {
 
     /** `POST /accounts/{accountId}/sessions/revoke-all` (204): every device, this one too. */
     public suspend fun revokeAllSessions(accountId: String): Unit = api.postEmpty(listOf("accounts", accountId, "sessions", "revoke-all"))
+
+    /** `GET /accounts/{accountId}/identities`: the ways this account can sign in (API doc 17). */
+    public suspend fun identities(accountId: String): List<Identity> = api.get(listOf("accounts", accountId, "identities"))
+
+    /** `POST .../identities/google`: 409 `IDENTITY_IN_USE` or `METHOD_ALREADY_LINKED`. */
+    public suspend fun linkGoogle(accountId: String, idToken: String): Identity =
+        api.post(listOf("accounts", accountId, "identities", "google"), LinkGoogleRequest(idToken))
+
+    /** `DELETE .../identities/{identityId}` (204): 409 `LAST_LOGIN_METHOD` when it is the only one. */
+    public suspend fun unlinkIdentity(accountId: String, identityId: String): Unit =
+        api.delete(listOf("accounts", accountId, "identities", identityId))
 
     /** `POST /accounts/{accountId}/deletion-code` (204): mails the code an account without a password needs to delete itself. */
     public suspend fun sendDeletionCode(accountId: String): Unit = api.postEmpty(listOf("accounts", accountId, "deletion-code"))

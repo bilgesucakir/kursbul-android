@@ -61,6 +61,8 @@ import com.kursbul.core.api.DuesStatusSort
 import com.kursbul.core.model.PanelCourse
 import com.kursbul.core.panel.DuesRules
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * Kurum › Aidat: Ödenmeyenler (every student whose period of today is not paid) and Ödemeler (every payment). The page only shows; "Aidat gir"
@@ -157,20 +159,28 @@ private fun UnpaidCard(r: DuesStatusRow, canWrite: Boolean, onOpenCourse: (Strin
     Card {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             NameLink(r.name, Modifier.weight(1f)) { onOpenStudent(r.studentId) }
-            val lessons = r.unpaidLessons
-            QuietPill(text = if (lessons != null) pluralStringResource(R.plurals.pdp_lessons, lessons, lessons) else periodWords(r.billingPeriod, r.currentPeriodStart, end = r.currentPeriodEnd), kind = PillKind.DANGER)
+            // A course paid per lesson says the first unpaid lesson and how many more (as the web)
+            val since = r.unpaidSince
+            val more = (r.unpaidLessons ?: 1) - 1
+            Column(horizontalAlignment = Alignment.End) {
+                QuietPill(text = if (since != null) stringResource(R.string.pdp_lesson_of, shortDay(since)) else periodWords(r.billingPeriod, r.currentPeriodStart, end = r.currentPeriodEnd), kind = PillKind.DANGER)
+                if (since != null && more > 0) Text(pluralStringResource(R.plurals.pdp_more_lessons, more, more), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted, modifier = Modifier.padding(end = KursbulSpacing.s2))
+            }
         }
         CourseLink(r.courseName) { onOpenCourse(r.courseId) }
-        r.unpaidSince?.let { Line(R.string.pdp_unpaid_since, day(it)) }
         val last = r.lastPaidPeriodStart
         Line(R.string.pdp_last_paid, if (last == null) stringResource(R.string.pdp_never_paid) else periodWords(r.billingPeriod, last))
         val price = r.amount?.let(DuesRules::lira) ?: stringResource(R.string.pdu_no_price)
         val open = r.openAmount
         val lessonCount = r.unpaidLessons ?: 1
-        Line(R.string.pdp_price, if (open != null && lessonCount > 1) stringResource(R.string.pdp_price_lessons, lessonCount, price, DuesRules.lira(open)) else price, strong = true)
+        Line(R.string.pdp_price, if (open != null && lessonCount > 1) DuesRules.lira(open) else price, strong = true)
+        if (open != null && lessonCount > 1) Text(stringResource(R.string.pdp_price_lessons, lessonCount, price), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted)
         if (canWrite) SecondaryButton(text = stringResource(R.string.pdp_enter), onClick = { onEnter(r.courseId, r.studentId) }, icon = R.drawable.ic_plus, fill = false, compact = true)
     }
 }
+
+/** "06.12.2026", as the web writes the day of a lesson. */
+private fun shortDay(iso: String): String = runCatching { LocalDate.parse(iso).format(DateTimeFormatter.ofPattern("dd.MM.yyyy", Locale.ROOT)) }.getOrDefault(iso)
 
 @Composable
 private fun PaymentCard(r: DuesRecord, onOpenCourse: (String) -> Unit, onOpenStudent: (String) -> Unit, onOpenPayment: (String, String) -> Unit) {

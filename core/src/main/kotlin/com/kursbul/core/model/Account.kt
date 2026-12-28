@@ -73,8 +73,8 @@ public data class SessionInfo(
 )
 
 /**
- * `PUT /accounts/{accountId}/profile` replaces everything: what is left out is cleared. So the home location is sent back as it is,
- * and the language is left out on purpose (the API then keeps it), like the web.
+ * `PUT /accounts/{accountId}/profile` replaces everything: what is left out is cleared. Only the language (of the emails) stays as it was
+ * when it is left out.
  */
 @Serializable
 public data class UpdateProfileRequest(
@@ -84,7 +84,31 @@ public data class UpdateProfileRequest(
     val homeCityId: Int? = null,
     val homeDistrictId: Int? = null,
     val homeNeighborhoodId: Int? = null,
+    val language: AccountLanguage? = null,
 )
+
+/** One way to sign in, from `GET /accounts/{accountId}/identities`: EMAIL_PASSWORD, GOOGLE or APPLE. */
+@Serializable
+public data class Identity(
+    val id: String,
+    val method: String = "",
+    val providerEmail: String? = null,
+    @Serializable(with = InstantSerializer::class) val lastUsedAt: Instant? = null,
+) {
+    override fun toString(): String = "Identity(id=$id, method=$method)"
+
+    public companion object {
+        public const val PASSWORD: String = "EMAIL_PASSWORD"
+        public const val GOOGLE: String = "GOOGLE"
+        public const val APPLE: String = "APPLE"
+    }
+}
+
+/** `POST /accounts/{accountId}/identities/google`: the ID token is a secret, never logged. */
+@Serializable
+public data class LinkGoogleRequest(val idToken: String) {
+    override fun toString(): String = "LinkGoogleRequest(hidden)"
+}
 
 /** `DELETE /accounts/{accountId}`: the password for an account with one, else the emailed [code]. */
 @Serializable

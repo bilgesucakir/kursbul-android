@@ -7,6 +7,8 @@ import com.kursbul.app.testing.account
 import com.kursbul.app.testing.apiError
 import com.kursbul.app.ui.ErrorText
 import com.kursbul.core.api.ApiNetworkException
+import com.kursbul.core.model.AccountLanguage
+import com.kursbul.core.model.AccountType
 import com.kursbul.core.validation.ValidationError
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -49,6 +51,38 @@ class ProfileViewModelTest {
         assertEquals(ProfileMessage.Saved, vm.state.value.message)
         assertEquals("Ayşe Nur", vm.state.value.firstName)
         assertEquals(1, reloads)
+    }
+
+    @Test
+    fun aUserChangesTheirPlaceAndTheEmailLanguage() {
+        val vm = vm()
+        vm.edit()
+        vm.onCity(6)
+        assertNull(vm.state.value.districtId)
+        vm.save()
+        assertTrue(vm.state.value.districtMissing)
+        assertTrue(backend.calls.isEmpty())
+        vm.onDistrict(60)
+        vm.onLanguage(AccountLanguage.EN)
+        vm.save()
+        val sent = backend.lastProfile!!
+        assertEquals(listOf(6, 60, null), listOf(sent.homeCityId, sent.homeDistrictId, sent.homeNeighborhoodId))
+        assertEquals(AccountLanguage.EN, sent.language)
+        assertEquals(AccountLanguage.EN, vm.state.value.language)
+    }
+
+    @Test
+    fun aKurumAccountHasNoPlaceToChangeAndSendsItsOwnBack() {
+        val vm = ProfileViewModel(signedIn.copy(accountType = AccountType.PROVIDER_MANAGER), backend) {}
+        assertEquals(false, vm.hasHome)
+        vm.save()
+        assertEquals(34, backend.lastProfile!!.homeCityId)
+    }
+
+    @Test
+    fun anUnknownLanguageIsNeverSent() {
+        ProfileViewModel(signedIn.copy(language = AccountLanguage.UNKNOWN), backend) {}.save()
+        assertEquals(AccountLanguage.TR, backend.lastProfile!!.language)
     }
 
     @Test

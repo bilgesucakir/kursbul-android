@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -47,12 +46,17 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import com.kursbul.app.R
@@ -370,10 +374,21 @@ fun MessageBox(
     }
 }
 
-/** A tick box with its sentence and, under it, a link that opens the legal text in the browser. */
+/**
+ * A tick box with its sentence. [linkText] opens the legal text in the browser: when the sentence holds these words they are the link themselves
+ * (owner 2026-12-28), otherwise the link is under the sentence.
+ */
 @Composable
 fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: String, linkText: String?, onLinkClick: () -> Unit, enabled: Boolean = true) {
     val colors = KursbulTheme.colors
+    val at = linkText?.let { text.indexOf(it) } ?: -1
+    val sentence = buildAnnotatedString {
+        append(text)
+        if (linkText != null && at >= 0) {
+            val look = TextLinkStyles(SpanStyle(color = colors.primaryText, fontWeight = FontWeight.Bold, textDecoration = TextDecoration.Underline))
+            addLink(LinkAnnotation.Clickable("legal", look) { onLinkClick() }, at, at + linkText.length)
+        }
+    }
     Column {
         Row(
             modifier = Modifier
@@ -394,9 +409,9 @@ fun ConsentRow(checked: Boolean, onCheckedChange: (Boolean) -> Unit, text: Strin
                 ),
             )
             Spacer(Modifier.width(KursbulSpacing.s2))
-            Text(text = text, style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.ink else colors.faint, modifier = Modifier.weight(1f))
+            Text(text = sentence, style = MaterialTheme.typography.bodyLarge, color = if (enabled) colors.ink else colors.faint, modifier = Modifier.weight(1f))
         }
-        if (linkText != null) {
+        if (linkText != null && at < 0) {
             QuietButton(text = linkText, onClick = onLinkClick, modifier = Modifier.padding(start = KursbulSpacing.s6))
         }
     }

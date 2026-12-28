@@ -475,9 +475,11 @@ private fun DuesView(d: CourseDues) {
         // One card per student, its parts under small headings (web dues-student)
         val parts: @Composable androidx.compose.foundation.layout.ColumnScope.() -> Unit = {
             s.paidUntil?.let { Text(stringResource(R.string.space_dues_paid_until, day(it)), style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.ExtraBold), color = colors.ink) }
-            SubTitle(stringResource(R.string.space_dues_due))
-            if (s.due.isEmpty()) StatusPill(stringResource(R.string.space_dues_none), PillKind.SUCCESS)
-            for (due in s.due) DueRow(due, d.currency, locale)
+            if (d.billingPeriod !in NO_DUE_LIST) {
+                SubTitle(stringResource(R.string.space_dues_due))
+                if (s.due.isEmpty()) StatusPill(stringResource(R.string.space_dues_none), PillKind.SUCCESS)
+                for (due in s.due) DueRow(due, d.currency, locale)
+            }
             SubTitle(stringResource(R.string.space_dues_history))
             if (s.payments.isEmpty()) Text(stringResource(R.string.space_dues_history_none), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             for (p in s.payments) PaymentRow(p, d.currency, locale)
@@ -486,6 +488,9 @@ private fun DuesView(d: CourseDues) {
     }
     if (d.students.isNotEmpty()) Text(stringResource(R.string.space_dues_note), style = MaterialTheme.typography.bodySmall, color = colors.muted, modifier = Modifier.padding(horizontal = KursbulSpacing.s2))
 }
+
+/** A course paid per term or per lesson has no list of what is due (web `showDueList`). */
+private val NO_DUE_LIST = setOf("PER_TERM", "PER_SESSION")
 
 @Composable
 private fun SubTitle(text: String) {

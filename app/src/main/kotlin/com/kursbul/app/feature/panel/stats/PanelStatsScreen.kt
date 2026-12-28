@@ -74,7 +74,7 @@ import java.util.Locale
  * nothing to draw (owner 2026-12-24). Başlangıç: no funnel cards, no demand card (plan), as on the web.
  */
 @Composable
-fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Boolean, onBack: () -> Unit) {
+fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Boolean, pdfHidden: Boolean, onBack: () -> Unit) {
     val vm = appViewModel(key = "panel-stats-$providerId") { c, _ -> PanelStatsViewModel(providerId, c.stats, c.providers, funnelHidden, demandHidden) }
     val state by vm.state.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
@@ -87,7 +87,7 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
         onRefresh = vm::refresh,
     ) {
         val period = StatsCards.query(state.days, DuesRules.today(), null)
-        StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null)
+        StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null, pdfHidden = pdfHidden)
         Filters(state, onPeriod = vm::period, onCourse = vm::course)
         if (allFailed(state)) {
             ErrorState(title = stringResource(R.string.st_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)

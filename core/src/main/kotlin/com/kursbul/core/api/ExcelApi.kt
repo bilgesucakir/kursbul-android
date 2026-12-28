@@ -43,6 +43,8 @@ public interface ExcelFiles {
     public suspend fun applicants(providerId: String, courseId: String): ByteArray
     /** The numbers of İstatistikler for every course; counts only, so it needs no tick. */
     public suspend fun stats(providerId: String, from: String, to: String): ByteArray
+    /** The summary report of the period as PDF, every course, counts only (plan feature REPORT_PDF). */
+    public suspend fun summary(providerId: String, from: String, to: String): ByteArray
     public suspend fun template(providerId: String, lang: String): ByteArray
     public suspend fun check(providerId: String, file: FilePart, lang: String): ImportCheck
     /** 409 EQUIPMENT_STOCK_CHANGED when the stock moved since the check. */
@@ -62,6 +64,8 @@ public class ExcelApi(private val api: ApiClient) : ExcelFiles {
         api.download(listOf("providers", providerId, "courses", courseId, "exports", "applicants.xlsx"), listOf("acknowledgeKvkk" to "true"))
     override suspend fun stats(providerId: String, from: String, to: String): ByteArray =
         api.download(listOf("providers", providerId, "exports", "stats.xlsx"), listOf("from" to from, "to" to to))
+    override suspend fun summary(providerId: String, from: String, to: String): ByteArray =
+        api.download(listOf("providers", providerId, "exports", "summary.pdf"), listOf("from" to from, "to" to to))
     override suspend fun template(providerId: String, lang: String): ByteArray =
         api.download(listOf("providers", providerId, "equipment", "import", "template"), listOf("format" to "xlsx", "lang" to lang))
     override suspend fun check(providerId: String, file: FilePart, lang: String): ImportCheck =

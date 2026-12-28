@@ -343,6 +343,9 @@ class FormViewModelsTest {
         vm.request()
         assertEquals(ForgotStep.CONFIRM, vm.state.value.step)
         assertEquals(ErrorText.Plain(R.string.forgot_request_done), vm.state.value.info)
+        assertEquals(60, vm.state.value.countdown) // "Kodu tekrar gönder" waits
+        vm.request()
+        assertEquals(1, backend.calls.count { it == "requestReset" })
         vm.onCode("12ab3456")
         vm.onNewPassword("YeniSifre123")
         vm.confirm()

@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kursbul.app.platform.WebPages
+import com.kursbul.app.platform.sharePage
 import com.kursbul.app.ui.MoreState
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
@@ -49,6 +51,7 @@ import com.kursbul.app.ui.components.ContactButton
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.DisabilityType
+import com.kursbul.core.model.ExactVenue
 import com.kursbul.core.model.PublicPlace
 import com.kursbul.core.model.PublicProvider
 import com.kursbul.core.search.SocialHandle
@@ -104,6 +107,10 @@ fun ProviderScreen(
     }
 }
 
+/** The place of a venue that shows its exact point, under its own name or the kurum's. */
+private fun venuePlace(venue: ExactVenue?, providerName: String): VenuePlace? =
+    venue?.point?.let { VenuePlace(it, venue.label?.takeIf { l -> l.isNotBlank() } ?: providerName) }
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProviderContent(
@@ -122,7 +129,7 @@ private fun ProviderContent(
     val context = LocalContext.current
 
     PageColumn(band = {
-        BackRow(onBack, onReport = if (userId != null) onReport else null)
+        BackRow(onBack, onShare = { sharePage(context, provider.name, WebPages.provider(provider.id)) }, onReport = if (userId != null) onReport else null)
         Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3), verticalAlignment = Alignment.CenterVertically) {
             ProviderLogo(url = provider.logo?.urls?.medium, name = provider.name, size = LogoSizeLarge, typeColor = colors.primary, ink = colors.onPrimary)
             BandTitle(provider.name, modifier = Modifier.weight(1f))
@@ -194,13 +201,13 @@ private fun ProviderContent(
                                 venue.exact?.addressOrNull()?.let { BodyText(it) }
                                 placeText(venue.place).takeIf { it.isNotEmpty() }?.let { MutedText(it) }
                                 if (venue.primary) MutedText(stringResource(R.string.provider_primary))
+                                venuePlace(venue.exact, provider.name)?.let { DirectionsButton(it) }
                                 TransitStops(venue.transitStops.orEmpty())
                             }
                         }
                     }
                 }
-                val points = provider.venues.mapNotNull { it.exact?.point }
-                VenueMap(points = points, description = stringResource(R.string.map_locations_cd))
+                VenueMap(places = provider.venues.mapNotNull { venuePlace(it.exact, provider.name) }, description = stringResource(R.string.map_locations_cd))
                 if (provider.serviceAreas.isNotEmpty()) {
                     SubHeading(stringResource(R.string.provider_service_areas))
                     for (area in provider.serviceAreas) placeText(area).takeIf { it.isNotEmpty() }?.let { BodyText(it) }

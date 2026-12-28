@@ -16,14 +16,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -114,16 +118,19 @@ fun BackChip(onBack: () -> Unit) {
 }
 
 /**
- * The band's top row of a course or kurum page: "Geri" at the left and, when [onReport] is given (a signed-in account), "Şikayet et" at
+ * The band's top row of a course or kurum page: "Geri" at the left, the share button at the right and, when [onReport] is given (a signed-in account), "Şikayet et" at
  * the right: the red flag with its word (owner 2026-12-20: a flag button, up top; the web `.btn.flag`, soft coral with coral text).
  */
 @Composable
-fun BackRow(onBack: () -> Unit, onReport: (() -> Unit)? = null) {
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+fun BackRow(onBack: () -> Unit, onShare: () -> Unit, onReport: (() -> Unit)? = null) {
+    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
         BackChip(onBack)
         androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
+        val colors = KursbulTheme.colors
+        IconButton(onClick = onShare, modifier = Modifier.size(KursbulSpacing.target).background(colors.glass, KursbulShapes.pill)) {
+            Icon(painterResource(R.drawable.ic_share), contentDescription = stringResource(R.string.share_action), tint = colors.onBand, modifier = Modifier.size(20.dp))
+        }
         if (onReport != null) {
-            val colors = KursbulTheme.colors
             BandChip(
                 text = stringResource(R.string.report_action),
                 onClick = onReport,

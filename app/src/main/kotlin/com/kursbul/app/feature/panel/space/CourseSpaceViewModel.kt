@@ -28,11 +28,17 @@ data class SpaceForm(val view: SpaceView, val id: String?)
 /** The item the "silinsin mi?" question is about. */
 data class SpaceDelete(val view: SpaceView, val id: String, val title: String)
 
+/** Who has seen an announcement: Tümü, Herkes gördü, Görmeyen var (owner 2026-12-28). */
+enum class SeenFilter { ALL, EVERYONE, MISSING }
+
 enum class SpaceNotice { ANNOUNCEMENT_SAVED, ANNOUNCEMENT_DELETED, EVENT_SAVED, EVENT_DELETED }
 
 data class CourseSpaceState(
     val view: SpaceView = SpaceView.ANNOUNCEMENTS,
     val whenFilter: EventWhen = EventWhen.ALL,
+    val seen: SeenFilter = SeenFilter.ALL,
+    /** The course has an announcement, also when the filter lets none through. */
+    val hasAnnouncements: Boolean = false,
     val announcements: List<Announcement> = emptyList(),
     val events: List<CourseEvent> = emptyList(),
     val page: Int = 0,
@@ -72,6 +78,9 @@ class CourseSpaceViewModel(
     val state: StateFlow<CourseSpaceState> = _state.asStateFlow()
     private var job: Job? = null
 
+    /** Every announcement the seen filter lets through; the pages are cut from it here. */
+    private var matches: List<Announcement> = emptyList()
+
     init { load() }
 
     fun show(view: SpaceView) {
@@ -85,11 +94,38 @@ class CourseSpaceViewModel(
         load()
     }
 
+    fun showSeen(seen: SeenFilter) {
+        _state.update { it.copy(seen = seen, form = null, notice = null, error = null) }
+        load()
+    }
+
     fun retry() = load()
     fun onResumed() { if (!_state.value.loading && _state.value.form == null) load(quiet = true) }
 
-    private suspend fun fetch(view: SpaceView, w: EventWhen, page: Int): Triple<List<Announcement>, List<CourseEvent>, Pair<Int, Int>> {
-        if (view == SpaceView.ANNOUNCEMENTS) {
+    /** The API cannot filter by who has seen it: every page is read and filtered here. One without a member yet belongs to neither answer. */
+    private suspend fun fetchSeen(seen: SeenFilter, page: Int): Triple<List<Announcement>, List<CourseEvent>, Pair<Int, Int>> {
+        if (page == 0) {
+            val all = mutableListOf<Announcement>()
+            var p = 0
+            do {
+                val got = api.announcements(providerId, courseId, p, READ_ALL)
+                all += got.items
+                p++
+            } while (p < got.totalPages)
+            matches = all.filter { a ->
+                val audience = a.audienceCount ?: 0
+                val read = a.readCount
+                audience > 0 && read != null && (read >= audience) == (seen == SeenFilter.EVERYONE)
+            }
+            _state.update { it.copy(hasAnnouncements = all.isNotEmpty()) }
+        }
+        return Triple(matches.drop(page * SpaceStaff.SIZE).take(SpaceStaff.SIZE), emptyList(), page to (matches.size + SpaceStaff.SIZE - 1) / SpaceStaff.SIZE)
+    }
+
+    private suspend fun fetch(s: CourseSpaceState, page: Int): Triple<List<Announcement>, List<CourseEvent>, Pair<Int, Int>> {
+        val w = s.whenFilter
+        if (s.view == SpaceView.ANNOUNCEMENTS) {
+            if (s.seen != SeenFilter.ALL) return fetchSeen(s.seen, page)
             val p = api.announcements(providerId, courseId, page)
             return Triple(p.items, emptyList(), p.page to p.totalPages)
         }
@@ -109,8 +145,9 @@ class CourseSpaceViewModel(
         if (!quiet) _state.update { it.copy(loading = true, failed = false) }
         job = viewModelScope.launch {
             try {
-                val (a, e, pages) = fetch(s.view, s.whenFilter, 0)
-                _state.update { it.copy(announcements = a, events = e, page = pages.first, totalPages = pages.second, loading = false, failed = false) }
+                val (a, e, pages) = fetch(s, 0)
+                val some = if (s.view == SpaceView.ANNOUNCEMENTS && s.seen == SeenFilter.ALL) a.isNotEmpty() else _state.value.hasAnnouncements
+                _state.update { it.copy(hasAnnouncements = some, announcements = a, events = e, page = pages.first, totalPages = pages.second, loading = false, failed = false) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -125,7 +162,7 @@ class CourseSpaceViewModel(
         _state.update { it.copy(more = MoreState.LOADING) }
         viewModelScope.launch {
             try {
-                val (a, e, pages) = fetch(s.view, s.whenFilter, s.page + 1)
+                val (a, e, pages) = fetch(s, s.page + 1)
                 _state.update { it.copy(announcements = it.announcements + a, events = it.events + e, page = pages.first, totalPages = pages.second, more = MoreState.IDLE) }
             } catch (c: CancellationException) {
                 throw c
@@ -224,5 +261,6 @@ class CourseSpaceViewModel(
 
     private companion object {
         const val UPCOMING_ALL = 100
+        const val READ_ALL = 100
     }
 }

@@ -37,6 +37,7 @@ class ExcelViewModelsTest {
         override suspend fun equipment(providerId: String): ByteArray = error("unused")
         override suspend fun applicants(providerId: String, courseId: String): ByteArray = error("unused")
         override suspend fun stats(providerId: String, from: String, to: String): ByteArray = error("unused")
+        override suspend fun summary(providerId: String, from: String, to: String): ByteArray = error("unused")
         override suspend fun template(providerId: String, lang: String): ByteArray = byteArrayOf(9)
         override suspend fun check(providerId: String, file: FilePart, lang: String): ImportCheck {
             checks++

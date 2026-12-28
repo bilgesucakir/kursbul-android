@@ -75,6 +75,11 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                         enabled = !s.busy,
                     )
                     PrimaryButton(text = stringResource(R.string.forgot_confirm_submit), onClick = vm::confirm, busy = s.busy)
+                    QuietButton(
+                        text = if (s.countdown > 0) stringResource(R.string.verify_resend_in, s.countdown) else stringResource(R.string.verify_resend),
+                        onClick = vm::request,
+                        enabled = s.countdown == 0 && !s.busy,
+                    )
                 }
                 ForgotStep.DONE -> {
                     MessageBox(MessageKind.SUCCESS, stringResource(R.string.forgot_done))

@@ -36,6 +36,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.kursbul.app.platform.WebPages
+import com.kursbul.app.platform.sharePage
 import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.FieldBlock
@@ -183,7 +185,7 @@ private fun CourseContent(
         PageColumn(
             scrollState = scroll,
             band = {
-                BackRow(onBack, onReport = if (userId != null) onReport else null)
+                BackRow(onBack, onShare = { sharePage(context, card.name, WebPages.course(card.id)) }, onReport = if (userId != null) onReport else null)
                 TypeAndBranch(card.type, typeName, branchText(card, locale))
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
                     BandTitle(card.name, modifier = Modifier.weight(1f, fill = false))
@@ -321,7 +323,9 @@ private fun CourseContent(
                     MutedText(stringResource(R.string.course_place_only_district))
                 }
                 venue?.point?.takeIf { card.locationMode == LocationMode.VENUE }?.let { point ->
-                    VenueMap(points = listOf(point), description = stringResource(R.string.map_venue_cd))
+                    val place = VenuePlace(point, venue.label?.takeIf { it.isNotBlank() } ?: card.provider.name)
+                    DirectionsButton(place)
+                    VenueMap(places = listOf(place), description = stringResource(R.string.map_venue_cd))
                 }
                 if (card.locationMode == LocationMode.VENUE) TransitStops(details.transitStops)
             }

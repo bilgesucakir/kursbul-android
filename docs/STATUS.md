@@ -20,6 +20,10 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 - [x] **Yardım** (`feature/panel/help/`): last item of the panel; topics only, the guides are still to be written.
 - [x] **Unread count** in Mesajlar (both sides): a round blue badge in the middle of the card's height, not red (owner 2026-12-27; the web's is still coral).
 
+**Open (owner 2026-12-28), as on iOS:**
+
+- [ ] **Profil: "Aydınlatma Metni" and "Kullanım Koşulları"** (EN "Privacy notice", "Terms of use"), a group of its own between Görünüm and Çıkış yap, on the user and the kurum side. Today the texts open only from sign-up, Başvur and "Davet kodu ile katıl". Take the addresses from `GET /legal/versions` (`privacy`, `terms`; `urlTr` or `urlEn` by the app's language), open them in the browser like the link under a tick box, only `https`. Without an answer the rows are left out.
+
 **Lists grow while scrolling (2026-12-27, owner):** no page numbers on the phone (the web keeps them). `LoadMore` + `ui/ListPages.kt`: the next 10 rows are asked for when the end of the list comes on screen; a failure keeps the rows and offers "Tekrar dene"; coming back keeps the place. Also Mesajlar (both sides), Kurs alanı (both sides). Where something stands under the list, or several lists share a page (student page, stops, Excel preview, courses of the kurum page), it is a "Daha fazla göster" button. Older notes below that say "pager" or "status chips" are out of date.
 
 **Seen on the emulator 2026-12-27** (demo kurum, nothing saved): Kurslar, Başvurular, Öğrenciler, Aidat, Malzemeler, Verilenler, Mesajlar, Yardım in the menu, and in a course Aidat, Üyeler and Yoklama al. Dark theme, Turkish only. **Not tried:** saving a payment, payment dates or attendance; that needs a test on the phone or the owner's yes. Not seen: a list that grows past 10 students, a term and a one-time course.

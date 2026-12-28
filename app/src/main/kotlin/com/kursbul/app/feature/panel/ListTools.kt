@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -17,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -24,6 +27,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.unit.dp
 import com.kursbul.app.R
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.ui.components.KursbulTextField
@@ -68,16 +72,20 @@ fun FilterBar(active: Int?, narrowed: Boolean, onClear: () -> Unit, end: @Compos
             } else {
                 val title = stringResource(R.string.filters_title)
                 val label = if (active > 0) pluralStringResource(R.plurals.filters_open_active_cd, active, active) else stringResource(R.string.filters_open_cd)
-                Text(
-                    text = (if (active > 0) "$title ($active)" else title) + if (open) " ▴" else " ▾",
-                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                    color = if (active > 0) colors.primaryText else colors.ink,
+                val ink = if (active > 0) colors.primaryText else colors.ink
+                // The filter symbol, no triangle (owner 2026-12-28): the triangle belongs to the menus inside
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
                     modifier = Modifier
                         .background(if (active > 0) colors.primarySoft else colors.field, KursbulShapes.pill)
                         .clickable(role = Role.Button) { open = !open }
                         .semantics { contentDescription = label }
                         .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
-                )
+                ) {
+                    Icon(painterResource(if (open || active > 0) R.drawable.ic_filter_filled else R.drawable.ic_filter), contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
+                    Text(if (active > 0) "$title ($active)" else title, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold), color = ink)
+                }
             }
         }
         end()

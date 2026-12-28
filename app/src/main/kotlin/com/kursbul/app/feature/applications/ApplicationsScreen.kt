@@ -6,13 +6,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -42,15 +40,14 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.formatMoment
+import com.kursbul.app.feature.search.OwnListTools
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.BandLead
-import com.kursbul.app.ui.components.BandTitle
 import com.kursbul.app.ui.components.BarCard
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.IconCircle
-import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.StatusPill
 import com.kursbul.app.ui.components.pullUp
@@ -85,10 +82,11 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
             item(key = "band") {
                 Band {
                     com.kursbul.app.ui.components.BandTitleWithBell(stringResource(R.string.tab_applications), onOpenNotifications)
-                    if (state.totalElements > 0) {
-                        BandLead(text = pluralStringResource(R.plurals.apps_count, state.totalElements.toInt(), state.totalElements.toInt()))
+                    if (state.all.isNotEmpty()) {
+                        BandLead(text = pluralStringResource(R.plurals.apps_count, state.all.size, state.all.size))
                     }
-                    StatusFilters(selected = state.status, onSelect = vm::filter)
+                    // No application, nothing to filter (owner 2026-12-27)
+                    if (!state.isEmpty) StatusFilters(selected = state.status, onSelect = vm::filter)
                 }
             }
             when {
@@ -98,7 +96,7 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
                         ErrorState(title = stringResource(R.string.apps_load_error), detail = state.error?.text().orEmpty(), onRetry = vm::retry)
                     }
                 }
-                state.isEmpty && state.status == null -> item(key = "empty") {
+                state.isEmpty -> item(key = "empty") {
                     StateCard {
                         EmptyState(
                             title = stringResource(R.string.apps_empty_title),
@@ -110,29 +108,33 @@ fun ApplicationsScreen(accountId: String, onOpen: (String) -> Unit, onFindCourse
                         )
                     }
                 }
-                state.isEmpty -> item(key = "empty-filter") {
-                    StateCard {
-                        EmptyState(
-                            title = stringResource(R.string.apps_empty_filter_title),
-                            text = stringResource(R.string.apps_empty_filter_text),
-                            actionText = stringResource(R.string.apps_show_all),
-                            onAction = { vm.filter(null) },
-                            actionIcon = R.drawable.ic_list,
-                        )
-                    }
-                }
                 else -> {
-                    itemsIndexed(state.items, key = { _, it -> it.id }) { index, row ->
+                    item(key = "tools") {
+                        Column(Modifier.pullUp(KursbulSpacing.overlap).padding(horizontal = KursbulSpacing.s4)) {
+                            OwnListTools(state.query, state.choices, onQuery = vm::query, byCourse = true)
+                        }
+                    }
+                    if (state.items.isEmpty()) item(key = "empty-filter") {
+                        D3Card(Modifier.padding(horizontal = KursbulSpacing.s4)) {
+                            EmptyState(
+                                title = stringResource(R.string.apps_empty_filter_title),
+                                text = stringResource(R.string.apps_empty_filter_text),
+                                actionText = stringResource(R.string.apps_show_all),
+                                onAction = vm::clear,
+                                actionIcon = R.drawable.ic_list,
+                            )
+                        }
+                    }
+                    items(state.items, key = { it.id }) { row ->
                         ApplicationRow(
                             row = row,
                             tryoutLine = state.tryouts[row.id]?.let {
                                 stringResource(R.string.apps_tryout, formatMoment(it.at, locale).orEmpty(), it.place).trimEnd(',', ' ')
                             },
                             onOpen = { onOpen(row.id) },
-                            modifier = Modifier.then(if (index == 0) Modifier.pullUp(KursbulSpacing.overlap) else Modifier).padding(horizontal = KursbulSpacing.s4),
+                            modifier = Modifier.padding(horizontal = KursbulSpacing.s4),
                         )
                     }
-                    item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                 }
             }
             if (!state.loading && state.error == null) item(key = "flow") { FlowCard() }

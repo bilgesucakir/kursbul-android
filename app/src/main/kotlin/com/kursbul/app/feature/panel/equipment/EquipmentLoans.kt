@@ -64,6 +64,8 @@ data class EquipmentLoansState(
     val loans: List<EquipmentLoan> = emptyList(),
     val page: Int = 0,
     val pages: Int = 0,
+    /** Nothing was ever given out: nothing to filter. */
+    val none: Boolean = false,
     val more: MoreState = MoreState.IDLE,
 )
 
@@ -123,7 +125,9 @@ class EquipmentLoansViewModel(private val providerId: String, private val api: E
         job = viewModelScope.launch {
             try {
                 val page = readPages(s.page + 1, { row -> row.id }) { n -> api.allLoans(providerId, s.filter, n).asPage() }
-                _state.update { it.copy(loading = false, loans = page.items, page = page.page, pages = page.totalPages) }
+                // The list opens on what is with the students now; the filters stay while there is an older one to find
+                val none = page.items.isEmpty() && !s.filter.narrowed && api.allLoans(providerId, s.filter.copy(status = EquipmentLoanStatus.ALL), 0).items.isEmpty()
+                _state.update { it.copy(loading = false, none = none, loans = page.items, page = page.page, pages = page.totalPages) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Exception) {
@@ -148,7 +152,8 @@ internal fun EquipmentLoans(
     val items = listOf<Pair<String?, String>>(null to stringResource(R.string.peq_all_items)) + state.items.map { it.id to it.name }
     val statuses = EquipmentLoanStatus.entries.map { it to stringResource(it.textRes()) }
     val sorts = EquipmentLoanSort.entries.map { it to stringResource(it.textRes()) }
-    ListTools(
+    // Nothing in the list, nothing to filter (owner 2026-12-27)
+    if (!state.none) ListTools(
         sorts = sorts,
         sort = state.filter.sort,
         onSort = vm::sort,
@@ -167,7 +172,7 @@ internal fun EquipmentLoans(
     when {
         state.loading -> LoadingBlock()
         error != null -> ErrorState(title = stringResource(R.string.peq_load_error), detail = error.text(), onRetry = vm::refresh)
-        state.loans.isEmpty() -> EmptyState(title = stringResource(if (state.filter.narrowed) R.string.peq_loans_empty_filter else R.string.peq_loans_empty), text = "")
+        state.loans.isEmpty() -> EmptyState(title = stringResource(if (state.none) R.string.peq_empty_title else if (state.filter.narrowed) R.string.peq_loans_empty_filter else R.string.peq_loans_empty), text = "")
         else -> {
             Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                 for (l in state.loans) LoanCard(l, canWrite, onOpenStudent, onOpenItem, onTakeBack)

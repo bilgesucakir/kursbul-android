@@ -96,7 +96,8 @@ private fun Filters(state: StudentsState, vm: StudentsViewModel) {
     val sourceOptions = listOf<Pair<String?, String>>(null to stringResource(R.string.pstu_all_sources)) +
         listOf("APPLICATION", "MANUAL", "JOIN_CODE").map { it to stringResource(sourceRes(it)) }
     val courseOptions = listOf<Pair<String?, String>>(null to stringResource(R.string.pap_all_courses)) + state.courses.map { it.id to it.name }
-    ListTools(
+    // Nothing in the list, nothing to filter (owner 2026-12-27)
+    if (!state.none) ListTools(
         sorts = STUDENT_SORTS.map { (key, label) -> key to stringResource(label) },
         sort = state.query.sort,
         onSort = vm::sort,

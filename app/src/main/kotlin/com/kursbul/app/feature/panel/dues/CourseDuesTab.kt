@@ -147,7 +147,8 @@ fun ColumnScope.CourseDuesTab(
     } else {
         if (vm.billing == BillingPeriod.MONTHLY && state.view != null) ReminderSection(state, vm)
         if (vm.billing == BillingPeriod.ONE_TIME && state.view != null) WindowSection(state, vm)
-        PeriodPicker(state, vm)
+        // Without a student there is nothing to pay for, so no day or months either; a chosen day can be changed back (owner 2026-12-27)
+        if (state.students.isNotEmpty() || state.periodPicked) PeriodPicker(state, vm)
     }
 
     when {

@@ -195,8 +195,8 @@ fun CourseStatus.textRes(): Int = when (this) {
 fun CourseStatus.pill(): PillKind = if (this == CourseStatus.PUBLISHED) PillKind.SUCCESS else PillKind.NEUTRAL
 
 private fun CourseSort.textRes(): Int = when (this) {
-    CourseSort.NEWEST -> R.string.sort_newest
-    CourseSort.OLDEST -> R.string.sort_oldest
+    CourseSort.NEWEST -> R.string.pc_sort_newest
+    CourseSort.OLDEST -> R.string.pc_sort_oldest
     CourseSort.NAME_ASC -> R.string.sort_name_asc
     CourseSort.NAME_DESC -> R.string.sort_name_desc
 }

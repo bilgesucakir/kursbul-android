@@ -39,7 +39,7 @@ fun SocialSignupScreen(onBack: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val versions = (s.legal as? LegalLoad.Ready)?.versions
 
-    AuthFrame(title = stringResource(R.string.social_title)) {
+    AuthFrame(title = stringResource(R.string.social_title), forProvider = s.accountType == SignUpAccountType.PROVIDER_MANAGER) {
         s.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
         if (s.expired) {
             if (s.error == null) MessageBox(MessageKind.ERROR, stringResource(R.string.error_invalid_signup_token))

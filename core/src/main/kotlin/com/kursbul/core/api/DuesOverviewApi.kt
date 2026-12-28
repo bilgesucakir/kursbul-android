@@ -4,7 +4,7 @@ import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.Page
 import kotlinx.serialization.Serializable
 
-/** One student in one course whose period of today has no payment (Aidat › Ödenmeyenler). Dates are "yyyy-MM-dd". */
+/** One student in one course whose period of today, or a past lesson, has no payment (Aidat › Ödenmeyenler). Dates are "yyyy-MM-dd". */
 @Serializable
 public data class DuesStatusRow(
     val enrolmentId: String = "",
@@ -18,7 +18,13 @@ public data class DuesStatusRow(
     val currentPeriodEnd: String? = null,
     val lastPaidPeriodStart: String? = null,
     val paidUntil: String? = null,
+    /** The price of one period. */
     val amount: Double? = null,
+    /** Only for a course paid per lesson: how many past lessons are unpaid, and the day of the first. */
+    val unpaidLessons: Int? = null,
+    val unpaidSince: String? = null,
+    /** Everything unpaid: [amount], for lessons times [unpaidLessons]. */
+    val openAmount: Double? = null,
 ) {
     val name: String get() = listOf(firstName, lastName).filter { it.isNotBlank() }.joinToString(" ")
 }

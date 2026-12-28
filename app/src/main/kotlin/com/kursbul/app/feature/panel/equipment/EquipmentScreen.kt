@@ -277,7 +277,7 @@ fun EquipmentScreen(
                 state.loading -> LoadingBlock()
                 state.failed -> ErrorState(title = stringResource(R.string.peq_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::refresh)
                 state.items.isEmpty() && state.q.isNotEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_filter_title), text = stringResource(R.string.peq_empty_filter_text))
-                state.items.isEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_title), text = stringResource(R.string.peq_empty_text))
+                state.items.isEmpty() -> EmptyState(title = stringResource(R.string.peq_empty_title), text = "")
                 else -> {
                     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {
                         state.items.forEach { ItemRow(it, canWrite, onOpen = { onOpen(it.id) }, onAction = { a -> onAction(it.id, a) }) }

@@ -20,6 +20,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -42,8 +43,6 @@ import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
-import com.kursbul.app.ui.components.MessageBox
-import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.PrimaryButton
@@ -94,7 +93,6 @@ fun DuesPageScreen(
         SegmentedSwitch(options = listOf(false to stringResource(R.string.pdp_tab_unpaid), true to stringResource(R.string.pdp_tab_payments)), selected = state.payments, onSelect = vm::show)
         // Nothing in the list, nothing to filter (owner 2026-12-27)
         if (state.loading || state.rows.isNotEmpty() || state.narrowed) Tools(state, vm)
-        if (!state.payments && state.openEnded) MessageBox(kind = MessageKind.INFO, text = stringResource(R.string.pdp_open_ended))
         val error = state.error
         when {
             state.loading -> LoadingBlock()
@@ -159,12 +157,17 @@ private fun UnpaidCard(r: DuesStatusRow, canWrite: Boolean, onOpenCourse: (Strin
     Card {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
             NameLink(r.name, Modifier.weight(1f)) { onOpenStudent(r.studentId) }
-            QuietPill(text = periodWords(r.billingPeriod, r.currentPeriodStart, end = r.currentPeriodEnd), kind = PillKind.DANGER)
+            val lessons = r.unpaidLessons
+            QuietPill(text = if (lessons != null) pluralStringResource(R.plurals.pdp_lessons, lessons, lessons) else periodWords(r.billingPeriod, r.currentPeriodStart, end = r.currentPeriodEnd), kind = PillKind.DANGER)
         }
         CourseLink(r.courseName) { onOpenCourse(r.courseId) }
+        r.unpaidSince?.let { Line(R.string.pdp_unpaid_since, day(it)) }
         val last = r.lastPaidPeriodStart
         Line(R.string.pdp_last_paid, if (last == null) stringResource(R.string.pdp_never_paid) else periodWords(r.billingPeriod, last))
-        Line(R.string.pdp_price, r.amount?.let(DuesRules::lira) ?: stringResource(R.string.pdu_no_price), strong = true)
+        val price = r.amount?.let(DuesRules::lira) ?: stringResource(R.string.pdu_no_price)
+        val open = r.openAmount
+        val lessonCount = r.unpaidLessons ?: 1
+        Line(R.string.pdp_price, if (open != null && lessonCount > 1) stringResource(R.string.pdp_price_lessons, lessonCount, price, DuesRules.lira(open)) else price, strong = true)
         if (canWrite) SecondaryButton(text = stringResource(R.string.pdp_enter), onClick = { onEnter(r.courseId, r.studentId) }, icon = R.drawable.ic_plus, fill = false, compact = true)
     }
 }

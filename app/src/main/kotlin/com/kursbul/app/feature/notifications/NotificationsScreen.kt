@@ -93,20 +93,16 @@ fun NotificationsPage(accountId: String, onBack: (() -> Unit)?, onOpen: (Notific
                     // The kurum side has it as a tab: no back there
                     onBack?.let { BackChip(it) }
                     BandTitle(stringResource(R.string.tab_notifications))
-                }
-            }
-            // Under the band, the chosen one blue (web .seg)
-            item(key = "filter") {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = KursbulSpacing.s4).padding(top = KursbulSpacing.s2),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2),
-                ) {
-                    Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                        FilterChip(stringResource(R.string.notif_all), on = !state.onlyUnread) { vm.showUnread(false) }
-                        FilterChip(stringResource(R.string.notif_unread), on = state.onlyUnread) { vm.showUnread(true) }
+                    // On the band, above the coloured stripe (owner 2026-12-28), like the chips of Başvurularım. No notification at all: nothing to filter
+                    if (state.loading || state.items.isNotEmpty() || state.onlyUnread) {
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                            Row(Modifier.weight(1f).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                                FilterChip(stringResource(R.string.notif_all), on = !state.onlyUnread) { vm.showUnread(false) }
+                                FilterChip(stringResource(R.string.notif_unread), on = state.onlyUnread) { vm.showUnread(true) }
+                            }
+                            if (state.hasUnread) MarkAllButton(busy = state.busy, onClick = vm::markAll)
+                        }
                     }
-                    if (state.hasUnread) MarkAllButton(busy = state.busy, onClick = vm::markAll)
                 }
             }
             val lift = Modifier.padding(horizontal = KursbulSpacing.s4)
@@ -169,9 +165,9 @@ private fun FilterChip(text: String, on: Boolean, onClick: () -> Unit) {
     Text(
         text = text,
         style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-        color = if (on) colors.onPrimary else colors.muted,
+        color = if (on) colors.band else colors.onBand,
         modifier = Modifier
-            .background(if (on) colors.primary else colors.field, KursbulShapes.pill)
+            .background(if (on) colors.onBand else colors.glassStrong, KursbulShapes.pill)
             .selectable(selected = on, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = KursbulSpacing.s4, vertical = KursbulSpacing.s3),
     )
@@ -185,12 +181,12 @@ private fun MarkAllButton(busy: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(48.dp)
-            .background(colors.primarySoft, KursbulShapes.pill)
+            .background(colors.glassStrong, KursbulShapes.pill)
             .clickable(enabled = !busy, role = Role.Button, onClickLabel = label, onClick = onClick)
             .clearAndSetSemantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(R.drawable.ic_check_double), contentDescription = null, tint = colors.primaryText, modifier = Modifier.size(22.dp))
+        Icon(painterResource(R.drawable.ic_check_double), contentDescription = null, tint = colors.onBand, modifier = Modifier.size(22.dp))
     }
 }
 

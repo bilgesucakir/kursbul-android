@@ -14,7 +14,6 @@ import com.kursbul.core.api.DuesRecordSort
 import com.kursbul.core.api.DuesStatusRow
 import com.kursbul.core.api.DuesStatusSort
 import com.kursbul.core.api.Providers
-import com.kursbul.core.model.BillingPeriod
 import com.kursbul.core.model.Page
 import com.kursbul.core.model.PanelCourse
 import kotlinx.coroutines.CancellationException
@@ -66,9 +65,6 @@ data class DuesPageState(
 
     /** Where a payment can be entered: an archived course only shows its old ones. */
     val enterable: List<PanelCourse> get() = courses.orEmpty().filter { it.status != "ARCHIVED" }
-
-    /** A course paid per lesson has no fixed payment day, so its students are never in Ödenmeyenler. */
-    val openEnded: Boolean get() = courses.orEmpty().any { it.billingPeriod == BillingPeriod.PER_SESSION && (course == null || course == it.id) }
 }
 
 /** Kurum › Aidat (web DuesView): who has not paid and every payment, over all courses. Only shows; payments are entered in the course. */

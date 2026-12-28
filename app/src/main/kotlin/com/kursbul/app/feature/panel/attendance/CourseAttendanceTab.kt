@@ -105,7 +105,7 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, course: ProviderCourse, 
         PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_check_double, modifier = Modifier.fillMaxWidth())
     }
     // Nothing in the list, nothing to filter (owner 2026-12-27)
-    if (state.loading || state.items.isNotEmpty() || state.filtered) FilterBar(
+    if (state.items.isNotEmpty() || state.filtered) FilterBar(
         active = listOf(state.student != null, state.from.isNotEmpty() || state.to.isNotEmpty()).count { it },
         narrowed = state.filtered,
         onClear = vm::clearFilters,

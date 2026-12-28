@@ -2396,7 +2396,6 @@
     <string name="pdp_enter">Enter a payment</string>
     <string name="pdp_tab_unpaid">Unpaid</string>
     <string name="pdp_tab_payments">Payments</string>
-    <string name="pdp_open_ended">Courses paid per lesson have no fixed payment day, so their students are not listed here. Enter their payments on the Dues tab of the course.</string>
     <string name="pdp_empty_filter">Nothing matches the filters.</string>
     <string name="pdp_empty_payments">No payments have been entered yet.</string>
     <string name="pdp_empty_unpaid">No student has a payment waiting.</string>
@@ -2408,6 +2407,12 @@
     <string name="pdp_last_paid">Last paid period</string>
     <string name="pdp_never_paid">No payment</string>
     <string name="pdp_price">Price</string>
+    <string name="pdp_price_lessons">%1$d × %2$s = %3$s</string>
+    <string name="pdp_unpaid_since">First unpaid lesson</string>
+    <plurals name="pdp_lessons">
+        <item quantity="one">%1$d lesson</item>
+        <item quantity="other">%1$d lessons</item>
+    </plurals>
     <string name="pdp_late">Late</string>
     <string name="pdp_on_time">On time</string>
     <string name="pdp_timing">Payment status</string>
@@ -2470,8 +2475,7 @@
     <string name="peq_edit_title">Name and note</string>
     <string name="peq_empty_filter_text">Try another name or clear the search.</string>
     <string name="peq_empty_filter_title">No equipment matches your search</string>
-    <string name="peq_empty_text">The equipment you add and its quantities show here.</string>
-    <string name="peq_empty_title">No equipment yet</string>
+    <string name="peq_empty_title">No equipment</string>
     <string name="peq_err_already_returned">All of it has already been taken back. Please refresh the page.</string>
     <string name="peq_err_below_out">The new total cannot be less than what students hold. Take some back first.</string>
     <string name="peq_err_course_empty">This course has no students with an open enrolment.</string>
@@ -2938,4 +2942,13 @@
     <string name="error_panel_application_not_found">Application not found.</string>
     <string name="error_panel_invalid_status_transition">The status of the application does not allow this action. Reopen the page to see the current status.</string>
     <string name="error_panel_invalid_phone">Enter a valid Turkish mobile number (for example 0532 123 45 67).</string>
+    <string name="own_search">Search by course, provider or student</string>
+    <string name="own_all_types">All types</string>
+    <string name="own_all_providers">All providers</string>
+    <string name="own_empty_filter">No course matches the search or filters.</string>
+    <string name="auth_purpose_provider">Manage your courses, students and dues with ease.</string>
+    <string name="profile_legal_privacy">Privacy notice</string>
+    <string name="profile_legal_terms">Terms of use</string>
+    <string name="pc_sort_newest">Updated: newest</string>
+    <string name="pc_sort_oldest">Updated: oldest</string>
 </resources>

@@ -39,7 +39,7 @@ fun RegisterScreen(onSignIn: () -> Unit) {
     val locale = LocalConfiguration.current.locales[0]
     val versions = (s.legal as? LegalLoad.Ready)?.versions
 
-    AuthFrame(title = stringResource(R.string.action_sign_up)) {
+    AuthFrame(title = stringResource(R.string.action_sign_up), forProvider = s.accountType == SignUpAccountType.PROVIDER_MANAGER) {
         s.error?.let { MessageBox(MessageKind.ERROR, it.text()) }
         (s.legal as? LegalLoad.Failed)?.let { failed ->
             MessageBox(MessageKind.ERROR, failed.error.text())

@@ -2403,7 +2403,6 @@
     <string name="pdp_enter">Aidat gir</string>
     <string name="pdp_tab_unpaid">Ödenmeyenler</string>
     <string name="pdp_tab_payments">Ödemeler</string>
-    <string name="pdp_open_ended">Ders başı ücretli kursların belirli bir ödeme günü olmadığı için öğrencileri burada görünmez. Onların ödemesini kursun Aidat sekmesinden girebilirsiniz.</string>
     <string name="pdp_empty_filter">Filtrelere uyan sonuç yok.</string>
     <string name="pdp_empty_payments">Henüz ödeme girilmedi.</string>
     <string name="pdp_empty_unpaid">Ödemesi beklenen öğrenci yok.</string>
@@ -2415,6 +2414,12 @@
     <string name="pdp_last_paid">Son ödenen dönem</string>
     <string name="pdp_never_paid">Ödeme yok</string>
     <string name="pdp_price">Ücret</string>
+    <string name="pdp_price_lessons">%1$d × %2$s = %3$s</string>
+    <string name="pdp_unpaid_since">İlk ödenmeyen ders</string>
+    <plurals name="pdp_lessons">
+        <item quantity="one">%1$d ders</item>
+        <item quantity="other">%1$d ders</item>
+    </plurals>
     <string name="pdp_late">Geç</string>
     <string name="pdp_on_time">Zamanında</string>
     <string name="pdp_timing">Ödeme durumu</string>
@@ -2477,8 +2482,7 @@
     <string name="peq_edit_title">Ad ve not</string>
     <string name="peq_empty_filter_text">Başka bir ad deneyin ya da aramayı temizleyin.</string>
     <string name="peq_empty_filter_title">Aramanıza uygun malzeme yok</string>
-    <string name="peq_empty_text">Eklediğiniz malzemelerin adedi burada görünür.</string>
-    <string name="peq_empty_title">Henüz malzeme yok</string>
+    <string name="peq_empty_title">Malzeme yok</string>
     <string name="peq_err_already_returned">Bu malzemenin hepsi zaten geri alınmış. Sayfayı yenileyin.</string>
     <string name="peq_err_below_out">Yeni toplam öğrencilerdeki adetten az olamaz. Önce bazılarını geri alın.</string>
     <string name="peq_err_course_empty">Bu kursta açık kaydı olan öğrenci yok.</string>
@@ -2945,4 +2949,13 @@
     <string name="error_panel_application_not_found">Başvuru bulunamadı.</string>
     <string name="error_panel_invalid_status_transition">Başvurunun durumu bu işleme uygun değil. Sayfayı yeniden açıp güncel durumu görün.</string>
     <string name="error_panel_invalid_phone">Geçerli bir Türkiye cep telefonu numarası yazın (örneğin 0532 123 45 67).</string>
+    <string name="own_search">Kurs, kurum ya da öğrenci ara</string>
+    <string name="own_all_types">Tüm türler</string>
+    <string name="own_all_providers">Tüm kurumlar</string>
+    <string name="own_empty_filter">Aramaya ya da filtrelere uyan kurs yok.</string>
+    <string name="auth_purpose_provider">Kurslarınızı, öğrencilerinizi ve aidatları kolayca yönetin.</string>
+    <string name="profile_legal_privacy">Aydınlatma Metni</string>
+    <string name="profile_legal_terms">Kullanım Koşulları</string>
+    <string name="pc_sort_newest">Güncelleme: en yeni</string>
+    <string name="pc_sort_oldest">Güncelleme: en eski</string>
 </resources>

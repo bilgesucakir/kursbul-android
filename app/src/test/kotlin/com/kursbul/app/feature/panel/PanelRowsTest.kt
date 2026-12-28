@@ -42,6 +42,7 @@ import com.kursbul.core.model.Conversation
 import com.kursbul.core.panel.DuesRules
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -200,12 +201,16 @@ class PanelRowsTest {
             override suspend fun allLoans(providerId: String, filter: EquipmentLoanFilter, page: Int): EquipmentPage<EquipmentLoan> = EquipmentPage<EquipmentLoan>().also { asked += filter }
         }
         val vm = EquipmentLoansViewModel("p", api)
-        assertEquals(EquipmentLoanStatus.OPEN, asked.last().status)
+        // Nothing with the students now: one more question finds that nothing was ever given, so the page shows no tools
+        assertEquals(listOf(EquipmentLoanStatus.OPEN, EquipmentLoanStatus.ALL), asked.map { it.status })
+        assertTrue(vm.state.value.none)
         vm.sort(EquipmentLoanSort.STUDENT_ASC)
         vm.status(EquipmentLoanStatus.LATE)
         assertTrue(asked.last().narrowed)
+        assertFalse("a filter that finds nothing keeps the tools", vm.state.value.none)
+        asked.clear()
         vm.clear()
-        assertEquals(EquipmentLoanFilter(sort = EquipmentLoanSort.STUDENT_ASC), asked.last())
+        assertEquals(EquipmentLoanFilter(sort = EquipmentLoanSort.STUDENT_ASC), asked.first())
     }
 
     private class FakeEquipment : EquipmentAdmin by unused() {

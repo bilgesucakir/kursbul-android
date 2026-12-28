@@ -86,6 +86,8 @@ data class CourseDuesState(
     val loadError: ErrorText? = null,
     /** The chosen day or month is out of the allowed range. */
     val periodProblem: Boolean = false,
+    /** Somebody chose another day or other months. */
+    val periodPicked: Boolean = false,
     val onlyUnpaid: Boolean = false,
     val search: String = "",
     val nameDesc: Boolean = false,
@@ -251,7 +253,7 @@ class CourseDuesViewModel(
 
     /** Another date starts with nothing ticked. */
     private fun goTo(period: String, end: String?) {
-        _state.update { it.copy(period = period, periodEnd = end, periodProblem = false, drafts = emptyMap(), moved = null).quieted() }
+        _state.update { it.copy(period = period, periodEnd = end, periodProblem = false, periodPicked = true, drafts = emptyMap(), moved = null).quieted() }
         load()
     }
 

@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +39,7 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.profile.formatMoment
 import com.kursbul.app.feature.search.EnumTexts
+import com.kursbul.app.feature.search.OwnListTools
 import com.kursbul.app.ui.components.Band
 import com.kursbul.app.ui.components.BandChip
 import com.kursbul.app.ui.components.BandTitle
@@ -50,7 +50,6 @@ import com.kursbul.app.ui.components.DialogButtons
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
 import com.kursbul.app.ui.components.FieldBlock
-import com.kursbul.app.ui.components.LoadMore
 import com.kursbul.app.ui.components.LoadingBlock
 import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
@@ -113,11 +112,16 @@ fun MyCoursesScreen(
                 }
                 else -> {
                     // Only when it holds something: an empty item would keep the first course from moving up over the band
-                    val hasTop = state.withdrawn || state.withdrawError != null || state.isEmpty
+                    val tools = state.all.isNotEmpty()
+                    val hasTop = state.withdrawn || state.withdrawError != null || state.isEmpty || tools
                     if (hasTop) item(key = "top") {
                         Column(modifier = lift, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
                             if (state.withdrawn) MessageBox(MessageKind.SUCCESS, stringResource(R.string.mycourses_withdrawn))
                             state.withdrawError?.let { MessageBox(MessageKind.ERROR, it.text()) }
+                            if (tools) {
+                                OwnListTools(state.query, state.choices, onQuery = vm::query)
+                                if (state.courses.isEmpty()) Text(stringResource(R.string.own_empty_filter), style = MaterialTheme.typography.bodyLarge, color = colors.muted)
+                            }
                             if (state.isEmpty) {
                                 D3Card {
                                     EmptyState(
@@ -139,9 +143,6 @@ fun MyCoursesScreen(
                             onOpen = { onOpenSpace(course.courseId) },
                             modifier = if (index == 0 && !hasTop) lift else side,
                         )
-                    }
-                    if (state.courses.isNotEmpty()) {
-                        item(key = "more") { LoadMore(hasMore = state.page < state.totalPages, loaded = state.page, state = state.more, onMore = vm::loadMore) }
                     }
                     if (state.events.isNotEmpty()) {
                         item(key = "events") {

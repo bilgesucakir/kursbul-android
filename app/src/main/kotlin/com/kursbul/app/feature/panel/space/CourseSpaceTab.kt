@@ -5,10 +5,13 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -70,7 +73,7 @@ private val TURKEY: ZoneId = ZoneId.of("Europe/Istanbul")
 
 /**
  * Course › Kurs alanı (web CourseSpaceTab): Duyurular | Etkinlikler, then the section title (with its dot: these sit under the
- * Kurs alanı title, owner 2026-12-24) and, for Etkinlikler, Tümü / Yaklaşan / Geçmiş next to "Etkinlik ekle". Add, edit in place,
+ * Kurs alanı title, owner 2026-12-24) and, for Etkinlikler, a row with Tümü / Yaklaşan / Geçmiş at the left and "Etkinlik ekle" at the right. Add, edit in place,
  * delete. Başlangıç has no Etkinlikler ([eventsShown] false). Call inside the course page's column.
  */
 @Composable
@@ -99,21 +102,25 @@ fun ColumnScope.CourseSpaceTab(providerId: String, courseId: String, eventsShown
             color = colors.ink,
             modifier = Modifier.weight(1f).semantics { heading() },
         )
-        if (events) {
-            PillDropdown(
-                listOf(EventWhen.ALL to stringResource(R.string.psp_all), EventWhen.UPCOMING to stringResource(R.string.psp_upcoming), EventWhen.PAST to stringResource(R.string.psp_past)),
-                state.whenFilter,
-                vm::showWhen,
-            )
-        }
     }
-    if (canWrite && state.form?.id == null && state.form == null) {
-        PrimaryButton(
-            text = stringResource(if (events) R.string.psp_add_event else R.string.psp_add_announcement),
-            onClick = vm::newItem,
-            icon = R.drawable.ic_plus,
-            modifier = Modifier.fillMaxWidth(),
-        )
+    val canAdd = canWrite && state.form == null
+    // Without an event there is nothing to filter: only the button
+    val filters = state.events.isNotEmpty() || state.whenFilter != EventWhen.ALL
+    if (events && (filters || canAdd)) {
+        // Under the title: the filter at the left, the button at the right, only as wide as its text (owner 2026-12-27)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            if (filters) {
+                PillDropdown(
+                    listOf(EventWhen.ALL to stringResource(R.string.psp_all), EventWhen.UPCOMING to stringResource(R.string.psp_upcoming), EventWhen.PAST to stringResource(R.string.psp_past)),
+                    state.whenFilter,
+                    vm::showWhen,
+                )
+            }
+            Spacer(Modifier.weight(1f))
+            if (canAdd) PrimaryButton(text = stringResource(R.string.psp_add_event), onClick = vm::newItem, icon = R.drawable.ic_plus, modifier = Modifier.width(IntrinsicSize.Max))
+        }
+    } else if (!events && canAdd) {
+        PrimaryButton(text = stringResource(R.string.psp_add_announcement), onClick = vm::newItem, icon = R.drawable.ic_plus, modifier = Modifier.fillMaxWidth())
     }
 
     state.notice?.let { n -> MessageBox(kind = MessageKind.SUCCESS, text = stringResource(n.text), onClose = vm::clearNotice) }

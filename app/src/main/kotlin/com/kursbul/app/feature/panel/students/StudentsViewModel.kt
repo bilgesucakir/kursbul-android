@@ -41,6 +41,9 @@ data class StudentsState(
 ) {
     /** Anything but the first view, which is the active students. */
     val narrowed: Boolean get() = query.status != "ACTIVE" || query.q.isNotBlank() || query.courseId != null || query.source != null
+
+    /** No student at all, not even a passive one: nothing to filter. */
+    val none: Boolean get() = !loading && !narrowed && items.isEmpty() && counts?.total == 0
 }
 
 /** Kurum › Öğrenciler (web StudentsView): status tabs with counts, course and source filters, name search, sort; the list grows as the person scrolls. */

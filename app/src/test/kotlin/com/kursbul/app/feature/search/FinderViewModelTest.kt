@@ -34,7 +34,7 @@ class FinderViewModelTest {
     private fun vm() = FinderViewModel(catalog)
 
     @Test
-    fun startsOnTheFirstOfFiveQuestions() {
+    fun startsOnTheFirstQuestion() {
         val s = vm().state.value
         assertEquals(FinderStep.WHO, s.step)
         assertEquals(1, s.progress)
@@ -70,7 +70,7 @@ class FinderViewModelTest {
     fun skippingEveryQuestionShowsTheNewestCourses() {
         catalog.onSearch = { _, _ -> cardsPage(0, 1, 1, 2) }
         val vm = vm()
-        repeat(5) { vm.skip() }
+        repeat(7) { vm.skip() }
         assertTrue(vm.state.value.showResults)
         assertTrue(vm.state.value.results is FinderResults.Ready)
         assertEquals(com.kursbul.core.search.SearchFilters(), catalog.filtersSeen.single())
@@ -83,16 +83,26 @@ class FinderViewModelTest {
         vm.setWho(FinderWho.CHILD)
         vm.chooseAge(9)
         vm.chooseType(CourseType.SPORTS)
-        vm.chooseBranch(7)
+        vm.toggleBranch(7)
+        vm.toggleBranch(8)
         vm.next()
         vm.chooseCity(34)
         vm.chooseDistrict(5)
         vm.next()
+        vm.toggleDays(setOf(6, 7))
+        vm.next()
         vm.chooseFormat(LessonFormat.GROUP)
+        assertEquals(FinderStep.BUDGET, vm.state.value.step)
+        vm.chooseBudget(2000)
+        vm.toggleFreeTrial()
+        vm.next()
         val f = catalog.filtersSeen.last()
         assertEquals(9, f.age)
         assertEquals(setOf(CourseType.SPORTS), f.types)
-        assertEquals(setOf(7), f.branchIds)
+        assertEquals(setOf(7, 8), f.branchIds)
+        assertEquals(setOf(6, 7), f.days)
+        assertEquals(2000, f.maxPrice)
+        assertTrue(f.freeTrial)
         assertEquals(34, f.cityId)
         assertEquals(5, f.districtId)
         assertEquals(setOf(LessonFormat.GROUP), f.lessonFormat)
@@ -103,12 +113,12 @@ class FinderViewModelTest {
     @Test
     fun backFromTheResultsGoesToTheLastQuestionAndRestartForgetsEverything() {
         val vm = vm()
-        repeat(5) { vm.skip() }
+        repeat(7) { vm.skip() }
         vm.back()
         assertFalse(vm.state.value.showResults)
-        assertEquals(FinderStep.FORMAT, vm.state.value.step)
+        assertEquals(FinderStep.BUDGET, vm.state.value.step)
         vm.back()
-        assertEquals(FinderStep.PLACE, vm.state.value.step)
+        assertEquals(FinderStep.FORMAT, vm.state.value.step)
         vm.restart()
         assertEquals(FinderStep.WHO, vm.state.value.step)
     }
@@ -120,10 +130,7 @@ class FinderViewModelTest {
         val vm = vm()
         vm.setWho(FinderWho.CHILD)
         vm.chooseAge(9)
-        vm.skip()
-        vm.skip()
-        vm.chooseFormat(null)
-        vm.skip()
+        repeat(5) { vm.skip() }
         assertEquals(0L, (vm.state.value.results as FinderResults.Ready).total)
         vm.widen(Widen.AGE)
         assertNull(vm.state.value.answers.age)
@@ -135,7 +142,7 @@ class FinderViewModelTest {
         var fail = true
         catalog.onSearch = { _, _ -> if (fail) throw ApiError(503, "SERVER_BUSY") else cardsPage(0, 1, 1, 1) }
         val vm = vm()
-        repeat(5) { vm.skip() }
+        repeat(7) { vm.skip() }
         assertTrue(vm.state.value.results is FinderResults.Failed)
         fail = false
         vm.retry()
@@ -153,7 +160,7 @@ class FinderViewModelTest {
         vm.chooseLocation(41.01, 28.97)
         repeat(3) { vm.skip() } // who, age, interest: now on the place step
         vm.next() // keep the position ("Devam"); skipping here would forget it
-        vm.skip() // format: the last step runs the search
+        repeat(3) { vm.skip() } // days, format, budget: the last step runs the search
         assertEquals(41.01, catalog.filtersSeen.last().lat)
         assertEquals(28.97, catalog.filtersSeen.last().lng)
     }

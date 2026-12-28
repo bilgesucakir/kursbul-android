@@ -1,6 +1,7 @@
 package com.kursbul.app.feature.search
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.heightIn
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -63,9 +65,9 @@ import com.kursbul.app.ui.components.text
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.app.ui.components.ChevronSteps
-import com.kursbul.core.api.Branch
 import com.kursbul.core.model.CourseType
 import com.kursbul.core.model.LessonFormat
+import com.kursbul.core.panel.DuesRules
 import com.kursbul.core.search.Finder
 import com.kursbul.core.search.FinderStep
 import com.kursbul.core.search.FinderWho
@@ -76,9 +78,9 @@ private val TYPES = listOf(CourseType.SPORTS, CourseType.ART, CourseType.MUSIC, 
 private const val BRANCHES_SHOWN = 12
 
 /**
- * "Kurs bulmama yardım et": a full-screen dialog with five skippable questions (Kimin için, Yaş, Tür and branş, Nerede, Grup or Birebir),
- * "n / 5" on top, then up to five matching courses with "Tüm sonuçları gör" (applies the filters to Ara) and "Baştan başla". No matches offers to
- * drop an answer. Not built: "Konumumu kullan" (needs the location permission; city and district only for now).
+ * "Kurs bulmama yardım et": a full-screen dialog with seven skippable questions (Kim için, Yaş, İlgi alanı, Yer, Günler, Biçim, Bütçe, as the web),
+ * "n / 7" on top, then up to five matching courses with "Tüm sonuçları gör" (applies the filters to Ara) and "Baştan başla". No matches offers to
+ * drop an answer.
  */
 @Composable
 fun CourseFinderDialog(reference: ReferenceViewModel, onClose: () -> Unit, onSeeAll: (SearchFilters) -> Unit, onOpenCourse: (String) -> Unit) {
@@ -116,7 +118,7 @@ fun CourseFinderDialog(reference: ReferenceViewModel, onClose: () -> Unit, onSee
                 }
                 if (!state.showResults) {
                     // The steps as arrows, like the web `.chev` on a phone (decoration; the "n / 5" above says it to screen readers).
-                    val names = listOf(R.string.finder_step_who, R.string.finder_step_age, R.string.finder_step_interest, R.string.finder_step_place, R.string.finder_step_format)
+                    val names = listOf(R.string.finder_step_who, R.string.finder_step_age, R.string.finder_step_interest, R.string.finder_step_place, R.string.finder_step_days, R.string.finder_step_format, R.string.finder_step_budget)
                     ChevronSteps(names = names.map { stringResource(it) }, current = state.progress, decorative = true)
                 }
             }
@@ -214,7 +216,39 @@ private fun FinderQuestion(state: FinderState, vm: FinderViewModel, reference: R
             OptionRow(stringResource(R.string.finder_format_group), a.format == LessonFormat.GROUP) { vm.chooseFormat(LessonFormat.GROUP) }
             OptionRow(stringResource(R.string.finder_format_one_to_one), a.format == LessonFormat.ONE_TO_ONE) { vm.chooseFormat(LessonFormat.ONE_TO_ONE) }
         }
+        FinderStep.DAYS -> DaysStep(state, vm)
+        FinderStep.BUDGET -> BudgetStep(state, vm)
     }
+}
+
+@Composable
+private fun Hint(text: String) = Text(text = text, style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
+
+@Composable
+private fun DaysStep(state: FinderState, vm: FinderViewModel) {
+    val chosen = state.answers.days
+    val names = stringArrayResource(R.array.days_short)
+    Question(stringResource(R.string.finder_days_question))
+    Hint(stringResource(R.string.finder_days_hint))
+    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        FilterChip(text = stringResource(R.string.finder_weekdays), selected = chosen.containsAll(Finder.WEEKDAYS), onClick = { vm.toggleDays(Finder.WEEKDAYS) })
+        FilterChip(text = stringResource(R.string.finder_weekend), selected = chosen.containsAll(Finder.WEEKEND), onClick = { vm.toggleDays(Finder.WEEKEND) })
+    }
+    ChipGroup(names.mapIndexed { i, name -> i + 1 to name }, chosen, { vm.toggleDays(setOf(it)) })
+}
+
+@Composable
+private fun BudgetStep(state: FinderState, vm: FinderViewModel) {
+    val a = state.answers
+    Question(stringResource(R.string.finder_budget_question))
+    Hint(stringResource(R.string.finder_budget_hint))
+    SingleChips(
+        listOf(Finder.FREE to stringResource(R.string.price_free)) + Finder.BUDGETS.map { it to stringResource(R.string.finder_budget_up_to, DuesRules.lira(it.toDouble())) },
+        a.budget,
+        { vm.chooseBudget(it) },
+    )
+    Question(stringResource(R.string.finder_trial_title))
+    FilterChip(text = stringResource(R.string.finder_trial), selected = a.freeTrial, onClick = vm::toggleFreeTrial)
 }
 
 @Composable
@@ -229,6 +263,7 @@ private fun InterestStep(state: FinderState, vm: FinderViewModel, reference: Ref
     // "Hangi spor branşı?": the type in lower case with the rules of the language ("İş" -> "iş" in Turkish).
     val typeName = Finder.lowerFor(stringResource(EnumTexts.type(type) ?: R.string.type_sports), locale)
     Question(stringResource(R.string.finder_branch_question, typeName))
+    Hint(stringResource(R.string.finder_branch_hint))
     when (val branches = refState.branches[type]) {
         null, Listed.Loading -> LoadingBlock()
         Listed.Failed -> {
@@ -237,13 +272,14 @@ private fun InterestStep(state: FinderState, vm: FinderViewModel, reference: Ref
         }
         is Listed.Ready -> {
             var all by rememberSaveable(type) { mutableStateOf(false) }
-            val sorted = branches.items.sortedWith(compareByDescending<Branch> { it.id == a.branchId }.thenByDescending { it.featured })
-            val shown = if (all) sorted else sorted.take(BRANCHES_SHOWN)
+            val sorted = branches.items.sortedByDescending { it.featured }
+            // A chosen branch stays on the page when the list is short again
+            val shown = if (all) sorted else sorted.filterIndexed { i, b -> i < BRANCHES_SHOWN || b.id in a.branchIds }
             val isTr = locale.language == "tr"
-            SingleChips(
+            ChipGroup(
                 listOf<Pair<Int?, String>>(null to stringResource(R.string.finder_any_branch)) + shown.map { it.id to if (isTr) it.nameTr else it.nameEn.ifEmpty { it.nameTr } },
-                a.branchId,
-                { vm.chooseBranch(it) },
+                a.branchIds.ifEmpty { setOf(null) },
+                { vm.toggleBranch(it) },
             )
             if (!all && sorted.size > BRANCHES_SHOWN) QuietButton(text = stringResource(R.string.finder_more), onClick = { all = true })
         }
@@ -318,7 +354,10 @@ private fun FinderResultsView(state: FinderState, vm: FinderViewModel, onSeeAll:
             val options = Finder.widenOptions(state.answers)
             if (options.isNotEmpty()) {
                 Text(text = stringResource(R.string.finder_empty_hint), style = MaterialTheme.typography.bodyLarge, color = KursbulTheme.colors.muted)
-                for (w in options) SecondaryButton(text = stringResource(widenText(w)), onClick = { vm.widen(w) })
+                // Small chips on one line, as the active filters of Ara (owner 2026-12-28)
+                Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                    for (w in options) RemoveChip(stringResource(widenText(w)), fill = KursbulTheme.colors.field, ink = KursbulTheme.colors.ink) { vm.widen(w) }
+                }
             }
             QuietButton(text = stringResource(R.string.finder_restart), onClick = vm::restart)
         } else {
@@ -337,7 +376,10 @@ private fun FinderResultsView(state: FinderState, vm: FinderViewModel, onSeeAll:
 
 private fun widenText(w: Widen): Int = when (w) {
     Widen.BRANCH -> R.string.finder_widen_branch
+    Widen.DAYS -> R.string.finder_step_days
+    Widen.BUDGET -> R.string.finder_step_budget
+    Widen.TRIAL -> R.string.finder_trial_title
     Widen.FORMAT -> R.string.finder_widen_format
     Widen.PLACE -> R.string.finder_widen_place
-    Widen.AGE -> R.string.finder_widen_age
+    Widen.AGE -> R.string.finder_step_age
 }

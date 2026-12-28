@@ -40,7 +40,7 @@ data class FinderState(
     val ageInput: String = "",
     /** The age box was confirmed with something that is not a usable age. */
     val ageError: Boolean = false,
-    /** The five questions are over: the results show. */
+    /** The questions are over: the results show. */
     val showResults: Boolean = false,
     val results: FinderResults = FinderResults.Loading,
 ) {
@@ -48,7 +48,7 @@ data class FinderState(
 }
 
 /**
- * "Kurs bulmama yardım et" (the web `CourseFinder`): five skippable questions, then up to five matching courses. Every answer is optional.
+ * "Kurs bulmama yardım et" (the web `CourseFinder`): seven skippable questions, then up to five matching courses. Every answer is optional.
  * The step logic is `core`'s [Finder]; this class holds the state and asks the API for the matches.
  */
 class FinderViewModel(private val catalog: PublicCatalog) : ViewModel() {
@@ -72,7 +72,14 @@ class FinderViewModel(private val catalog: PublicCatalog) : ViewModel() {
 
     fun chooseType(type: CourseType?) = _state.update { it.copy(answers = Finder.withType(it.answers, type)) }
 
-    fun chooseBranch(branchId: Int?) = _state.update { it.copy(answers = it.answers.copy(branchId = branchId)) }
+    /** One branch on or off; null ("Hepsi") clears them. */
+    fun toggleBranch(id: Int?) = _state.update { it.copy(answers = if (id == null) it.answers.copy(branchIds = emptySet()) else Finder.withBranch(it.answers, id)) }
+
+    fun toggleDays(days: Set<Int>) = _state.update { it.copy(answers = Finder.withDays(it.answers, days)) }
+
+    fun chooseBudget(budget: Int?) = _state.update { it.copy(answers = it.answers.copy(budget = budget)) }
+
+    fun toggleFreeTrial() = _state.update { it.copy(answers = it.answers.copy(freeTrial = !it.answers.freeTrial)) }
 
     fun chooseCity(cityId: Int?) = _state.update { it.copy(answers = it.answers.copy(place = cityId?.let { id -> FinderPlace(id) }, point = null)) }
 
@@ -114,7 +121,9 @@ class FinderViewModel(private val catalog: PublicCatalog) : ViewModel() {
                 FinderStep.AGE -> a.copy(age = null)
                 FinderStep.INTEREST -> Finder.withType(a, null)
                 FinderStep.PLACE -> a.copy(place = null, point = null)
+                FinderStep.DAYS -> a.copy(days = emptySet())
                 FinderStep.FORMAT -> a.copy(format = null)
+                FinderStep.BUDGET -> a.copy(budget = null, freeTrial = false)
             }
             s.copy(answers = cleared, ageInput = if (s.step == FinderStep.AGE) "" else s.ageInput, ageError = false)
         }

@@ -44,7 +44,9 @@ class AccountSettingsViewModelsTest {
             )
         }
         val vm = NotificationPrefsViewModel("a1", AccountType.USER, backend)
-        assertEquals(listOf("APPLICATION_STATUS", "TRYOUT_INVITE", "NEW_MESSAGE", "DUES_REMINDER"), vm.switches.map { it.type })
+        assertEquals(listOf("APPLICATION_STATUS", "TRYOUT_INVITE", "NEW_MESSAGE", "DUES_REMINDER"), vm.emailSwitches.map { it.type })
+        assertEquals(listOf("NEW_COURSE_MATCH"), vm.phoneSwitches.map { it.type })
+        assertFalse(vm.state.value.on!!.getValue("NEW_COURSE_MATCH")) // off until the person switches it on
         val on = vm.state.value.on!!
         assertFalse(on.getValue("NEW_MESSAGE"))
         assertTrue(on.getValue("APPLICATION_STATUS"))
@@ -55,10 +57,11 @@ class AccountSettingsViewModelsTest {
     fun aManagerSeesTheKurumSwitches() {
         val vm = NotificationPrefsViewModel("a1", AccountType.PROVIDER_MANAGER, backend)
         assertEquals(listOf("NEW_APPLICATION", "APPLICATION_STATUS", "NEW_MESSAGE"), vm.switches.map { it.type })
+        assertTrue(vm.phoneSwitches.isEmpty())
     }
 
     @Test
-    fun saveSendsOnlyTheEmailSwitchesAndOnlyWhenChanged() {
+    fun saveSendsTheSwitchesOfThePageAndOnlyWhenChanged() {
         var sent: List<NotificationPreference> = emptyList()
         backend.onSavePrefs = { sent = it; it }
         val vm = NotificationPrefsViewModel("a1", AccountType.USER, backend)
@@ -66,10 +69,11 @@ class AccountSettingsViewModelsTest {
         assertFalse(backend.calls.contains("savePrefs"))
 
         vm.toggle("TRYOUT_INVITE", false)
+        vm.toggle("NEW_COURSE_MATCH", true)
         assertTrue(vm.state.value.changed)
         vm.save()
-        assertEquals(4, sent.size)
-        assertTrue(sent.all { it.channel == "EMAIL" })
+        assertEquals(5, sent.size)
+        assertEquals(NotificationPreference("NEW_COURSE_MATCH", "PUSH", true), sent.single { it.channel == "PUSH" })
         assertFalse(sent.first { it.type == "TRYOUT_INVITE" }.enabled)
         assertTrue(vm.state.value.savedNotice)
         assertFalse(vm.state.value.changed)

@@ -190,13 +190,7 @@ fun BirthDateFields(
 @Composable
 fun SocialButtons(onGoogle: () -> Unit, onApple: () -> Unit, enabled: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s3)) {
-        BrandButton(
-            text = stringResource(R.string.login_google),
-            logo = R.drawable.ic_google_g,
-            tintLogo = null,
-            onClick = onGoogle,
-            enabled = enabled,
-        )
+        GoogleButton(text = stringResource(R.string.login_google), onClick = onGoogle, enabled = enabled)
         BrandButton(
             text = stringResource(R.string.login_apple),
             logo = R.drawable.ic_apple_logo,
@@ -206,6 +200,11 @@ fun SocialButtons(onGoogle: () -> Unit, onApple: () -> Unit, enabled: Boolean) {
         )
     }
 }
+
+/** Google's button alone, for linking an account (Giriş yöntemleri). */
+@Composable
+fun GoogleButton(text: String, onClick: () -> Unit, enabled: Boolean) =
+    BrandButton(text = text, logo = R.drawable.ic_google_g, tintLogo = null, onClick = onClick, enabled = enabled)
 
 /** White face, Google's #1F1F1F text and #747775 outline (brand rule); the same numbers for both buttons. */
 private val BRAND_FACE = Color(0xFFFFFFFF)

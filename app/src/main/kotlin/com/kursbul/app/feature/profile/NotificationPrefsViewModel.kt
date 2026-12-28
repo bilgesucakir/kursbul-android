@@ -16,8 +16,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-/** One email switch on the page: its notification type and the words next to it. */
-data class PrefSwitch(val type: String, val label: Int)
+/** One switch on the page: its notification type, the words next to it, how it arrives and what it is until the person changes it. */
+data class PrefSwitch(val type: String, val label: Int, val channel: String = NotificationTypes.EMAIL, val default: Boolean = true)
 
 data class NotificationPrefsState(
     /** Null until the first read: what is ticked now, by type. */
@@ -32,9 +32,9 @@ data class NotificationPrefsState(
 }
 
 /**
- * Bildirim ayarları (the web AccountNotificationsView, API doc 20): only the EMAIL switches that do something today, as ticks with their
- * words. A user has application status, tryouts, new messages and fee reminders; a kurum manager has new applications, application
- * status and new messages. A switch the API does not list is on (its default). One Kaydet sends only these switches (the PUT changes only
+ * Bildirim ayarları (the web AccountNotificationsView, API doc 20): only the switches that do something today. A user has emails for application
+ * status, tryouts, new messages and fee reminders, and one phone notification: new courses in their interests, off until it is switched on. A kurum manager has new applications, application
+ * status and new messages. A switch the API does not list has its default. One Kaydet sends only these switches (the PUT changes only
  * what it lists). In-app notifications always arrive and security emails are always sent; the page says so.
  */
 class NotificationPrefsViewModel(
@@ -54,8 +54,12 @@ class NotificationPrefsViewModel(
             PrefSwitch(NotificationTypes.TRYOUT_INVITE, R.string.prefs_user_tryout_invite),
             PrefSwitch(NotificationTypes.NEW_MESSAGE, R.string.prefs_new_message),
             PrefSwitch(NotificationTypes.DUES_REMINDER, R.string.prefs_user_dues_reminder),
+            PrefSwitch(NotificationTypes.NEW_COURSE_MATCH, R.string.prefs_new_course_match, NotificationTypes.PUSH, default = false),
         )
     }
+
+    val emailSwitches: List<PrefSwitch> = switches.filter { it.channel == NotificationTypes.EMAIL }
+    val phoneSwitches: List<PrefSwitch> = switches.filter { it.channel == NotificationTypes.PUSH }
 
     private val _state = MutableStateFlow(NotificationPrefsState())
     val state: StateFlow<NotificationPrefsState> = _state.asStateFlow()
@@ -93,7 +97,7 @@ class NotificationPrefsViewModel(
             try {
                 val answer = backend.saveNotificationPreferences(
                     accountId,
-                    switches.map { NotificationPreference(it.type, NotificationTypes.EMAIL, on[it.type] ?: true) },
+                    switches.map { NotificationPreference(it.type, it.channel, on[it.type] ?: it.default) },
                 )
                 val now = readSwitches(answer)
                 _state.update { it.copy(busy = false, on = now, saved = now, savedNotice = true) }
@@ -107,6 +111,6 @@ class NotificationPrefsViewModel(
 
     private fun readSwitches(prefs: List<NotificationPreference>): Map<String, Boolean> =
         switches.associate { sw ->
-            sw.type to (prefs.firstOrNull { it.type == sw.type && it.channel == NotificationTypes.EMAIL }?.enabled ?: true)
+            sw.type to (prefs.firstOrNull { it.type == sw.type && it.channel == sw.channel }?.enabled ?: sw.default)
         }
 }

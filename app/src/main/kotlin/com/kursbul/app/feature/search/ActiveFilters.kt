@@ -18,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -137,21 +138,25 @@ fun ActiveFilterRow(filters: SearchFilters, names: ChipNames, onChange: (SearchF
         horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        for (chip in chips) {
-            val description = stringResource(R.string.filter_remove_cd, chip.label)
-            Row(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .clip(KursbulShapes.pill)
-                    .background(colors.glassStrong)
-                    .toggleable(value = true, role = Role.Button, onValueChange = { onChange(chip.remove(filters)) })
-                    .padding(start = KursbulSpacing.s3, end = KursbulSpacing.s2, top = KursbulSpacing.s1, bottom = KursbulSpacing.s1),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
-            ) {
-                Text(text = chip.label, style = MaterialTheme.typography.labelMedium, color = colors.onBand)
-                Icon(painterResource(R.drawable.ic_close), contentDescription = description, tint = colors.onBand, modifier = Modifier.size(16.dp))
-            }
-        }
+        for (chip in chips) RemoveChip(chip.label, fill = colors.glassStrong, ink = colors.onBand) { onChange(chip.remove(filters)) }
+    }
+}
+
+/** A word with a cross: a tap removes that filter (the active filters of Ara, the answers of the course finder). */
+@Composable
+fun RemoveChip(label: String, fill: Color, ink: Color, onRemove: () -> Unit) {
+    val description = stringResource(R.string.filter_remove_cd, label)
+    Row(
+        modifier = Modifier
+            .minimumInteractiveComponentSize()
+            .clip(KursbulShapes.pill)
+            .background(fill)
+            .toggleable(value = true, role = Role.Button, onValueChange = { onRemove() })
+            .padding(start = KursbulSpacing.s3, end = KursbulSpacing.s2, top = KursbulSpacing.s1, bottom = KursbulSpacing.s1),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s1),
+    ) {
+        Text(text = label, style = MaterialTheme.typography.labelMedium, color = ink)
+        Icon(painterResource(R.drawable.ic_close), contentDescription = description, tint = ink, modifier = Modifier.size(16.dp))
     }
 }

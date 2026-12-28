@@ -13,6 +13,8 @@ import com.kursbul.core.validation.ValidationError
 import com.kursbul.core.validation.checkEmail
 import com.kursbul.core.validation.checkNewPassword
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -33,6 +35,8 @@ data class ForgotUiState(
     val busy: Boolean = false,
     val error: ErrorText? = null,
     val info: ErrorText? = null,
+    /** Seconds until "Kodu tekrar gönder" works again (the API's cooldown is 60 s). */
+    val countdown: Int = 0,
 )
 
 /**
@@ -44,6 +48,8 @@ class ForgotPasswordViewModel(private val backend: AuthBackend) : ViewModel() {
     private val _state = MutableStateFlow(ForgotUiState())
     val state: StateFlow<ForgotUiState> = _state.asStateFlow()
 
+    private var ticker: Job? = null
+
     fun onEmail(v: String) = _state.update { it.copy(email = v.take(EMAIL_MAX)) }
 
     fun onCode(v: String) = _state.update { it.copy(code = v.filter(Char::isDigit).take(6), codeError = null) }
@@ -53,26 +59,39 @@ class ForgotPasswordViewModel(private val backend: AuthBackend) : ViewModel() {
     /** The web's "Yeni şifre belirleyin" button: the person already has a code. */
     fun haveCode() = _state.update { it.copy(step = ForgotStep.CONFIRM, error = null, info = null) }
 
+    /** Sends the code, and sends it again from the code step once the wait is over. */
     fun request() {
         val s = _state.value
-        if (s.busy) return
+        if (s.busy || s.countdown > 0) return
         val emailError = checkEmail(s.email)
         if (emailError != null) {
             _state.update { it.copy(emailError = emailError) }
             return
         }
-        _state.update { it.copy(emailError = null, busy = true, error = null) }
+        _state.update { it.copy(emailError = null, busy = true, error = null, info = null) }
         viewModelScope.launch {
             try {
                 backend.requestPasswordReset(s.email.trim())
                 // The same message whether or not the account exists.
                 _state.update { it.copy(step = ForgotStep.CONFIRM, info = ErrorText.Plain(R.string.forgot_request_done)) }
+                startCountdown()
             } catch (e: CancellationException) {
                 throw e
             } catch (e: ApiException) {
                 _state.update { it.copy(error = e.toErrorText()) }
             } finally {
                 _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private fun startCountdown() {
+        ticker?.cancel()
+        _state.update { it.copy(countdown = RESEND_COOLDOWN_SECONDS) }
+        ticker = viewModelScope.launch {
+            while (_state.value.countdown > 0) {
+                delay(1000)
+                _state.update { it.copy(countdown = (it.countdown - 1).coerceAtLeast(0)) }
             }
         }
     }

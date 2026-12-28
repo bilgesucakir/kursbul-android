@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.kursbul.app.R
@@ -39,7 +41,7 @@ import com.kursbul.core.model.Account
 import com.kursbul.app.feature.auth.LocalAppContainer
 
 /**
- * Bildirim ayarları (opened from Profil): the email switches, one rounded row each (the whole row toggles), then Kaydet, then the two notes.
+ * Bildirim ayarları (opened from Profil): the email switches and, for a user, the phone notification about new courses, one rounded row each (the whole row toggles), then Kaydet, then the two notes.
  * Android shows switches where the web has tick boxes (a platform habit for settings); the words are the web's.
  */
 @Composable
@@ -61,15 +63,16 @@ fun NotificationPrefsScreen(account: Account, onBack: () -> Unit) {
                 )
                 on == null -> LoadingBlock()
                 else -> {
-                    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                        for (sw in vm.switches) {
-                            SwitchRow(
-                                label = stringResource(sw.label),
-                                checked = on[sw.type] ?: true,
-                                enabled = !state.busy,
-                                onChange = { vm.toggle(sw.type, it) },
-                            )
-                        }
+                    Switches(vm.emailSwitches, on, state.busy, vm::toggle)
+                    if (vm.phoneSwitches.isNotEmpty()) {
+                        Text(
+                            text = stringResource(R.string.prefs_phone_title),
+                            style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+                            color = colors.ink,
+                            modifier = Modifier.padding(top = KursbulSpacing.s2).semantics { heading() },
+                        )
+                        Switches(vm.phoneSwitches, on, state.busy, vm::toggle)
+                        Text(text = stringResource(R.string.prefs_new_course_match_hint), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
                     }
                     PrimaryButton(
                         text = stringResource(R.string.action_save),
@@ -82,6 +85,15 @@ fun NotificationPrefsScreen(account: Account, onBack: () -> Unit) {
             }
             Text(text = stringResource(R.string.prefs_note_in_app), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
             Text(text = stringResource(R.string.prefs_note_security), style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+        }
+    }
+}
+
+@Composable
+private fun Switches(switches: List<PrefSwitch>, on: Map<String, Boolean>, busy: Boolean, onToggle: (String, Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        for (sw in switches) {
+            SwitchRow(label = stringResource(sw.label), checked = on[sw.type] ?: sw.default, enabled = !busy, onChange = { onToggle(sw.type, it) })
         }
     }
 }

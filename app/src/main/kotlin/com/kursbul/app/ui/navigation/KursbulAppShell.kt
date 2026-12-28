@@ -41,6 +41,7 @@ import com.kursbul.app.feature.messages.MessagesScreen
 import com.kursbul.app.feature.messages.NewMessageScreen
 import com.kursbul.app.feature.mycourses.CourseSpaceScreen
 import com.kursbul.app.feature.mycourses.SpaceView
+import com.kursbul.app.feature.profile.LoginsScreen
 import com.kursbul.core.notifications.NotificationTarget
 import com.kursbul.app.feature.mycourses.JoinCourseScreen
 import com.kursbul.app.feature.mycourses.MyCoursesScreen
@@ -245,6 +246,7 @@ fun KursbulAppShell(
                                         providerId = ready.provider.id,
                                         funnelHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STATS_FUNNEL),
                                         demandHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.STATS_DEMAND_INSIGHTS),
+                                        pdfHidden = com.kursbul.core.panel.PlanAccess.hides(ready.membership, com.kursbul.core.panel.PanelFeature.REPORT_PDF),
                                         onBack = { navController.popBackStack() },
                                     )
                                 } else if (page == PanelPage.INFO && ready != null) {
@@ -509,6 +511,7 @@ fun KursbulAppShell(
                             if (userId != null) composable("${tab.route}-$BLOCKED") { BlockedProvidersScreen(accountId = userId, onBack = { navController.popBackStack() }) }
                             if (account != null) {
                                 composable("${tab.route}-$SECURITY") { SecurityScreen(account, onBack = { navController.popBackStack() }) }
+                                composable("${tab.route}-$LOGINS") { LoginsScreen(account.id, onBack = { navController.popBackStack() }) }
                                 composable("${tab.route}-$PREFS") { NotificationPrefsScreen(account, onBack = { navController.popBackStack() }) }
                                 composable("${tab.route}-$DATA") { DataExportScreen(account.id, onBack = { navController.popBackStack() }) }
                             }
@@ -780,6 +783,7 @@ private fun TabRoot(
         Tab.PROFILE -> if (account == null) Prompt(R.string.tab_profile, R.string.prompt_profile, onSignIn, onSignUp) else ProfileScreen(
             account, onSignOut, onOpenSaved, onOpenSessions, onOpenBlocked,
             onOpenSecurity = { onOpenPage(SECURITY) },
+            onOpenLogins = { onOpenPage(LOGINS) },
             onOpenNotifications = { onOpenPage(PREFS) },
             onOpenInterests = { onOpenPage(INTERESTS) },
             onOpenData = { onOpenPage(DATA) },
@@ -828,6 +832,7 @@ private const val CONVERSATION = "conversation"
 private const val NEW = "new"
 private const val BLOCKED = "blocked"
 private const val SECURITY = "security"
+private const val LOGINS = "logins"
 private const val PREFS = "notification-settings"
 private const val INTERESTS = "interests"
 private const val DATA = "data"

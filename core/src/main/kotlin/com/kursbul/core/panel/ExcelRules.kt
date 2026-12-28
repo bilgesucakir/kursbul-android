@@ -32,8 +32,8 @@ public object ExcelRules {
      * The name offered for a download, as the API and the web name it: "yoklama-cocuk-voleybol-26-12-2026.xlsx". The day comes last as
      * day, month and year, so a kurum sees when each file was downloaded.
      */
-    public fun fileName(what: String, course: String?, day: LocalDate): String =
-        listOfNotNull(what, course?.let(::slug)?.ifEmpty { null }, day.format(DAY)).joinToString("-") + ".xlsx"
+    public fun fileName(what: String, course: String?, day: LocalDate, type: String = "xlsx"): String =
+        listOfNotNull(what, course?.let(::slug)?.ifEmpty { null }, day.format(DAY)).joinToString("-") + "." + type
 
     private fun slug(name: String): String =
         Normalizer.normalize(name.lowercase(TR), Normalizer.Form.NFD).replace(ACCENTS, "").replace('ı', 'i')
@@ -53,6 +53,8 @@ public object ExcelRules {
     }
 
     public const val XLSX: String = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+    public const val PDF: String = "application/pdf"
 
     /** What the import would do with the rows switched to Atla left out. */
     public data class Plan(val created: Int, val increased: Int, val unchanged: Int, val skipped: Int, val errors: Int) {

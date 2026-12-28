@@ -15,10 +15,11 @@ class FinderTest {
     @Test
     fun theStepsRunInOrderWithTheirNumber() {
         assertEquals(FinderStep.AGE, Finder.nextStep(FinderStep.WHO))
-        assertNull(Finder.nextStep(FinderStep.FORMAT))
+        assertEquals(FinderStep.BUDGET, Finder.nextStep(FinderStep.FORMAT))
+        assertNull(Finder.nextStep(FinderStep.BUDGET))
         assertNull(Finder.previousStep(FinderStep.WHO))
-        assertEquals(FinderStep.PLACE, Finder.previousStep(FinderStep.FORMAT))
-        assertEquals(listOf(1, 2, 3, 4, 5), FinderStep.entries.map { Finder.stepNumber(it) })
+        assertEquals(FinderStep.PLACE, Finder.previousStep(FinderStep.DAYS))
+        assertEquals((1..7).toList(), FinderStep.entries.map { Finder.stepNumber(it) })
     }
 
     @Test
@@ -56,20 +57,25 @@ class FinderTest {
     }
 
     @Test
-    fun anotherTypeDropsTheBranch() {
-        val a = FinderAnswers(type = CourseType.SPORTS, branchId = 7)
-        assertNull(Finder.withType(a, CourseType.ART).branchId)
+    fun anotherTypeDropsTheBranches() {
+        val a = FinderAnswers(type = CourseType.SPORTS, branchIds = setOf(7))
+        assertEquals(setOf(7), Finder.withType(a, CourseType.SPORTS).branchIds)
+        assertEquals(emptySet<Int>(), Finder.withType(a, CourseType.ART).branchIds)
         assertEquals(CourseType.ART, Finder.withType(a, CourseType.ART).type)
     }
 
     @Test
     fun answersBecomeFilters() {
         val f = Finder.buildFilters(
-            FinderAnswers(age = 9, type = CourseType.SPORTS, branchId = 7, place = FinderPlace(34, 5), format = LessonFormat.GROUP),
+            FinderAnswers(age = 9, type = CourseType.SPORTS, branchIds = setOf(7, 8), days = setOf(6, 7), budget = 1000, freeTrial = true, place = FinderPlace(34, 5), format = LessonFormat.GROUP),
         )
         assertEquals(9, f.age)
         assertEquals(setOf(CourseType.SPORTS), f.types)
-        assertEquals(setOf(7), f.branchIds)
+        assertEquals(setOf(7, 8), f.branchIds)
+        assertEquals(setOf(6, 7), f.days)
+        assertEquals(1000, f.maxPrice)
+        assertNull(f.free)
+        assertTrue(f.freeTrial)
         assertEquals(34, f.cityId)
         assertEquals(5, f.districtId)
         assertEquals(setOf(LessonFormat.GROUP), f.lessonFormat)
@@ -79,9 +85,28 @@ class FinderTest {
     }
 
     @Test
+    fun aFreeBudgetAsksForFreeCoursesOnly() {
+        val f = Finder.buildFilters(FinderAnswers(budget = Finder.FREE))
+        assertEquals(true, f.free)
+        assertNull(f.maxPrice)
+        assertTrue(Finder.hasAnswers(FinderAnswers(budget = Finder.FREE)))
+    }
+
+    @Test
+    fun branchesAndDaysAreTappedOnAndOff() {
+        val a = Finder.withBranch(Finder.withBranch(FinderAnswers(type = CourseType.SPORTS), 7), 8)
+        assertEquals(setOf(7, 8), a.branchIds)
+        assertEquals(setOf(8), Finder.withBranch(a, 7).branchIds)
+        val week = Finder.withDays(FinderAnswers(days = setOf(1, 6)), Finder.WEEKDAYS)
+        assertEquals((1..6).toSet(), week.days)
+        assertEquals(setOf(6), Finder.withDays(week, Finder.WEEKDAYS).days)
+    }
+
+    @Test
     fun wideningListsTheNarrowestFirstAndRemovesOne() {
-        val a = FinderAnswers(age = 9, branchId = 7, place = FinderPlace(1), format = LessonFormat.GROUP)
-        assertEquals(listOf(Widen.BRANCH, Widen.FORMAT, Widen.PLACE, Widen.AGE), Finder.widenOptions(a))
+        val a = FinderAnswers(age = 9, branchIds = setOf(7), days = setOf(1), budget = 500, freeTrial = true, place = FinderPlace(1), format = LessonFormat.GROUP)
+        assertEquals(Widen.entries.toList(), Finder.widenOptions(a))
+        for (w in Widen.entries) assertFalse(w in Finder.widenOptions(Finder.widen(a, w)))
         assertNull(Finder.widen(a, Widen.PLACE).place)
         assertNull(Finder.widen(a, Widen.AGE).age)
         assertEquals(emptyList<Widen>(), Finder.widenOptions(FinderAnswers()))

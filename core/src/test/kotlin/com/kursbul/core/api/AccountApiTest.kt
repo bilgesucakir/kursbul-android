@@ -1,6 +1,7 @@
 package com.kursbul.core.api
 
 import com.kursbul.core.model.DeleteAccountRequest
+import com.kursbul.core.model.Identity
 import com.kursbul.core.model.UpdateProfileRequest
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
@@ -49,6 +50,23 @@ class AccountApiTest {
         assertFalse(body.contains("phone"))
         assertFalse(body.contains("language"))
         assertEquals("Ayşe", saved.firstName)
+    }
+
+    @Test
+    fun signInMethodsAreReadLinkedAndRemoved() = runBlocking<Unit> {
+        server.enqueue(ok("""[{"id":"i1","method":"EMAIL_PASSWORD","lastUsedAt":"2026-12-01T10:00:00Z"}]"""))
+        server.enqueue(ok("""{"id":"i2","method":"GOOGLE","providerEmail":"x@example.com"}"""))
+        server.enqueue(MockResponse.Builder().code(204).build())
+        assertEquals(Identity.PASSWORD, account.identities("a1").single().method)
+        assertEquals("i2", account.linkGoogle("a1", "token").id)
+        account.unlinkIdentity("a1", "i2")
+        assertEquals("/api/v1/accounts/a1/identities", server.takeRequest().url.encodedPath)
+        val link = server.takeRequest()
+        assertEquals("/api/v1/accounts/a1/identities/google", link.url.encodedPath)
+        assertTrue(link.body!!.utf8().contains("\"idToken\":\"token\""))
+        val gone = server.takeRequest()
+        assertEquals("DELETE", gone.method)
+        assertEquals("/api/v1/accounts/a1/identities/i2", gone.url.encodedPath)
     }
 
     @Test

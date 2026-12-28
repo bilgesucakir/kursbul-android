@@ -3,10 +3,12 @@ package com.kursbul.app.feature.panel.excel
 import androidx.annotation.StringRes
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -100,22 +102,41 @@ fun ExportSection(
     }
 }
 
-/** İstatistikler's Excel: the period on the page for every course, straight away; it holds counts only, so no KVKK tick and no form. */
+/**
+ * İstatistikler's files: Excel and, when the plan has it ([pdfHidden] false), "PDF rapor" (web StatsView). The period on the page for every course,
+ * straight away; they hold counts only, so no KVKK tick and no form.
+ */
 @Composable
-fun StatsExport(providerId: String, from: String, to: String, courseChosen: Boolean) {
-    val vm = appViewModel(key = "export-stats-$providerId") { c, _ -> ExportViewModel(dated = true, needsTick = false) { c.excel.stats(providerId, it.from, it.to) } }
+fun StatsExport(providerId: String, from: String, to: String, courseChosen: Boolean, pdfHidden: Boolean) {
+    val excel = appViewModel(key = "export-stats-$providerId") { c, _ -> ExportViewModel(dated = true, needsTick = false) { c.excel.stats(providerId, it.from, it.to) } }
+    val pdf = appViewModel(key = "export-summary-$providerId") { c, _ -> ExportViewModel(dated = true, needsTick = false) { c.excel.summary(providerId, it.from, it.to) } }
+    Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+        StatsFile(excel, R.string.pxl_export, ExcelRules.XLSX, "xlsx", stringResource(R.string.pxl_file_stats), from, to, Modifier.weight(1f))
+        if (!pdfHidden) StatsFile(pdf, R.string.pxl_pdf, ExcelRules.PDF, "pdf", stringResource(R.string.pxl_file_summary), from, to, Modifier.weight(1f))
+    }
+    StatsFileResult(excel, courseChosen)
+    StatsFileResult(pdf, courseChosen)
+}
+
+@Composable
+private fun StatsFile(vm: ExportViewModel, @StringRes text: Int, mime: String, type: String, name: String, from: String, to: String, modifier: Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(ExcelRules.XLSX)) { uri -> if (uri != null) vm.save(UriTarget(resolver, uri)) }
-    val name = stringResource(R.string.pxl_file_stats)
+    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri -> if (uri != null) vm.save(UriTarget(resolver, uri)) }
     ExcelButton(
-        text = stringResource(R.string.pxl_export),
+        text = stringResource(text),
         onClick = {
             vm.choose { it.copy(from = from, to = to) }
-            if (vm.ready()) save.launch(ExcelRules.fileName(name, null, DuesRules.today()))
+            if (vm.ready()) save.launch(ExcelRules.fileName(name, null, DuesRules.today(), type))
         },
+        modifier = modifier,
         busy = state.busy,
     )
+}
+
+@Composable
+private fun StatsFileResult(vm: ExportViewModel, courseChosen: Boolean) {
+    val state by vm.state.collectAsStateWithLifecycle()
     if (state.done) MessageBox(kind = MessageKind.SUCCESS, text = stringResource(if (courseChosen) R.string.pxl_saved_all_courses else R.string.pxl_saved))
     state.failed?.let { MessageBox(kind = MessageKind.ERROR, text = stringResource(it)) }
 }

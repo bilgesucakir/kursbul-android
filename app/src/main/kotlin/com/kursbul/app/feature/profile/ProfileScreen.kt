@@ -3,10 +3,16 @@ package com.kursbul.app.feature.profile
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.font.FontWeight
 import com.kursbul.app.feature.auth.LegalLoad
 import com.kursbul.app.feature.auth.LocalAppContainer
 import com.kursbul.app.feature.auth.legalUrl
 import com.kursbul.app.feature.auth.loadLegal
+import com.kursbul.app.feature.panel.courses.LabeledDropdown
+import com.kursbul.app.feature.search.Listed
+import com.kursbul.app.feature.search.ReferenceViewModel
+import com.kursbul.app.platform.WebPages
 import com.kursbul.app.platform.openInBrowser
 import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.PersonAvatar
@@ -55,6 +61,7 @@ import com.kursbul.app.ui.theme.KursbulShapes
 import com.kursbul.app.ui.theme.KursbulSpacing
 import com.kursbul.app.ui.theme.KursbulTheme
 import com.kursbul.core.model.Account
+import com.kursbul.core.model.AccountLanguage
 import com.kursbul.core.model.AccountType
 import com.kursbul.core.validation.PASSWORD_MAX
 import kotlinx.coroutines.launch
@@ -74,6 +81,7 @@ fun ProfileScreen(
     onOpenSessions: () -> Unit,
     onOpenBlocked: () -> Unit,
     onOpenSecurity: () -> Unit,
+    onOpenLogins: () -> Unit,
     onOpenNotifications: () -> Unit,
     onOpenInterests: () -> Unit,
     onOpenData: () -> Unit,
@@ -135,34 +143,35 @@ fun ProfileScreen(
             }
             LinkRow(stringResource(R.string.profile_row_sessions), stringResource(R.string.profile_row_sessions_text), onOpenSessions)
             LinkRow(stringResource(R.string.profile_row_security), stringResource(R.string.profile_row_security_text), onOpenSecurity)
+            LinkRow(stringResource(R.string.logins_title), stringResource(R.string.logins_row_text), onOpenLogins)
             LinkRow(stringResource(R.string.profile_row_notifications), stringResource(R.string.profile_row_notifications_text), onOpenNotifications)
             if (isUser) LinkRow(stringResource(R.string.profile_row_blocked), stringResource(R.string.profile_row_blocked_text), onOpenBlocked)
             LinkRow(stringResource(R.string.profile_row_data), stringResource(R.string.profile_row_data_text), onOpenData)
         }
-        LegalTexts()
+        SupportAndLegal()
         DeleteAccountSection(account)
     }
 }
 
-/** Aydınlatma Metni and Kullanım Koşulları, opened in the browser (owner 2026-12-28, both sides, as iOS). Without the addresses there is no card. */
+/** Destek, Aydınlatma Metni and Kullanım Koşulları, opened in the browser (owner 2026-12-28, both sides, as iOS). A legal text without an address has no row. */
 @Composable
-private fun LegalTexts() {
+private fun SupportAndLegal() {
     val backend = LocalAppContainer.current.backend
     val context = LocalContext.current
     val locale = currentLocale()
     val legal by produceState<LegalLoad>(LegalLoad.Loading) { value = loadLegal(backend) }
-    val versions = (legal as? LegalLoad.Ready)?.versions ?: return
+    val versions = (legal as? LegalLoad.Ready)?.versions
     val rows = listOfNotNull(
-        legalUrl(versions.privacy, locale)?.let { R.string.profile_legal_privacy to it },
-        legalUrl(versions.terms, locale)?.let { R.string.profile_legal_terms to it },
+        R.string.profile_support to WebPages.support(locale),
+        versions?.let { legalUrl(it.privacy, locale) }?.let { R.string.profile_legal_privacy to it },
+        versions?.let { legalUrl(it.terms, locale) }?.let { R.string.profile_legal_terms to it },
     )
-    if (rows.isEmpty()) return
     D3Card { rows.forEach { (title, url) -> LinkRow(stringResource(title), null, onClick = { openInBrowser(context, url) }) } }
 }
 
 /**
- * Hesap bilgileri: read-only rows (name, phone, email with its verified state, birth date) with "Düzenle" at the right of the title. After
- * Düzenle the name and phone are text fields, the email and birth date stay rows, and "Vazgeç" / "Kaydet" sit at the bottom, right-aligned.
+ * Hesap bilgileri: read-only rows (name, phone, İlgilendiğiniz konum, email language, email with its verified state, birth date) with "Düzenle" at the right of the title. After
+ * Düzenle all but the last two can be changed, the email and birth date stay rows, and "Vazgeç" / "Kaydet" sit at the bottom, right-aligned.
  */
 @Composable
 private fun DetailsCard(account: Account) {
@@ -224,6 +233,8 @@ private fun DetailsCard(account: Account) {
         } else {
             FactRow(stringResource(R.string.appdetail_name), "${state.firstName} ${state.lastName}".trim())
             FactRow(stringResource(R.string.field_phone), state.phone.ifBlank { stringResource(R.string.profile_phone_none) })
+            if (vm.hasHome) FactRow(stringResource(R.string.profile_home_title), state.homeText.ifEmpty { stringResource(R.string.profile_phone_none) })
+            FactRow(stringResource(R.string.profile_language), languageName(state.language))
         }
         // The address and a short "Doğrulandı" pill on the same line, like the web (owner 2026-12-23: no extra sentence under it)
         Column {
@@ -240,6 +251,16 @@ private fun DetailsCard(account: Account) {
             FactRow(stringResource(R.string.field_birth_date), DateTimeFormatter.ofLocalizedDate(FormatStyle.LONG).withLocale(locale).format(date))
         }
         if (state.editing) {
+            if (vm.hasHome) HomePickers(state, vm)
+            Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
+                LabeledDropdown(
+                    label = stringResource(R.string.profile_language),
+                    options = listOf(AccountLanguage.TR, AccountLanguage.EN).map { it to languageName(it) },
+                    selected = state.language,
+                    onSelect = vm::onLanguage,
+                )
+                Text(text = stringResource(R.string.profile_language_hint), style = MaterialTheme.typography.bodySmall, color = colors.muted)
+            }
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2, Alignment.End),
@@ -258,6 +279,55 @@ private fun DetailsCard(account: Account) {
         }
     }
 }
+
+/** Each language in its own words, as the web writes them. */
+private fun languageName(language: AccountLanguage): String = if (language == AccountLanguage.EN) "English" else "Türkçe"
+
+/** İlgilendiğiniz konum: the city, its district (both or neither) and, if wanted, the neighbourhood. */
+@Composable
+private fun HomePickers(state: ProfileFormState, vm: ProfileViewModel) {
+    val reference = appViewModel(key = "profile-reference") { c, _ -> ReferenceViewModel(c.reference) }
+    val lists by reference.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { reference.loadCities() }
+    LaunchedEffect(state.cityId) { state.cityId?.let(reference::loadDistricts) }
+    LaunchedEffect(state.districtId) { state.districtId?.let(reference::loadNeighborhoods) }
+    Text(
+        text = stringResource(R.string.profile_home_title),
+        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
+        color = KursbulTheme.colors.ink,
+        modifier = Modifier.semantics { heading() },
+    )
+    Text(text = stringResource(R.string.profile_home_hint), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted)
+    if (lists.cities is Listed.Failed) {
+        Text(text = stringResource(R.string.place_failed), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
+        QuietButton(text = stringResource(R.string.action_retry), onClick = reference::loadCities)
+        return
+    }
+    val none = stringResource(R.string.profile_home_none)
+    LabeledDropdown(
+        label = stringResource(R.string.ploc_city),
+        options = listOf<Pair<Int?, String>>(null to none) + lists.cities.items().map { it.id to it.name },
+        selected = state.cityId,
+        onSelect = vm::onCity,
+    )
+    val city = state.cityId ?: return
+    LabeledDropdown(
+        label = stringResource(R.string.ploc_district),
+        options = listOf<Pair<Int?, String>>(null to stringResource(R.string.profile_home_pick_district)) + lists.districts[city].items().map { it.id to it.name },
+        selected = state.districtId,
+        onSelect = vm::onDistrict,
+        error = if (state.districtMissing) stringResource(R.string.profile_home_incomplete) else null,
+    )
+    val district = state.districtId ?: return
+    LabeledDropdown(
+        label = stringResource(R.string.ploc_neighborhood),
+        options = listOf<Pair<Int?, String>>(null to none) + lists.neighborhoods[district].items().map { it.id to it.name },
+        selected = state.neighborhoodId,
+        onSelect = vm::onNeighborhood,
+    )
+}
+
+private fun <T> Listed<T>?.items(): List<T> = (this as? Listed.Ready)?.items.orEmpty()
 
 /** Hesabı sil: a section with a coral bar, the warning and one soft red button; the dialog asks for the proof. */
 @Composable

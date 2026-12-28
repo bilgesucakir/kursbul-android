@@ -123,8 +123,8 @@
     <string name="register_password_rule">10–128 karakter; en az bir harf ve bir rakam içermeli.</string>
     <string name="register_accept_terms">Kullanım koşullarını okudum ve kabul ediyorum.</string>
     <string name="register_accept_privacy">Aydınlatma metnini (gizlilik bildirimi) okudum.</string>
-    <string name="register_read_terms">Kullanım koşullarını oku</string>
-    <string name="register_read_privacy">Aydınlatma metnini oku</string>
+    <string name="register_read_terms">Kullanım koşullarını</string>
+    <string name="register_read_privacy">Aydınlatma metnini</string>
     <string name="register_adult_note">Hesap açmak için 18 yaşında veya daha büyük olmalısınız.</string>
     <string name="register_have_account">Zaten hesabınız var mı?</string>
     <string name="register_login_after_failed">Kayıt isteği alındı ancak otomatik giriş yapılamadı. Bu e-posta zaten kayıtlıysa giriş sayfasından kendi şifrenizle girin.</string>
@@ -478,6 +478,18 @@
     <string name="finder_step_interest">İlgi alanı</string>
     <string name="finder_step_place">Yer</string>
     <string name="finder_step_format">Biçim</string>
+    <string name="finder_step_days">Günler</string>
+    <string name="finder_step_budget">Bütçe</string>
+    <string name="finder_branch_hint">Birden fazla dal seçebilirsiniz.</string>
+    <string name="finder_days_question">Hangi günler size uyar?</string>
+    <string name="finder_days_hint">Birden fazla gün seçebilirsiniz.</string>
+    <string name="finder_weekdays">Hafta içi</string>
+    <string name="finder_weekend">Hafta sonu</string>
+    <string name="finder_budget_question">Aylık ne kadar ayırabilirsiniz?</string>
+    <string name="finder_budget_hint">Fiyatlar aylık ücrete göre karşılaştırılır.</string>
+    <string name="finder_budget_up_to">En çok %1$s</string>
+    <string name="finder_trial_title">Deneme dersi</string>
+    <string name="finder_trial">Ücretsiz deneme dersi olsun</string>
     <string name="finder_progress_cd">Soru %1$d, toplam %2$d</string>
     <string name="finder_who_question">Kursu kim için arıyorsunuz?</string>
     <string name="finder_who_self">Kendim için</string>
@@ -514,10 +526,9 @@
     <string name="finder_error">Kurslar şu an getirilemedi.</string>
     <string name="finder_empty">Bu cevaplarla kurs bulamadık.</string>
     <string name="finder_empty_hint">Aramayı genişletmek için birini kaldırabilirsiniz:</string>
-    <string name="finder_widen_branch">Dalı kaldır</string>
-    <string name="finder_widen_format">Ders türünü kaldır</string>
-    <string name="finder_widen_place">Konumu kaldır</string>
-    <string name="finder_widen_age">Yaşı kaldır</string>
+    <string name="finder_widen_branch">Dallar</string>
+    <string name="finder_widen_format">Ders türü</string>
+    <string name="finder_widen_place">Konum</string>
     <string name="course_photo_cd">%1$s kursundan fotoğraf</string>
     <string name="course_unsave">Kaydedilenlerden çıkar</string>
     <string name="report_action">Şikayet et</string>
@@ -762,6 +773,8 @@
     <string name="error_app_duplicate">Bu kişi için bu kursa zaten etkin bir başvurunuz var.</string>
     <string name="error_app_status_changed">Başvurunun durumu bu işleme uygun değil. Sayfayı yenileyip güncel durumu görün.</string>
     <string name="error_app_limit">Bugün çok fazla başvuru gönderdiniz (24 saatte en çok 20). Biraz sonra tekrar deneyin.</string>
+    <string name="error_method_already_linked">Hesabınıza bu türden bir giriş yöntemi zaten bağlı.</string>
+    <string name="error_last_login_method">Bu, hesabınızdaki tek giriş yöntemi olduğu için kaldırılamaz.</string>
 
     <!-- Başvurularım: the list -->
     <string name="apps_filter_all">Tümü</string>
@@ -865,6 +878,13 @@
     <string name="profile_edit">Düzenle</string>
     <string name="profile_edit_cd">Hesap bilgilerini düzenle</string>
     <string name="profile_phone_none">Eklenmedi</string>
+    <string name="profile_home_title">İlgilendiğiniz konum</string>
+    <string name="profile_home_hint">Aramada varsayılan konum olarak ve size yakın kurs bildirimlerinde kullanılır.</string>
+    <string name="profile_home_none">Seçilmedi</string>
+    <string name="profile_home_pick_district">İlçe seçin</string>
+    <string name="profile_home_incomplete">İl ile birlikte ilçe de seçin.</string>
+    <string name="profile_language">E-posta dili</string>
+    <string name="profile_language_hint">Size gönderilen tüm e-postalar bu dilde olur.</string>
     <!-- Maps (Ara Harita, course page, kurum page) -->
     <string name="search_view_cd">Görünüm</string>
     <string name="search_view_list">Liste</string>
@@ -904,6 +924,8 @@
     <string name="map_locations_cd">Kurumun konumlarını gösteren harita</string>
     <string name="map_enlarge">Haritayı aç</string>
     <string name="map_close">Haritayı kapat</string>
+    <string name="map_directions">Yol tarifi</string>
+    <string name="share_action">Paylaş</string>
     <string name="course_transit">Yakındaki toplu taşıma</string>
     <string name="course_transit_distance">%d m</string>
     <string name="course_transit_lines">Hatlar: %s</string>
@@ -985,7 +1007,22 @@
 
     <!-- Profil settings pages (Android 4, account settings): the web account.password / email / data, notifications.prefs, account.interests -->
     <string name="profile_row_security_text">Şifrenizi ve e-posta adresinizi değiştirin</string>
-    <string name="profile_row_notifications_text">Hangi e-postaları alacağınızı seçin</string>
+    <string name="logins_row_text">Google ve Apple bağlantılarınızı yönetin</string>
+    <string name="logins_title">Giriş yöntemleri</string>
+    <string name="logins_password">E-posta ve şifre</string>
+    <string name="logins_account">Hesap: %1$s</string>
+    <string name="logins_unlink">Bağlantıyı kaldır</string>
+    <string name="logins_unlink_title">%1$s bağlantısı kaldırılsın mı?</string>
+    <string name="logins_unlink_text">Bu yöntemle artık giriş yapamazsınız. Hesabınızda başka bir giriş yöntemi kalmıyorsa kaldırılamaz.</string>
+    <string name="logins_unlinked">Bağlantı kaldırıldı.</string>
+    <string name="logins_add_title">Giriş yöntemi ekle</string>
+    <string name="logins_link_google">Google hesabını bağla</string>
+    <string name="logins_linked">Giriş yöntemi bağlandı.</string>
+    <string name="logins_all_linked">Google ve Apple zaten bağlı.</string>
+    <string name="logins_apple_elsewhere">Apple hesabınızı kursbul.app sitesinden bağlayabilirsiniz.</string>
+    <string name="logins_no_google">Telefonunuzda bir Google hesabı bulunamadı. Önce telefon ayarlarından ekleyin.</string>
+    <string name="logins_load_error">Giriş yöntemleriniz yüklenemedi.</string>
+    <string name="profile_row_notifications_text">Hangi bildirimleri alacağınızı seçin</string>
     <string name="profile_row_interests">İlgi alanları</string>
     <string name="profile_row_interests_text">Takip ettiğiniz branşlar</string>
     <string name="profile_row_data_text">Hesabınızın bilgileri tek bir dosyada</string>
@@ -1026,6 +1063,9 @@
     <string name="prefs_manager_application_status">Başvuru durum güncellemeleri</string>
     <string name="prefs_new_message">Yeni mesaj</string>
     <string name="prefs_user_dues_reminder">Aidat hatırlatmaları</string>
+    <string name="prefs_phone_title">Telefon bildirimleri</string>
+    <string name="prefs_new_course_match">İlgilendiğim branşlarda yeni kurslar</string>
+    <string name="prefs_new_course_match_hint">Yeni kurs varsa haftada bir, pazartesi günü telefonunuzdaki Kursbul uygulamasına gelir. Branşları İlgi alanları sayfasından seçin.</string>
     <string name="prefs_saved">Bildirim ayarlarınız kaydedildi.</string>
     <string name="prefs_load_error">Bildirim ayarlarınız yüklenemedi.</string>
     <string name="prefs_note_in_app">Uygulama içi bildirimler her zaman gelir.</string>
@@ -1764,6 +1804,9 @@
     <string name="psp_empty_past_text">Tarihi geçen etkinlikler burada listelenir.</string>
     <string name="psp_empty_announcements">Henüz duyuru yok</string>
     <string name="psp_empty_announcements_text">Bir duyuru eklediğinizde kursun üyeleri görür.</string>
+    <string name="psp_seen_everyone">Herkes gördü</string>
+    <string name="psp_seen_missing">Görmeyen var</string>
+    <string name="psp_empty_seen">Bu filtreye uyan duyuru yok.</string>
     <string name="psp_cancel">Vazgeç</string>
     <string name="psp_delete">Sil</string>
     <string name="psp_edit">Düzenle</string>
@@ -2414,11 +2457,11 @@
     <string name="pdp_last_paid">Son ödenen dönem</string>
     <string name="pdp_never_paid">Ödeme yok</string>
     <string name="pdp_price">Ücret</string>
-    <string name="pdp_price_lessons">%1$d × %2$s = %3$s</string>
-    <string name="pdp_unpaid_since">İlk ödenmeyen ders</string>
-    <plurals name="pdp_lessons">
-        <item quantity="one">%1$d ders</item>
-        <item quantity="other">%1$d ders</item>
+    <string name="pdp_price_lessons">%1$d × %2$s</string>
+    <string name="pdp_lesson_of">%1$s dersi</string>
+    <plurals name="pdp_more_lessons">
+        <item quantity="one">ve %1$d ders daha</item>
+        <item quantity="other">ve %1$d ders daha</item>
     </plurals>
     <string name="pdp_late">Geç</string>
     <string name="pdp_on_time">Zamanında</string>
@@ -2601,6 +2644,8 @@
     <string name="pxl_file_equipment">malzeme</string>
     <string name="pxl_file_applicants">basvurular</string>
     <string name="pxl_file_stats">istatistikler</string>
+    <string name="pxl_file_summary">ozet-rapor</string>
+    <string name="pxl_pdf">PDF rapor</string>
     <string name="pxl_choose_course">Kurs seçin</string>
     <string name="pxl_kvkk_applicants">Dosyada başvuranların adları, telefonları ve başvuru bilgileri var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
     <string name="pxl_saved_all_courses">Dosya indirildi. Dosyada tüm kurslarınız var.</string>
@@ -2956,6 +3001,7 @@
     <string name="auth_purpose_provider">Kurslarınızı, öğrencilerinizi ve aidatları kolayca yönetin.</string>
     <string name="profile_legal_privacy">Aydınlatma Metni</string>
     <string name="profile_legal_terms">Kullanım Koşulları</string>
+    <string name="profile_support">Destek</string>
     <string name="pc_sort_newest">Güncelleme: en yeni</string>
     <string name="pc_sort_oldest">Güncelleme: en eski</string>
 </resources>

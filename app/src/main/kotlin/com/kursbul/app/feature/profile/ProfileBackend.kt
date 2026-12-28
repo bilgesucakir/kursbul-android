@@ -5,6 +5,7 @@ import com.kursbul.core.model.Account
 import com.kursbul.core.model.BranchInterest
 import com.kursbul.core.model.ChangePasswordRequest
 import com.kursbul.core.model.EmailChangeRequest
+import com.kursbul.core.model.Identity
 import com.kursbul.core.model.NotificationPreference
 import com.kursbul.core.model.DeleteAccountRequest
 import com.kursbul.core.model.SessionInfo
@@ -34,6 +35,13 @@ interface ProfileBackend {
     suspend fun requestEmailChange(accountId: String, request: EmailChangeRequest)
 
     suspend fun confirmEmailChange(accountId: String, code: String)
+
+    // Giriş yöntemleri (doc 17)
+    suspend fun identities(accountId: String): List<Identity>
+
+    suspend fun linkGoogle(accountId: String, idToken: String): Identity
+
+    suspend fun unlinkIdentity(accountId: String, identityId: String)
 
     // Bildirim ayarları (doc 20)
     suspend fun notificationPreferences(accountId: String): List<NotificationPreference>
@@ -69,6 +77,12 @@ class ApiProfileBackend(private val api: AccountApi) : ProfileBackend {
     override suspend fun requestEmailChange(accountId: String, request: EmailChangeRequest) = api.requestEmailChange(accountId, request)
 
     override suspend fun confirmEmailChange(accountId: String, code: String) = api.confirmEmailChange(accountId, code)
+
+    override suspend fun identities(accountId: String) = api.identities(accountId)
+
+    override suspend fun linkGoogle(accountId: String, idToken: String) = api.linkGoogle(accountId, idToken)
+
+    override suspend fun unlinkIdentity(accountId: String, identityId: String) = api.unlinkIdentity(accountId, identityId)
 
     override suspend fun notificationPreferences(accountId: String) = api.notificationPreferences(accountId).preferences
 

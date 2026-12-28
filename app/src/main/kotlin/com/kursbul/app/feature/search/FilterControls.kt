@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
@@ -34,6 +35,7 @@ fun FilterChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: M
     Box(
         modifier = modifier
             .minimumInteractiveComponentSize()
+            .widthIn(min = KursbulSpacing.target)
             .heightIn(min = KursbulSpacing.chipHeight)
             .clip(KursbulShapes.pill)
             .background(if (selected) colors.primary else colors.field)

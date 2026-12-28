@@ -173,32 +173,6 @@ private fun ProviderContent(
 
         provider.description?.takeIf { it.isNotBlank() }?.let { Section(stringResource(R.string.provider_about), colors.typeSports) { BodyText(it) } }
 
-        // The kurum's published courses: the same rows as the search, 10 first and the rest with "Daha fazla göster" (the API sends up to 50).
-        var coursePage by rememberSaveable(provider.id) { mutableIntStateOf(1) }
-        SectionCard(title = stringResource(R.string.provider_courses), accent = colors.typeArt) {
-            if (provider.courses.isEmpty()) {
-                MutedText(stringResource(R.string.provider_no_courses))
-            } else {
-                for (card in provider.courses.take(coursePage * PROVIDER_COURSES_PER_PAGE)) {
-                    CourseRow(
-                        card = card,
-                        onOpen = { onOpenCourse(card.id) },
-                        onHeart = when {
-                            guestActions -> ({ onAsk(GuestAction.SAVE) })
-                            userId != null -> ({ saves.toggle(card.id) })
-                            else -> null
-                        },
-                        saved = saves.isSaved(card.id),
-                        inCard = true,
-                    )
-                }
-                LoadMore(hasMore = provider.courses.size > coursePage * PROVIDER_COURSES_PER_PAGE, loaded = coursePage, state = MoreState.IDLE, onMore = { coursePage++ }, auto = false)
-                if (provider.publishedCourseCount > provider.courses.size) {
-                    MutedText(pluralStringResource(R.plurals.provider_first_only, provider.courses.size, provider.courses.size))
-                }
-            }
-        }
-
         val ages = ageRangeText(provider.ageMin, provider.ageMax, resources)
         if (ages.isNotEmpty() || !provider.activitiesText.isNullOrBlank() || provider.activeAthleteCount != null || !provider.staffExperienceText.isNullOrBlank()) {
             Section(stringResource(R.string.provider_profile), colors.typeMusic) {
@@ -253,6 +227,32 @@ private fun ProviderContent(
                 provider.disabilityApproach?.let { approach -> EnumTexts.providerApproach(approach)?.let { BodyText(stringResource(it)) } }
                 disabilityTypes(provider, resources).takeIf { it.isNotEmpty() }?.let { BodyText(it) }
                 FactRow(stringResource(R.string.provider_disability_notes), provider.disabilityNotes)
+            }
+        }
+
+        // The last card, under the other details (owner 2026-12-27, as the web). The kurum's published courses: the same rows as the search, 10 first and the rest with "Daha fazla göster" (the API sends up to 50).
+        var coursePage by rememberSaveable(provider.id) { mutableIntStateOf(1) }
+        SectionCard(title = stringResource(R.string.provider_courses), accent = colors.typeArt) {
+            if (provider.courses.isEmpty()) {
+                MutedText(stringResource(R.string.provider_no_courses))
+            } else {
+                for (card in provider.courses.take(coursePage * PROVIDER_COURSES_PER_PAGE)) {
+                    CourseRow(
+                        card = card,
+                        onOpen = { onOpenCourse(card.id) },
+                        onHeart = when {
+                            guestActions -> ({ onAsk(GuestAction.SAVE) })
+                            userId != null -> ({ saves.toggle(card.id) })
+                            else -> null
+                        },
+                        saved = saves.isSaved(card.id),
+                        inCard = true,
+                    )
+                }
+                LoadMore(hasMore = provider.courses.size > coursePage * PROVIDER_COURSES_PER_PAGE, loaded = coursePage, state = MoreState.IDLE, onMore = { coursePage++ }, auto = false)
+                if (provider.publishedCourseCount > provider.courses.size) {
+                    MutedText(pluralStringResource(R.plurals.provider_first_only, provider.courses.size, provider.courses.size))
+                }
             }
         }
     }

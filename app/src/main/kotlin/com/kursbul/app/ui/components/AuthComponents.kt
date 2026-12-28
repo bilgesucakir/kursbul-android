@@ -64,6 +64,8 @@ fun AuthFrame(
     title: String?,
     modifier: Modifier = Modifier,
     showWordmark: Boolean = true,
+    /** Sign-up for a kurum account: the sentence says what a kurum gets (owner 2026-12-28, as web and iOS). */
+    forProvider: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val colors = KursbulTheme.colors
@@ -84,7 +86,7 @@ fun AuthFrame(
                 ) {
                     KursbulWordmark(size = KursbulType.bandAuthBrand, onBand = true)
                     Text(
-                        text = stringResource(R.string.auth_purpose),
+                        text = stringResource(if (forProvider) R.string.auth_purpose_provider else R.string.auth_purpose),
                         style = MaterialTheme.typography.bodyLarge.copy(fontSize = KursbulType.lead),
                         color = colors.onBandSoft,
                         textAlign = TextAlign.Center,

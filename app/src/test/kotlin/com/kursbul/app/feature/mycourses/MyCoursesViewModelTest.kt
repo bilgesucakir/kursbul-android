@@ -6,8 +6,12 @@ import com.kursbul.core.model.CourseEvent
 import com.kursbul.core.model.MyCourse
 import com.kursbul.core.model.MyCourseJoin
 import com.kursbul.core.model.Page
+import com.kursbul.core.search.OwnQuery
+import com.kursbul.core.search.OwnSort
 import java.lang.reflect.Proxy
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -20,35 +24,30 @@ class MyCoursesViewModelTest {
     private fun vm() = MyCoursesViewModel("acc-1", api, pageSize = 2)
 
     @Test
-    fun showsTheFirstPageAndHowManyPagesThereAre() {
+    fun readsEveryCourse() {
         api.ids = listOf("a", "b", "c", "d", "e")
-        val s = vm().state.value
-        assertEquals(listOf("a", "b"), s.courses.map { it.courseId })
-        assertEquals(1, s.page)
-        assertEquals(3, s.totalPages)
+        assertEquals(api.ids, vm().state.value.courses.map { it.courseId })
+        assertEquals(listOf(0, 1, 2), api.pages)
     }
 
     @Test
-    fun theNextCoursesComeUnderTheShownOnesUntilTheEnd() {
-        api.ids = listOf("a", "b", "c", "d", "e")
+    fun theToolsWorkOnThePhone() {
+        api.ids = listOf("a", "b", "c")
         val vm = vm()
-        vm.loadMore()
-        assertEquals(listOf("a", "b", "c", "d"), vm.state.value.courses.map { it.courseId })
-        vm.loadMore()
-        assertEquals(listOf("a", "b", "c", "d", "e"), vm.state.value.courses.map { it.courseId })
-        val asked = api.pages.size
-        vm.loadMore()
-        assertEquals("nothing is asked after the end", asked, api.pages.size)
+        vm.query(OwnQuery(sort = OwnSort.OLDEST))
+        assertEquals(listOf("c", "b", "a"), vm.state.value.courses.map { it.courseId })
+        vm.query(OwnQuery(text = "yok"))
+        assertTrue(vm.state.value.courses.isEmpty())
+        assertFalse(vm.state.value.isEmpty)
+        assertEquals("nothing is asked again", 2, api.pages.size)
     }
 
     @Test
     fun aShorterListIsReadToItsNewEnd() {
         api.ids = listOf("a", "b", "c")
         val vm = vm()
-        vm.loadMore()
         api.ids = listOf("a", "b")
         vm.refresh()
-        assertEquals(1, vm.state.value.page)
         assertEquals(listOf("a", "b"), vm.state.value.courses.map { it.courseId })
     }
 }

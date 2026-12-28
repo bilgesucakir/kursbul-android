@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +24,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -350,7 +350,8 @@ private fun LogoCard(state: ProviderInfoState, vm: ProviderInfoViewModel) {
             Text(stringResource(R.string.pinfo_logo_rules), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
                 ProviderLogo(url = state.logo?.urls?.medium, name = state.form.name, size = 72.dp)
-                Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                // One row (owner 2026-12-28); large text may still wrap
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                     SecondaryButton(
                         text = stringResource(if (state.logo == null) R.string.pinfo_logo_add else R.string.pinfo_logo_change),
                         onClick = { pick.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },

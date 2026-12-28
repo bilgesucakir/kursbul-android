@@ -1,6 +1,14 @@
 package com.kursbul.app.feature.profile
 
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.LocalContext
+import com.kursbul.app.feature.auth.LegalLoad
+import com.kursbul.app.feature.auth.LocalAppContainer
+import com.kursbul.app.feature.auth.legalUrl
+import com.kursbul.app.feature.auth.loadLegal
+import com.kursbul.app.platform.openInBrowser
+import com.kursbul.app.ui.components.D3Card
 import com.kursbul.app.ui.components.PersonAvatar
 import com.kursbul.app.ui.components.PillKind
 import com.kursbul.app.ui.components.StatusPill
@@ -17,7 +25,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +47,6 @@ import com.kursbul.app.ui.components.MessageBox
 import com.kursbul.app.ui.components.MessageKind
 import com.kursbul.app.ui.components.PageFrame
 import com.kursbul.app.ui.components.PrimaryButton
-import com.kursbul.app.ui.components.ProviderLogo
 import com.kursbul.app.ui.components.QuietButton
 import com.kursbul.app.ui.components.SectionCard
 import com.kursbul.app.ui.components.text
@@ -133,8 +139,25 @@ fun ProfileScreen(
             if (isUser) LinkRow(stringResource(R.string.profile_row_blocked), stringResource(R.string.profile_row_blocked_text), onOpenBlocked)
             LinkRow(stringResource(R.string.profile_row_data), stringResource(R.string.profile_row_data_text), onOpenData)
         }
+        LegalTexts()
         DeleteAccountSection(account)
     }
+}
+
+/** Aydınlatma Metni and Kullanım Koşulları, opened in the browser (owner 2026-12-28, both sides, as iOS). Without the addresses there is no card. */
+@Composable
+private fun LegalTexts() {
+    val backend = LocalAppContainer.current.backend
+    val context = LocalContext.current
+    val locale = currentLocale()
+    val legal by produceState<LegalLoad>(LegalLoad.Loading) { value = loadLegal(backend) }
+    val versions = (legal as? LegalLoad.Ready)?.versions ?: return
+    val rows = listOfNotNull(
+        legalUrl(versions.privacy, locale)?.let { R.string.profile_legal_privacy to it },
+        legalUrl(versions.terms, locale)?.let { R.string.profile_legal_terms to it },
+    )
+    if (rows.isEmpty()) return
+    D3Card { rows.forEach { (title, url) -> LinkRow(stringResource(title), null, onClick = { openInBrowser(context, url) }) } }
 }
 
 /**

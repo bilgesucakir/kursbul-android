@@ -45,7 +45,7 @@ fun BackTitleRow(title: String, onBack: () -> Unit, modifier: Modifier = Modifie
 
 /** A row of a card that opens a page: title, one line under it and a chevron. At least 48 dp high. */
 @Composable
-fun LinkRow(title: String, text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LinkRow(title: String, text: String?, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = KursbulTheme.colors
     val description = stringResource(R.string.profile_open_cd, title)
     Row(
@@ -59,7 +59,7 @@ fun LinkRow(title: String, text: String, onClick: () -> Unit, modifier: Modifier
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold), color = colors.ink)
-            Text(text = text, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
+            if (text != null) Text(text = text, style = MaterialTheme.typography.bodyMedium, color = colors.muted)
         }
         Icon(painterResource(R.drawable.ic_chevron_right), contentDescription = null, tint = colors.faint, modifier = Modifier.size(KursbulSpacing.icon))
     }

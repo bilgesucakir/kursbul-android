@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-27.
+Last updated: 2026-12-28.
 
 ## 0. Still to do on Android (updated 2026-12-27)
 
@@ -8,7 +8,7 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 
 **Done: the web changes of 2026-12-27 are carried over** (web `docs/tabs/panel-*.md`, API docs 16, 19, 30, 33, 34). Compiled, tests and lint pass; what was seen on the emulator is listed below.
 
-- [x] **Lists** (`feature/panel/ListTools.kt`): sort, filters and name search on Kurslar, Başvurular, Öğrenciler, Malzemeler, Verilenler, Aidat, course Aidat and the students of a course; each applied at once. Filters at the left, Sırala at the right, search under them, "Filtreleri temizle" on its own line, no counts in the choices. The status chips on Kurslar are gone. **One filter stands on the page; two or more wait behind "Filtreler"**, which says how many are chosen (owner 2026-12-27); also in Yoklama. An empty list shows no tools at all; Öğrenciler and Verilenler keep them, because they open with a filter already on. Mesajlar has only a sort: at the left, over the coloured stripe.
+- [x] **Lists** (`feature/panel/ListTools.kt`): sort, filters and name search on Kurslar, Başvurular, Öğrenciler, Malzemeler, Verilenler, Aidat, course Aidat and the students of a course; each applied at once. Filters at the left, Sırala at the right, search under them, "Filtreleri temizle" on its own line, no counts in the choices. The status chips on Kurslar are gone. **One filter stands on the page; two or more wait behind "Filtreler"**, which says how many are chosen (owner 2026-12-27); also in Yoklama. **Without any record a list shows no search, filter, sort, date or "Geciken iadeler", only "… yok"** (owner 2026-12-27; also Yoklama, course Aidat, Etkinlikler and Bildirimler). When a search or filter finds nothing the tools stay. Öğrenciler and Verilenler open with a filter on, so they hide them only when there is nothing under any status. Mesajlar has only a sort: at the left, over the coloured stripe.
 - [x] **Aidat page** (`feature/panel/duespage/`): Ödenmeyenler and Ödemeler (with a date range). The sums stand over the list, not under it, because the list grows while scrolling. "Aidat gir" opens the course.
 - [x] **Course Aidat** (`feature/panel/dues/`, `core/.../panel/DuesEntry.kt`): students with their own periods in groups of six, "Hepsini seç" for what is on screen, amount, day and note per student, one Kaydet. A refused student stays ticked with the reason. The separate "Birkaç dönem" window is gone.
 - [x] **One-time courses:** Ödeme tarihleri.
@@ -20,16 +20,22 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 - [x] **Yardım** (`feature/panel/help/`): last item of the panel; topics only, the guides are still to be written.
 - [x] **Unread count** in Mesajlar (both sides): a round blue badge in the middle of the card's height, not red (owner 2026-12-27; the web's is still coral).
 
-**Open (owner 2026-12-28), as on iOS:**
+**Done 2026-12-28 (owner), as on iOS:**
 
-- [ ] **Profil: "Aydınlatma Metni" and "Kullanım Koşulları"** (EN "Privacy notice", "Terms of use"), a group of its own between Görünüm and Çıkış yap, on the user and the kurum side. Today the texts open only from sign-up, Başvur and "Davet kodu ile katıl". Take the addresses from `GET /legal/versions` (`privacy`, `terms`; `urlTr` or `urlEn` by the app's language), open them in the browser like the link under a tick box, only `https`. Without an answer the rows are left out.
-- [ ] **Kayıt ol, the line under the wordmark follows the account type** (also when Apple or Google sign-up asks the type): Kullanıcı keeps `auth_purpose` ("Spordan müziğe, size en uygun kursu bulun."); Kurum hesabı shows "Kurslarınızı, öğrencilerinizi ve aidatları kolayca yönetin." (EN "Manage your courses, students and dues with ease."). It changes as soon as the type is tapped.
+- [x] **Profil: "Aydınlatma Metni" and "Kullanım Koşulları"** (EN "Privacy notice", "Terms of use"), a card of its own above Hesabı sil (Çıkış yap is at the top here), on the user and the kurum side. Take the addresses from `GET /legal/versions` (`privacy`, `terms`; `urlTr` or `urlEn` by the app's language), open them in the browser like the link under a tick box, only `https`. Without an answer the rows are left out.
+- [x] **Kayıt ol, the line under the wordmark follows the account type** (also when Apple or Google sign-up asks the type): Kullanıcı keeps `auth_purpose` ("Spordan müziğe, size en uygun kursu bulun."); Kurum hesabı shows "Kurslarınızı, öğrencilerinizi ve aidatları kolayca yönetin." (EN "Manage your courses, students and dues with ease."). It changes as soon as the type is tapped.
 
 **Lists grow while scrolling (2026-12-27, owner):** no page numbers on the phone (the web keeps them). `LoadMore` + `ui/ListPages.kt`: the next 10 rows are asked for when the end of the list comes on screen; a failure keeps the rows and offers "Tekrar dene"; coming back keeps the place. Also Mesajlar (both sides), Kurs alanı (both sides). Where something stands under the list, or several lists share a page (student page, stops, Excel preview, courses of the kurum page), it is a "Daha fazla göster" button. Older notes below that say "pager" or "status chips" are out of date.
 
 **Seen on the emulator 2026-12-27** (demo kurum, nothing saved): Kurslar, Başvurular, Öğrenciler, Aidat, Malzemeler, Verilenler, Mesajlar, Yardım in the menu, and in a course Aidat, Üyeler and Yoklama al. Dark theme, Turkish only. **Not tried:** saving a payment, payment dates or attendance; that needs a test on the phone or the owner's yes. Not seen: a list that grows past 10 students, a term and a one-time course.
 
-**Open question (owner 2026-12-27):** unpaid lessons of courses paid per lesson are not in Ödenmeyenler. The API leaves them out (`DuesServiceImpl`: `PER_SESSION -> null`, API doc 33 section 8), so the app shows a note instead. To show them, the API has to work out the past lessons from the program; then the note goes away in web, Android and iOS.
+**Unpaid lessons (owner 2026-12-27):** a course paid per lesson is now in Ödenmeyenler too (kursbul-api `feat/dues-unpaid-lessons`, API doc 33 section 8a; must be live first): "3 ders", the first unpaid day and "3 × ₺20 = ₺60". The note that said they are missing is gone. So every payment type is in the list.
+
+**Owner feedback 2026-12-28:** "Filtreler" has the filter symbol and no triangle; Değiştir and Kaldır of the kurum logo stand in one row; Tümü / Okunmamış and "okundu işaretle" of Bildirimler are on the navy band, above the coloured stripe, in the look of Başvurularım.
+
+**The same on every platform (2026-12-28):** Kurslarım and Başvurularım have search, filters (type, student, kurum) and Sırala as on iOS (`OwnQuery` in core, `OwnListTools`); the API has none for these lists, so every row is read and the phone does it. The web has only the status filter on Başvurularım. The sorts of Kurslar are "Güncelleme: en yeni / en eski" (iOS `docs/filter-names.md`). On the public kurum page the courses are the last card.
+
+**Kurs alanı › Etkinlikler (owner 2026-12-27):** under the title one row: Tümü / Yaklaşan / Geçmiş at the left, "Etkinlik ekle" at the right, only as wide as its text.
 
 **Kurum pages like the web (2026-12-26, merged from `feat/kurum-match-web`):** 128 of the 129 differences in [comparison-investigation-kurum.md](comparison-investigation-kurum.md) are changed in code. Tests, lint and the build pass. **Seen on the emulator** with the demo kurum account, nothing saved: the main pages in dark and light; the forms, Ayarlar and Geciken iadeler in dark only. Fixed while looking: the Malzeme buttons fit in one row, "Profesyonel" and "Öğrencilerde" are not cut off, the plan names are on one line, the chosen course tab scrolls into view, chips no longer sit on the header stripe (Mesajlar, course form), "Kurum sayfanızı görün" is a button, Öğrenci ekle says nothing about the age before a birth date is chosen, Engelle in a conversation is a small button, and the send button sits inside the message field (users too). **Not seen on a screen:** dialogs, error messages, and what happens after a save, send or delete.
 - Wrong data fixed: a yearly aidat is saved on the student's own 12 months, also in bulk; malzeme forms start without an answer; a failed list says so instead of "nobody has it"; the course form shows every field it sends.

@@ -587,7 +587,7 @@ private fun SlotRows(f: CourseForm, e: Map<String, FormProblem>, vm: CourseFormV
     KursbulTextField(
         label = optional(stringResource(R.string.pcf_capacity)),
         value = f.capacity,
-        onValueChange = { v -> vm.edit { it.copy(capacity = v.take(6)) } },
+        onValueChange = { v -> vm.edit { it.copy(capacity = v.take(7)) } },
         error = e.at("capacity")?.text(),
         hint = stringResource(R.string.pcf_capacity_hint),
         keyboardType = KeyboardType.Number,

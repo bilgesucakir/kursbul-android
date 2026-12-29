@@ -551,6 +551,8 @@
     <string name="location_using">Your approximate location is used.</string>
     <string name="location_remove">Remove location</string>
     <string name="location_denied">Location permission was not given. You can pick the city and district yourself.</string>
+    <string name="location_finding">Finding your location…</string>
+    <string name="location_off">Location is turned off on your phone. Turn it on and try again.</string>
     <string name="location_failed">Your location could not be found. You can pick the city and district yourself.</string>
     <string name="distance_label">Distance</string>
     <string name="unit_km">km</string>
@@ -1615,7 +1617,9 @@
     <string name="pcf_v_dates">Choose the start and end date.</string>
     <string name="pcf_v_date_order">The end date cannot be before the start date.</string>
     <string name="pcf_v_free">Choose whether the course is paid or free.</string>
-    <string name="pcf_v_price">Enter an amount above 0 (at most two decimals).</string>
+    <string name="pcf_v_price">Enter an amount above 0.</string>
+    <string name="pcf_v_amount_large">The amount can be at most 1,000,000 TL.</string>
+    <string name="pcf_v_amount_decimals">Enter at most 2 decimals.</string>
     <string name="pcf_v_billing">Choose the billing period.</string>
     <string name="pcf_v_percent">Enter a percent from 1 to 99.</string>
     <string name="pcf_v_amount">Enter the discount amount.</string>
@@ -2005,7 +2009,7 @@
     <string name="pdu_passive">Passive</string>
     <string name="pdu_deleted_account">deleted account</string>
     <string name="pdu_amount_empty">Type the amount.</string>
-    <string name="pdu_amount_invalid">Type the amount in digits (for example 1250.50).</string>
+    <string name="pdu_amount_invalid">Type the amount in digits, with at most 2 decimals (for example 1,250.50).</string>
     <string name="pdu_amount_range">The amount must be above 0 and at most 1,000,000 TL.</string>
     <string name="pdu_paid_on_required">Pick the payment date.</string>
     <string name="pdu_paid_on_invalid">Pick a valid date.</string>
@@ -2342,7 +2346,6 @@
     <string name="pstu_err_age">The student\'s age does not fit this course\'s age range.</string>
     <string name="pstu_err_already">The student is already enrolled in this course.</string>
     <string name="pstu_err_already_ended">This enrolment has already ended. Please refresh the page.</string>
-    <string name="pstu_err_amount">Enter the amount in digits (e.g. 1,200 or 1,200.50); above 0 and at most 1,000,000.</string>
     <string name="pstu_err_amount_free">A free course cannot have a personal price.</string>
     <string name="pstu_err_archived">This course is archived; students cannot be enrolled.</string>
     <string name="pstu_err_birth">The birth date cannot be before 1900 or after today.</string>
@@ -2618,10 +2621,12 @@
     <string name="peq_v_date_required">Pick the date.</string>
     <string name="peq_v_name_required">Enter the equipment type.</string>
     <string name="peq_v_quantity_invalid">Enter the quantity as a whole number.</string>
-    <string name="peq_v_quantity_range">The quantity is out of the allowed range.</string>
+    <string name="peq_v_quantity_small">The quantity must be at least 1.</string>
+    <string name="peq_v_quantity_large">The quantity can be at most 1,000,000.</string>
+    <string name="peq_v_return_large">The quantity cannot be more than the number given.</string>
     <string name="peq_v_quantity_required">Enter the quantity.</string>
     <string name="pxl_export">Export to Excel</string>
-    <string name="pxl_kvkk">The file has student names and your notes. Keep it safe and share it only with those who need it.</string>
+    <string name="pxl_kvkk">The file may contain sensitive information (student names, notes and the like). Keep it safe and share it only with those who need it.</string>
     <string name="pxl_ack">I have read this and take responsibility</string>
     <string name="pxl_ack_required">Tick the box to download.</string>
     <string name="pxl_from_required">Choose the from date.</string>
@@ -2639,7 +2644,7 @@
     <string name="pxl_file_summary">summary-report</string>
     <string name="pxl_pdf">Download PDF</string>
     <string name="pxl_choose_course">Choose a course</string>
-    <string name="pxl_kvkk_applicants">The file has applicants’ names, phone numbers and application details. Keep it safe and share it only with those who need it.</string>
+    <string name="pxl_kvkk_applicants">The file may contain sensitive information (applicants’ names, phone numbers and the like). Keep it safe and share it only with those who need it.</string>
     <string name="pxl_saved_all_courses">The file was downloaded. It has all your courses.</string>
     <string name="pxl_template_file">equipment-template.xlsx</string>
     <string name="pxl_import">Upload from Excel</string>

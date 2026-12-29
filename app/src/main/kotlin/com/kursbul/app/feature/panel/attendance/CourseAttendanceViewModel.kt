@@ -89,6 +89,9 @@ data class CourseAttendanceState(
     val error: ErrorText? = null,
 ) {
     val filtered: Boolean get() = student != null || from.isNotEmpty() || to.isNotEmpty()
+
+    /** No yoklama at all: nothing to download. */
+    val none: Boolean get() = !loading && !failed && !filtered && items.isEmpty()
 }
 
 /** Course › Yoklama (web CourseAttendanceTab + CourseAttendanceFormTab): the yoklamas, newest first, and the form to take or fix one. */

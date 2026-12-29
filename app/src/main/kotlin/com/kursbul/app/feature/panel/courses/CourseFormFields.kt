@@ -90,6 +90,8 @@ fun FormProblem.text(): String = when (code) {
     FormProblem.Code.DATE_ORDER -> stringResource(R.string.pcf_v_date_order)
     FormProblem.Code.FREE_REQUIRED -> stringResource(R.string.pcf_v_free)
     FormProblem.Code.PRICE_REQUIRED -> stringResource(R.string.pcf_v_price)
+    FormProblem.Code.AMOUNT_TOO_LARGE -> stringResource(R.string.pcf_v_amount_large)
+    FormProblem.Code.AMOUNT_DECIMALS -> stringResource(R.string.pcf_v_amount_decimals)
     FormProblem.Code.BILLING_REQUIRED -> stringResource(R.string.pcf_v_billing)
     FormProblem.Code.PERCENT_RANGE -> stringResource(R.string.pcf_v_percent)
     FormProblem.Code.AMOUNT_REQUIRED -> stringResource(R.string.pcf_v_amount)

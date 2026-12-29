@@ -40,6 +40,9 @@ public object CourseLimits {
     public const val SLOTS: Int = 21
     public const val CAPACITY: Int = 100_000
     public const val INSTRUCTOR_COUNT: Int = 200
+
+    /** The highest price and discount in TL, as for aidat (API doc 16). */
+    public const val PRICE: Int = 1_000_000
     public const val INSTRUCTOR_NAMES: Int = 300
 
     /** 1 to 12 are school grades, 13 is university (API doc 16). */
@@ -130,7 +133,7 @@ public data class FormProblem(val code: Code, val n: Int = 0, val m: Int = 0, va
         GRADES_REQUIRED, GRADE_ORDER, AGE_MIN_REQUIRED,
         SLOTS_MIN, SLOTS_MAX, SLOT_TIMES, SLOT_ORDER, SLOT_OVERLAP,
         PERIOD_REQUIRED, DATES_REQUIRED, DATE_ORDER,
-        FREE_REQUIRED, PRICE_REQUIRED, BILLING_REQUIRED, PERCENT_RANGE, AMOUNT_REQUIRED, AMOUNT_BELOW_PRICE,
+        FREE_REQUIRED, PRICE_REQUIRED, AMOUNT_TOO_LARGE, AMOUNT_DECIMALS, BILLING_REQUIRED, PERCENT_RANGE, AMOUNT_REQUIRED, AMOUNT_BELOW_PRICE,
         EQUIPMENT_REQUIRED, EQUIPMENT_METHOD, FEES_REQUIRED, FEES_NAMES, FEES_MAX,
         CONTACT_REQUIRED, EMAIL_INVALID, URL_INVALID, KEY_PEOPLE_MAX, HOURS_TIMES, HOURS_ORDER,
         DISTRICT_REQUIRED, NEIGHBORHOOD_REQUIRED, ADDRESS_FOR_EXACT, PIN_FOR_EXACT, ACCESSIBILITY_INCOMPLETE,
@@ -234,12 +237,44 @@ public object CourseFormRules {
 
     private val DECIMAL = Regex("""^(\d{1,8})(?:\.(\d{1,2}))?$""")
 
-    /** "1200", "1200,5" and "1200.50" are read; "1.200,50" is not. Hundredths, or null. At most 8 whole digits. */
+    private val MARKS = Regex("""\s|₺|TL""", RegexOption.IGNORE_CASE)
+    private val GROUPED = Regex("""^[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?$""")
+    private val NUMBER = Regex("""^(\d+)(?:\.(\d*))?$""")
+
+    /** The amount with a dot before the decimals: "1.200,50 TL" is "1200.50". */
+    private fun plain(raw: String): String {
+        val s = raw.replace(MARKS, "")
+        return if (GROUPED.matches(s)) s.replace(".", "").replace(',', '.') else s.replace(',', '.')
+    }
+
+    /** "1200", "1200,5", "1200.50", "1.200" and "1.200,50" are read. Hundredths, or null. At most 8 whole digits. */
     public fun parseDecimal2(raw: String): Long? {
-        val m = DECIMAL.matchEntire(raw.trim().replace(',', '.')) ?: return null
+        val m = DECIMAL.matchEntire(plain(raw)) ?: return null
         val whole = m.groupValues[1].toLong()
         val cents = m.groupValues[2].padEnd(2, '0').toLong()
         return whole * 100 + cents
+    }
+
+    /** What is wrong with an amount in TL: nothing above 0, more than [CourseLimits.PRICE], or more than two decimals. Null = fine. */
+    private fun amountProblem(raw: String): Code? {
+        val m = NUMBER.matchEntire(plain(raw)) ?: return Code.PRICE_REQUIRED
+        val value = plain(raw).trimEnd('.').toBigDecimal()
+        return when {
+            value > CourseLimits.PRICE.toBigDecimal() -> Code.AMOUNT_TOO_LARGE
+            m.groupValues[2].length > 2 -> Code.AMOUNT_DECIMALS
+            value.signum() == 0 || parseDecimal2(raw) == null -> Code.PRICE_REQUIRED
+            else -> null
+        }
+    }
+
+    private val ONLY_AMOUNT = Regex("""^-?[\d.,]+$""")
+    private val AMOUNT_IN_TEXT = Regex("""\d[\d.]*""")
+
+    /** Yaklaşık maliyet is free text ("Satın almak için yaklaşık 3000 TL"): an amount alone follows [amountProblem], one in a sentence may not be too large. */
+    private fun costProblem(note: String): Code? {
+        if (ONLY_AMOUNT.matches(note.replace(MARKS, ""))) return amountProblem(note)
+        val tooLarge = AMOUNT_IN_TEXT.findAll(note).any { it.value.replace(".", "").toBigDecimal() > CourseLimits.PRICE.toBigDecimal() }
+        return if (tooLarge) Code.AMOUNT_TOO_LARGE else null
     }
 
     /** The price after the discount, in hundredths, rounded half up as the API does. Null when the pair is not valid. */
@@ -367,8 +402,8 @@ public object CourseFormRules {
         if (f.disabilityOtherText.length > CourseLimits.DISABILITY_OTHER) e["disabilityOtherText"] = max(CourseLimits.DISABILITY_OTHER)
         if (f.adaptationsText.length > CourseLimits.ADAPTATIONS) e["adaptationsText"] = max(CourseLimits.ADAPTATIONS)
         if (f.healthWarnings.length > CourseLimits.HEALTH_WARNINGS) e["healthWarnings"] = max(CourseLimits.HEALTH_WARNINGS)
-        if (f.instructorCount.isNotBlank() && whole(f.instructorCount, 0, CourseLimits.INSTRUCTOR_COUNT) == null) {
-            e["instructorCount"] = p(Code.WHOLE_NUMBER, 0, CourseLimits.INSTRUCTOR_COUNT)
+        if (f.instructorCount.isNotBlank() && whole(f.instructorCount, 1, CourseLimits.INSTRUCTOR_COUNT) == null) {
+            e["instructorCount"] = p(Code.WHOLE_NUMBER, 1, CourseLimits.INSTRUCTOR_COUNT)
         }
         if (f.instructorNames.length > CourseLimits.INSTRUCTOR_NAMES) e["instructorNames"] = max(CourseLimits.INSTRUCTOR_NAMES)
 
@@ -384,8 +419,7 @@ public object CourseFormRules {
 
         if (f.free == null) e["free"] = p(Code.FREE_REQUIRED)
         if (f.free == false) {
-            val price = parseDecimal2(f.priceAmount)
-            if (price == null || price <= 0) e["price"] = p(Code.PRICE_REQUIRED)
+            amountProblem(f.priceAmount)?.let { e["price"] = p(it) }
             if (f.billingPeriod == null) e["billingPeriod"] = p(Code.BILLING_REQUIRED)
         }
         if (f.priceNotes.length > CourseLimits.PRICE_NOTES) e["priceNotes"] = max(CourseLimits.PRICE_NOTES)
@@ -393,11 +427,13 @@ public object CourseFormRules {
         if (f.free == false && f.discountChoice != DiscountChoice.NONE) {
             val v = parseDecimal2(f.discountValue)
             val price = parseDecimal2(f.priceAmount)
-            when {
-                v == null || v <= 0 -> e["discountValue"] = p(if (f.discountChoice == DiscountChoice.PERCENT) Code.PERCENT_RANGE else Code.AMOUNT_REQUIRED)
-                f.discountChoice == DiscountChoice.PERCENT && (v < 100 || v > 9900) -> e["discountValue"] = p(Code.PERCENT_RANGE)
-                f.discountChoice == DiscountChoice.AMOUNT && price != null && v >= price -> e["discountValue"] = p(Code.AMOUNT_BELOW_PRICE)
+            val problem = when {
+                f.discountValue.isBlank() -> if (f.discountChoice == DiscountChoice.PERCENT) Code.PERCENT_RANGE else Code.AMOUNT_REQUIRED
+                amountProblem(f.discountValue) == Code.AMOUNT_DECIMALS -> Code.AMOUNT_DECIMALS
+                f.discountChoice == DiscountChoice.PERCENT -> if (v == null || v < 100 || v > 9900) Code.PERCENT_RANGE else null
+                else -> amountProblem(f.discountValue) ?: if (v != null && price != null && v >= price) Code.AMOUNT_BELOW_PRICE else null
             }
+            if (problem != null) e["discountValue"] = p(problem)
         }
 
         when (f.equipmentNeeded) {
@@ -410,6 +446,7 @@ public object CourseFormRules {
         }
         if (f.equipmentDescription.length > CourseLimits.EQUIPMENT_DESCRIPTION) e["equipmentDescription"] = max(CourseLimits.EQUIPMENT_DESCRIPTION)
         if (f.equipmentCostNote.length > CourseLimits.EQUIPMENT_COST_NOTE) e["equipmentCostNote"] = max(CourseLimits.EQUIPMENT_COST_NOTE)
+        else if (f.equipmentNeeded == true && f.equipmentCostNote.isNotBlank()) costProblem(f.equipmentCostNote)?.let { e["equipmentCostNote"] = p(it) }
 
         when (f.hasOtherFees) {
             null -> e["otherFees"] = p(Code.FEES_REQUIRED)

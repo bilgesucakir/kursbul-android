@@ -125,10 +125,7 @@ fun SearchMapPane(
     var me by remember { mutableStateOf<Pair<Double, Double>?>(null) }
     var locateNote by remember { mutableStateOf<Int?>(null) }
     var startedOnMe by remember { mutableStateOf(false) }
-    // True while the position is being read (up to 15 s): the button shows a spinner instead of looking dead
-    var locating by remember { mutableStateOf(false) }
     val locate = rememberLocationRequest { result ->
-        locating = false
         when (result) {
             is PlaceResult.Found -> {
                 me = result.lat to result.lng
@@ -136,6 +133,7 @@ fun SearchMapPane(
                 controller.flyTo(result.lat, result.lng, MY_ZOOM)
             }
             PlaceResult.Denied -> locateNote = R.string.map_locate_denied
+            PlaceResult.Off -> locateNote = R.string.location_off
             PlaceResult.Failed -> locateNote = R.string.map_locate_failed
         }
     }
@@ -247,15 +245,11 @@ fun SearchMapPane(
                 }
                 // Konumumu bul: asks for the permission if needed, then moves to the person and marks them
                 IconButton(
-                    onClick = {
-                        if (!locating) {
-                            locating = true
-                            locate()
-                        }
-                    },
+                    onClick = locate.ask,
                     modifier = Modifier.size(KursbulSpacing.target).clip(CircleShape).background(colors.surface),
                 ) {
-                    if (locating) {
+                    // A spinner while the position is being read, so the button does not look dead
+                    if (locate.locating) {
                         CircularProgressIndicator(modifier = Modifier.size(KursbulSpacing.icon), color = colors.primaryText, strokeWidth = 2.dp)
                     } else {
                         Icon(painterResource(R.drawable.ic_locate), contentDescription = stringResource(R.string.map_locate_cd), tint = colors.primaryText)

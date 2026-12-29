@@ -38,6 +38,8 @@ import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.dues.day
 import com.kursbul.app.feature.panel.dues.periodWords
 import com.kursbul.app.feature.panel.excel.ExportSection
+import com.kursbul.app.feature.panel.excel.anyPayment
+import com.kursbul.app.feature.panel.excel.rememberHasData
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
 import com.kursbul.app.ui.components.ErrorState
@@ -83,7 +85,8 @@ fun DuesPageScreen(
     var choosing by rememberSaveable { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_dues), onBack) }, quiet = true) {
-        ExportSection(key = "dues-$providerId", name = stringResource(R.string.pxl_file_dues)) { c -> dues(providerId, null, c.from, c.to.ifEmpty { null }) }
+        val hasPayments = rememberHasData("dues-$providerId") { anyPayment(providerId, null) }
+        ExportSection(key = "dues-$providerId", name = stringResource(R.string.pxl_file_dues), hasData = hasPayments) { c -> dues(providerId, null, c.from, c.to.ifEmpty { null }) }
         if (state.courses?.isEmpty() == true) {
             EmptyState(title = stringResource(R.string.pdp_courses_none), text = "")
             return@PageFrame

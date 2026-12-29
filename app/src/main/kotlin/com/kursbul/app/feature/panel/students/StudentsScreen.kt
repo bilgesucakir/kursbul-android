@@ -24,6 +24,7 @@ import com.kursbul.app.R
 import com.kursbul.app.feature.auth.appViewModel
 import com.kursbul.app.feature.panel.ListTools
 import com.kursbul.app.feature.panel.excel.ExportSection
+import com.kursbul.app.feature.panel.excel.rememberHasData
 import com.kursbul.app.feature.panel.applications.PillDropdown
 import com.kursbul.app.feature.profile.BackTitleRow
 import com.kursbul.app.ui.components.EmptyState
@@ -53,7 +54,8 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
     val colors = KursbulTheme.colors
     LaunchedEffect(refreshKey) { if (refreshKey > 0) vm.refresh() }
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_students), onBack) }, quiet = true) {
-        ExportSection(key = "attendance-$providerId", name = stringResource(R.string.pxl_file_attendance), courses = state.courses.map { it.id to it.name }) { c ->
+        val hasAttendance = rememberHasData("attendance-$providerId") { attendance.count(providerId) > 0 }
+        ExportSection(key = "attendance-$providerId", name = stringResource(R.string.pxl_file_attendance), courses = state.courses.map { it.id to it.name }, hasData = hasAttendance) { c ->
             attendance(providerId, c.courseId, c.from, c.to.ifEmpty { null })
         }
         if (canWrite) PrimaryButton(text = stringResource(R.string.pstu_add), onClick = onAdd, icon = R.drawable.ic_plus)
@@ -71,10 +73,6 @@ fun StudentsScreen(providerId: String, canWrite: Boolean, refreshKey: Int, onBac
             state.items.isEmpty() -> EmptyState(
                 title = stringResource(R.string.pstu_empty_title),
                 text = stringResource(R.string.pstu_empty_text),
-                actionText = if (canWrite) stringResource(R.string.pstu_add) else null,
-                onAction = onAdd,
-                actionIcon = R.drawable.ic_plus,
-                primary = true,
             )
             else -> {
                 Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2), modifier = Modifier.fillMaxWidth()) {

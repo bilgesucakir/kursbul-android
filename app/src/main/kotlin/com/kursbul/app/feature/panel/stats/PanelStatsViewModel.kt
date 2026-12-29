@@ -43,6 +43,8 @@ data class StatsState(
     val days: Int = StatsCards.DEFAULT_PERIOD,
     val courseId: String? = null,
     val courses: List<StatsCourse> = emptyList(),
+    /** Nothing was ever published: no numbers, nothing to download. */
+    val noCourses: Boolean = false,
     val funnel: Part<FunnelStats> = Part.Loading,
     val overview: Part<OverviewStats> = Part.Loading,
     val applications: Part<ApplicationStats> = Part.Loading,
@@ -93,8 +95,9 @@ class PanelStatsViewModel(
     /** Drafts have no numbers, so they are not offered (web). */
     private fun loadCourses() {
         viewModelScope.launch {
-            val list = guard { providers.courses(providerId).items }.orEmpty()
-            _state.update { s -> s.copy(courses = list.filter { it.status != "DRAFT" }.map { StatsCourse(it.id, it.name) }.sortedBy { it.name }) }
+            val list = guard { providers.courses(providerId).items } ?: return@launch
+            val courses = list.filter { it.status != "DRAFT" }.map { StatsCourse(it.id, it.name) }.sortedBy { it.name }
+            _state.update { it.copy(courses = courses, noCourses = courses.isEmpty()) }
         }
     }
 

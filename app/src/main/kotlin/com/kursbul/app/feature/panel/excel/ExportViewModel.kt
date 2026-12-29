@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
 import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.ApiNetworkException
 import com.kursbul.core.panel.DuesRules
 import com.kursbul.core.panel.ExcelRules
 import kotlinx.coroutines.CancellationException
@@ -45,7 +46,7 @@ internal fun excelErrorRes(e: Throwable, @StringRes rateLimited: Int = R.string.
         "EQUIPMENT_NOTHING_TO_IMPORT" -> R.string.pxl_nothing
         else -> R.string.error_generic
     }
-    e is IOException -> R.string.error_network
+    e is ApiNetworkException || e is IOException -> R.string.error_network
     else -> R.string.error_generic
 }
 

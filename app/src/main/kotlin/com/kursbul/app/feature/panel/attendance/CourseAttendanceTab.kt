@@ -100,7 +100,7 @@ fun ColumnScope.CourseAttendanceTab(providerId: String, course: ProviderCourse, 
         return
     }
 
-    ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = course.name) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
+    ExportSection(key = "attendance-$courseId", name = stringResource(R.string.pxl_file_attendance), courseName = course.name, hasData = !state.none) { c -> attendance(providerId, courseId, c.from, c.to.ifEmpty { null }) }
     if (canWrite) {
         PrimaryButton(text = stringResource(R.string.pat_take), onClick = vm::newYoklama, icon = R.drawable.ic_check_double, modifier = Modifier.fillMaxWidth())
     }

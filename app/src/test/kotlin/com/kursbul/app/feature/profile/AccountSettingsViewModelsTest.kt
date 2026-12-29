@@ -46,7 +46,7 @@ class AccountSettingsViewModelsTest {
         val vm = NotificationPrefsViewModel("a1", AccountType.USER, backend)
         assertEquals(listOf("APPLICATION_STATUS", "TRYOUT_INVITE", "NEW_MESSAGE", "DUES_REMINDER"), vm.emailSwitches.map { it.type })
         assertEquals(listOf("NEW_COURSE_MATCH"), vm.phoneSwitches.map { it.type })
-        assertFalse(vm.state.value.on!!.getValue("NEW_COURSE_MATCH")) // off until the person switches it on
+        assertTrue(vm.state.value.on!!.getValue("NEW_COURSE_MATCH")) // on by default, like the emails (owner 2026-12-29)
         val on = vm.state.value.on!!
         assertFalse(on.getValue("NEW_MESSAGE"))
         assertTrue(on.getValue("APPLICATION_STATUS"))
@@ -69,11 +69,11 @@ class AccountSettingsViewModelsTest {
         assertFalse(backend.calls.contains("savePrefs"))
 
         vm.toggle("TRYOUT_INVITE", false)
-        vm.toggle("NEW_COURSE_MATCH", true)
+        vm.toggle("NEW_COURSE_MATCH", false)
         assertTrue(vm.state.value.changed)
         vm.save()
         assertEquals(5, sent.size)
-        assertEquals(NotificationPreference("NEW_COURSE_MATCH", "PUSH", true), sent.single { it.channel == "PUSH" })
+        assertEquals(NotificationPreference("NEW_COURSE_MATCH", "PUSH", false), sent.single { it.channel == "PUSH" })
         assertFalse(sent.first { it.type == "TRYOUT_INVITE" }.enabled)
         assertTrue(vm.state.value.savedNotice)
         assertFalse(vm.state.value.changed)

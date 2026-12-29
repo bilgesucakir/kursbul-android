@@ -16,6 +16,7 @@ public object DuesRules {
     private const val MONTHS_AHEAD = 24L
     public val EARLIEST: LocalDate = LocalDate.of(2000, 1, 1)
     private val MAX_AMOUNT = BigDecimal(1_000_000)
+    private val AMOUNT = Regex("""[1-9]\d{0,2}(\.\d{3})+(,\d{1,2})?|[1-9]\d{0,2}(,\d{3})+(\.\d{1,2})?|\d+([.,]\d{1,2})?""")
 
     public enum class Picker { MONTH, YEAR, DATE, NONE }
     public enum class AmountProblem { EMPTY, INVALID, RANGE }
@@ -67,12 +68,13 @@ public object DuesRules {
 
     /**
      * "1800", "1.250,50", "1,250.50", "1250.5": the last '.' or ',' followed by one or two digits is the decimal mark, every other
-     * one groups thousands. Above 0 and at most 1 000 000.
+     * one groups thousands. Misplaced marks and more than two decimals are refused. Above 0 and at most 1 000 000.
      */
     public fun parseAmount(text: String): Result<Double, AmountProblem> {
         val s = text.trim().replace(" ", "").replace("₺", "").removeSuffix("TL")
         if (s.isEmpty()) return Result.Bad(AmountProblem.EMPTY)
-        if (!s.all { it.isDigit() || it == '.' || it == ',' }) return Result.Bad(AmountProblem.INVALID)
+        if (s.startsWith('-') && AMOUNT.matches(s.drop(1))) return Result.Bad(AmountProblem.RANGE)
+        if (!AMOUNT.matches(s)) return Result.Bad(AmountProblem.INVALID)
         val at = s.indexOfLast { it == '.' || it == ',' }
         val plain = if (at >= 0 && s.length - at - 1 in 1..2) {
             s.substring(0, at).replace(".", "").replace(",", "") + "." + s.substring(at + 1)

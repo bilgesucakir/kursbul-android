@@ -87,7 +87,7 @@ fun PanelStatsScreen(providerId: String, funnelHidden: Boolean, demandHidden: Bo
         onRefresh = vm::refresh,
     ) {
         val period = StatsCards.query(state.days, DuesRules.today(), null)
-        StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null, pdfHidden = pdfHidden)
+        StatsExport(providerId, period.from, period.to, courseChosen = state.courseId != null, pdfHidden = pdfHidden, hasData = !state.noCourses)
         Filters(state, onPeriod = vm::period, onCourse = vm::course)
         if (allFailed(state)) {
             ErrorState(title = stringResource(R.string.st_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)

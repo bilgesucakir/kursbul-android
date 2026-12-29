@@ -76,7 +76,7 @@ then open "Kursbul" on the emulator. The side (user tabs or kurum tabs) follows 
 ## 5. Play Console (account and app entry already done, 2026-12-09)
 
 - Payments profile and tax forms (Türkiye, W-8BEN) accepted and the 15% service fee program joined, 2026-12-25. **Still open:** the bank account check (enter the amount of Google's small deposit).
-- First upload went to **Internal testing** on 2026-12-25: version 1 (0.1.0), active. Testers join with the link on Internal testing › Testers. Every later upload needs a higher `versionCode`. Until Google reviews the app, testers see the name "com.kursbul.app (unreviewed)".
+- First upload went to **Internal testing** on 2026-12-25: version 1 (0.1.0). Version 2 (0.2.0) was prepared on 2026-12-29 (owner builds and uploads it). Testers join with the link on Internal testing › Testers. Every later upload needs a higher `versionCode`. Until Google reviews the app, testers see the name "com.kursbul.app (unreviewed)".
 - A new personal developer account must run a **closed test with at least 12 testers for 14 days** before applying for production.
 
 ### Selling and testing the membership

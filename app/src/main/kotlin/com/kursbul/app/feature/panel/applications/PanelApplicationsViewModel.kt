@@ -50,6 +50,9 @@ data class ApplicationsListState(
 ) {
     /** Anything but the first view: the empty text then says nothing matches instead of "no applications yet". */
     val narrowed: Boolean get() = filter != PanelApplicationRules.DEFAULT_STATUS || courseId != null || q.isNotEmpty()
+
+    /** No application at all: nothing to download. */
+    val none: Boolean get() = !loading && !failed && !narrowed && items.isEmpty()
 }
 
 /**

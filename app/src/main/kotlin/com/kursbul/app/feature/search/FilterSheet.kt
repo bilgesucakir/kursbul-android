@@ -354,6 +354,7 @@ private fun PlaceGroup(f: SearchFilters, onChange: (SearchFilters) -> Unit, refe
                 onChange(f.copy(lat = result.lat, lng = result.lng, radiusKm = f.radiusKm ?: 10.0, cityId = null, districtId = null, neighborhoodId = null))
             }
             PlaceResult.Denied -> locationNote = R.string.location_denied
+            PlaceResult.Off -> locationNote = R.string.location_off
             PlaceResult.Failed -> locationNote = R.string.location_failed
         }
     }
@@ -371,8 +372,12 @@ private fun PlaceGroup(f: SearchFilters, onChange: (SearchFilters) -> Unit, refe
                 onClick = { onChange(f.copy(lat = null, lng = null, radiusKm = null, sort = if (f.sort == SearchSort.DISTANCE) null else f.sort)) },
             )
         } else {
-            QuietButton(text = stringResource(R.string.location_use), onClick = request)
-            locationNote?.let { Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted) }
+            QuietButton(
+                text = stringResource(if (request.locating) R.string.location_finding else R.string.location_use),
+                onClick = request.ask,
+                enabled = !request.locating,
+            )
+            locationNote?.takeIf { !request.locating }?.let { Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted) }
             CityPickers(f, refState, onChange, reference)
         }
     }

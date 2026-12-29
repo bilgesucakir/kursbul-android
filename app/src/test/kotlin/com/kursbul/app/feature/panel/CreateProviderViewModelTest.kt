@@ -36,7 +36,8 @@ class CreateProviderViewModelTest {
 
     private val api = FakeAdmin()
     private val done = mutableListOf<Int>()
-    private val vm by lazy { CreateProviderViewModel(api) { done += it } }
+    private var reloads = 0
+    private val vm by lazy { CreateProviderViewModel(api, { reloads++ }) { done += it } }
 
     @Test
     fun anEmptyFormIsNotSent() {
@@ -60,6 +61,16 @@ class CreateProviderViewModelTest {
         vm.create()
         assertEquals(R.string.pstu_err_phone, vm.state.value.phoneError)
         assertEquals("Kulüp", vm.state.value.form.name)
+        assertFalse(vm.state.value.busy)
+        assertTrue(done.isEmpty())
+    }
+
+    @Test
+    fun anAccountThatAlreadyHasAKurumIsTakenToIt() {
+        api.failure = ApiError(409, "ALREADY_PROVIDER_MEMBER")
+        vm.edit { it.copy(name = "Kulüp", phone = "0212 000 00 00") }
+        vm.create()
+        assertEquals(1, reloads)
         assertFalse(vm.state.value.busy)
         assertTrue(done.isEmpty())
     }

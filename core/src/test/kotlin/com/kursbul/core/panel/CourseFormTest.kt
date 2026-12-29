@@ -54,11 +54,43 @@ class CourseFormTest {
     @Test
     fun moneyAndDiscountsRoundAsTheApi() {
         assertEquals(120050L, CourseFormRules.parseDecimal2("1200,5"))
-        assertEquals(null, CourseFormRules.parseDecimal2("1.200,50"))
+        assertEquals(120050L, CourseFormRules.parseDecimal2("1.200,50"))
+        assertEquals(120000L, CourseFormRules.parseDecimal2("1.200"))
         assertEquals(PricePreview(1900.0, 1615.0), CourseFormRules.pricePreview(ready.copy(discountChoice = DiscountChoice.PERCENT, discountValue = "15")))
         assertEquals(null, CourseFormRules.pricePreview(ready.copy(discountChoice = DiscountChoice.AMOUNT, discountValue = "1900")))
         val e = CourseFormRules.validate(ready.copy(discountChoice = DiscountChoice.PERCENT, discountValue = "100"))
         assertEquals(Code.PERCENT_RANGE, e["discountValue"]?.code)
+    }
+
+    @Test
+    fun everyNumberSaysWhatIsWrongWithIt() {
+        fun price(v: String) = CourseFormRules.validate(ready.copy(priceAmount = v))["price"]?.code
+        for (v in listOf("", "0", "0,00", "-5", "abc", "1,2,3")) assertEquals(Code.PRICE_REQUIRED, price(v), v)
+        for (v in listOf("1000000,01", "1000000000", "10000000000", "1.000.000.000", "1000001")) assertEquals(Code.AMOUNT_TOO_LARGE, price(v), v)
+        for (v in listOf("12,345", "0,001")) assertEquals(Code.AMOUNT_DECIMALS, price(v), v)
+        for (v in listOf("1", "0,5", "1.200", "1.200,50", "1000000", "1.000.000", "1500 TL")) assertEquals(null, price(v), v)
+
+        fun discount(c: DiscountChoice, v: String) = CourseFormRules.validate(ready.copy(discountChoice = c, discountValue = v))["discountValue"]?.code
+        assertEquals(Code.AMOUNT_REQUIRED, discount(DiscountChoice.AMOUNT, ""))
+        assertEquals(Code.PRICE_REQUIRED, discount(DiscountChoice.AMOUNT, "0"))
+        assertEquals(Code.AMOUNT_TOO_LARGE, discount(DiscountChoice.AMOUNT, "10000000000"))
+        assertEquals(Code.AMOUNT_BELOW_PRICE, discount(DiscountChoice.AMOUNT, "1900"))
+        assertEquals(Code.AMOUNT_DECIMALS, discount(DiscountChoice.PERCENT, "10,555"))
+        for (v in listOf("0", "-1", "100", "10000000000")) assertEquals(Code.PERCENT_RANGE, discount(DiscountChoice.PERCENT, v), v)
+
+        for (v in listOf("0", "-1", "201", "1,5")) assertEquals(Code.WHOLE_NUMBER, CourseFormRules.validate(ready.copy(instructorCount = v))["instructorCount"]?.code, v)
+        for (v in listOf("", "1", "200")) assertEquals(null, CourseFormRules.validate(ready.copy(instructorCount = v))["instructorCount"], v)
+        for (v in listOf("0", "-1", "100001")) assertEquals(Code.WHOLE_NUMBER, CourseFormRules.validate(ready.copy(capacity = v))["capacity"]?.code, v)
+    }
+
+    @Test
+    fun theApproximateCostIsTextButItsAmountIsChecked() {
+        val f = ready.copy(equipmentNeeded = true, equipmentProvided = true)
+        fun cost(v: String) = CourseFormRules.validate(f.copy(equipmentCostNote = v))["equipmentCostNote"]?.code
+        for (v in listOf("", "3000", "3.000 TL", "Satın almak için yaklaşık 3000 TL.", "1.500-2.000 TL", "Fiyatı değişir")) assertEquals(null, cost(v), v)
+        for (v in listOf("0", "0 TL", "-5")) assertEquals(Code.PRICE_REQUIRED, cost(v), v)
+        for (v in listOf("1000000000", "1 000 000 000 TL", "Yaklaşık 1.000.000.000 TL")) assertEquals(Code.AMOUNT_TOO_LARGE, cost(v), v)
+        assertEquals(Code.AMOUNT_DECIMALS, cost("10,555"))
     }
 
     @Test

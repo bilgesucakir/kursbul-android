@@ -36,7 +36,7 @@ import java.time.LocalDate
  * "Excel'e aktar" and its form (web ExportForm). [key] is one per page; [name] is the start of the file's name, [courseName] goes into it
  * on a course's own page. [courses] offers a course (null: every course), or asks for one with [courseRequired], starting with
  * [startCourse]. [dated] false has no dates; [folded] false shows the form all the time (Malzeme). The system's save dialog asks where
- * the file goes; the app keeps no copy.
+ * the file goes; the app keeps no copy. [hasData] false: there is nothing to download, so the button is off (owner 2026-12-29).
  */
 @Composable
 fun ExportSection(
@@ -49,6 +49,7 @@ fun ExportSection(
     courseRequired: Boolean = false,
     startCourse: String? = null,
     @StringRes kvkk: Int = R.string.pxl_kvkk,
+    hasData: Boolean = true,
     fetch: suspend ExcelFiles.(ExportChoice) -> ByteArray,
 ) {
     val vm = appViewModel(key = "export-$key") { c, _ -> ExportViewModel(dated) { choice -> c.excel.fetch(choice) } }
@@ -63,8 +64,9 @@ fun ExportSection(
                 if (!state.open && courseRequired) vm.choose { it.copy(courseId = startCourse) }
                 vm.toggle()
             },
+            enabled = hasData,
         )
-        if (!state.open) return
+        if (!state.open || !hasData) return
     }
     D3Card {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {
@@ -95,7 +97,7 @@ fun ExportSection(
                     val course = courses.firstOrNull { it.first == state.choice.courseId }?.second ?: courseName
                     if (vm.ready()) save.launch(ExcelRules.fileName(name, course, DuesRules.today()))
                 },
-                enabled = !courseRequired || state.choice.courseId != null,
+                enabled = hasData && (!courseRequired || state.choice.courseId != null),
                 busy = state.busy,
             )
         }
@@ -107,19 +109,19 @@ fun ExportSection(
  * straight away; they hold counts only, so no KVKK tick and no form.
  */
 @Composable
-fun StatsExport(providerId: String, from: String, to: String, courseChosen: Boolean, pdfHidden: Boolean) {
+fun StatsExport(providerId: String, from: String, to: String, courseChosen: Boolean, pdfHidden: Boolean, hasData: Boolean) {
     val excel = appViewModel(key = "export-stats-$providerId") { c, _ -> ExportViewModel(dated = true, needsTick = false) { c.excel.stats(providerId, it.from, it.to) } }
     val pdf = appViewModel(key = "export-summary-$providerId") { c, _ -> ExportViewModel(dated = true, needsTick = false) { c.excel.summary(providerId, it.from, it.to) } }
     Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-        StatsFile(excel, R.string.pxl_export, ExcelRules.XLSX, "xlsx", stringResource(R.string.pxl_file_stats), from, to, Modifier.weight(1f))
-        if (!pdfHidden) StatsFile(pdf, R.string.pxl_pdf, ExcelRules.PDF, "pdf", stringResource(R.string.pxl_file_summary), from, to, Modifier.weight(1f))
+        StatsFile(excel, R.string.pxl_export, ExcelRules.XLSX, "xlsx", stringResource(R.string.pxl_file_stats), from, to, hasData, Modifier.weight(1f))
+        if (!pdfHidden) StatsFile(pdf, R.string.pxl_pdf, ExcelRules.PDF, "pdf", stringResource(R.string.pxl_file_summary), from, to, hasData, Modifier.weight(1f))
     }
     StatsFileResult(excel, courseChosen)
     StatsFileResult(pdf, courseChosen)
 }
 
 @Composable
-private fun StatsFile(vm: ExportViewModel, @StringRes text: Int, mime: String, type: String, name: String, from: String, to: String, modifier: Modifier) {
+private fun StatsFile(vm: ExportViewModel, @StringRes text: Int, mime: String, type: String, name: String, from: String, to: String, hasData: Boolean, modifier: Modifier) {
     val state by vm.state.collectAsStateWithLifecycle()
     val resolver = LocalContext.current.contentResolver
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(mime)) { uri -> if (uri != null) vm.save(UriTarget(resolver, uri)) }
@@ -130,6 +132,7 @@ private fun StatsFile(vm: ExportViewModel, @StringRes text: Int, mime: String, t
             if (vm.ready()) save.launch(ExcelRules.fileName(name, null, DuesRules.today(), type))
         },
         modifier = modifier,
+        enabled = hasData,
         busy = state.busy,
     )
 }

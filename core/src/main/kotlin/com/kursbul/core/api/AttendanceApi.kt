@@ -72,6 +72,9 @@ public data class AttendanceCounts(val sessionCount: Int = 0, val presentCount: 
  * Yoklama of one course (API doc 32). Reads are open on every plan; create, update and delete need ATTENDANCE
  * (403 PLAN_FEATURE_NOT_INCLUDED). A second yoklama at the same minute is 409 ATTENDANCE_ALREADY_EXISTS.
  */
+@Serializable
+public data class AttendanceCount(val sessions: Long = 0)
+
 public interface Attendance {
     public suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int = SIZE, from: String? = null, to: String? = null): Page<AttendanceSummary>
     public suspend fun summary(providerId: String, courseId: String, studentId: String, from: String? = null, to: String? = null): AttendanceCounts
@@ -80,6 +83,8 @@ public interface Attendance {
     public suspend fun create(providerId: String, courseId: String, body: AttendanceCreateRequest): AttendanceSession
     public suspend fun update(providerId: String, courseId: String, sessionId: String, body: AttendanceUpdateRequest): AttendanceSession
     public suspend fun delete(providerId: String, courseId: String, sessionId: String)
+    /** How many yoklamas the kurum has over all courses. */
+    public suspend fun count(providerId: String): Long
 
     public companion object {
         public const val SIZE: Int = 10
@@ -88,6 +93,8 @@ public interface Attendance {
 
 public class AttendanceApi(private val api: ApiClient) : Attendance {
     private fun base(providerId: String, courseId: String, vararg more: String) = listOf("providers", providerId, "courses", courseId, "attendance") + more
+
+    override suspend fun count(providerId: String): Long = api.get<AttendanceCount>(listOf("providers", providerId, "attendance", "count")).sessions
 
     override suspend fun list(providerId: String, courseId: String, studentId: String?, page: Int, size: Int, from: String?, to: String?): Page<AttendanceSummary> =
         api.get(base(providerId, courseId), listOfNotNull(studentId?.let { "studentId" to it }, from?.let { "from" to it }, to?.let { "to" to it }, "page" to page.toString(), "size" to size.toString()))

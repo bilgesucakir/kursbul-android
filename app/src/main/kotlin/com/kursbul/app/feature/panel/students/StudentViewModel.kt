@@ -226,7 +226,11 @@ class StudentViewModel(
         }
         val amount: Double? = if (ed.amount.isBlank()) null else when (val r = DuesRules.parseAmount(ed.amount)) {
             is Result.Ok -> r.value
-            is Result.Bad -> { _state.update { it.copy(edit = ed.copy(field = EnrolmentField.AMOUNT, error = R.string.pstu_err_amount)) }; return }
+            is Result.Bad -> {
+                val text = if (r.problem == DuesRules.AmountProblem.RANGE) R.string.pdu_amount_range else R.string.pdu_amount_invalid
+                _state.update { it.copy(edit = ed.copy(field = EnrolmentField.AMOUNT, error = text)) }
+                return
+            }
         }
         if (amount != null && e.courseFree) {
             _state.update { it.copy(edit = ed.copy(field = EnrolmentField.AMOUNT, error = R.string.pstu_err_amount_free)) }

@@ -375,7 +375,7 @@ class EquipmentItemViewModel(
         val q = EquipmentRules.quantity(s.returnQuantity, max = l.outstandingQuantity)
         val condition = s.condition
         val problems = buildMap {
-            (q as? Result.Bad)?.let { put(QUANTITY, it.problem.textRes()) }
+            (q as? Result.Bad)?.let { put(QUANTITY, if (it.problem == EquipmentRules.QuantityProblem.TOO_LARGE) R.string.peq_v_return_large else it.problem.textRes()) }
             if (condition == null) put(REASON, R.string.peq_condition_required)
             if (s.returnedOn.isEmpty()) put(GIVEN, R.string.peq_v_date_required)
             else if (s.returnedOn > DuesRules.today().toString()) put(GIVEN, R.string.peq_returned_future)

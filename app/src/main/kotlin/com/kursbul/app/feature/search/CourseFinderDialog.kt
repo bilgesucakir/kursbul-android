@@ -301,6 +301,7 @@ private fun PlaceStep(state: FinderState, vm: FinderViewModel, reference: Refere
                 vm.chooseLocation(result.lat, result.lng)
             }
             PlaceResult.Denied -> note = R.string.location_denied
+            PlaceResult.Off -> note = R.string.location_off
             PlaceResult.Failed -> note = R.string.location_failed
         }
     }
@@ -309,8 +310,12 @@ private fun PlaceStep(state: FinderState, vm: FinderViewModel, reference: Refere
         QuietButton(text = stringResource(R.string.location_remove), onClick = { vm.chooseLocation(null, null) })
         return
     }
-    QuietButton(text = stringResource(R.string.location_use), onClick = request)
-    note?.let { Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted) }
+    QuietButton(
+        text = stringResource(if (request.locating) R.string.location_finding else R.string.location_use),
+        onClick = request.ask,
+        enabled = !request.locating,
+    )
+    note?.takeIf { !request.locating }?.let { Text(text = stringResource(it), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted) }
     when (val cities = refState.cities) {
         is Listed.Ready -> {
             DropdownField(

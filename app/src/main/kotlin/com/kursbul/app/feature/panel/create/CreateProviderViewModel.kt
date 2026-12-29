@@ -44,8 +44,15 @@ internal fun createProviderErrorRes(e: Throwable): Int = when {
     else -> R.string.error_generic
 }
 
-/** Create the kurum, or join one with an invitation code (web ProviderNewView). [onDone] gets the line to show on Bilgiler. */
-class CreateProviderViewModel(private val api: ProviderAdmin, private val onDone: (Int) -> Unit) : ViewModel() {
+/** Create the kurum, or join one with an invitation code (web ProviderNewView). [onDone] gets the line to show on Bilgiler.
+ * [onAlreadyMember]: the account has a kurum after all (made on the web, or an earlier answer got lost), so the panel is read again instead of
+ * leaving the person on this form.
+ */
+class CreateProviderViewModel(
+    private val api: ProviderAdmin,
+    private val onAlreadyMember: () -> Unit,
+    private val onDone: (Int) -> Unit,
+) : ViewModel() {
     private val _state = MutableStateFlow(CreateProviderState())
     val state: StateFlow<CreateProviderState> = _state.asStateFlow()
 
@@ -96,6 +103,7 @@ class CreateProviderViewModel(private val api: ProviderAdmin, private val onDone
                 throw e
             } catch (e: Exception) {
                 _state.update { it.failed(e).copy(busy = false) }
+                if ((e as? ApiError)?.code == "ALREADY_PROVIDER_MEMBER") onAlreadyMember()
             }
         }
     }

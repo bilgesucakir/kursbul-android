@@ -11,10 +11,12 @@ import kotlinx.serialization.json.Json
 
 /**
  * The one JSON setup. Unknown fields are ignored (a new API field never breaks the app);
+ * a null for a field that has a default takes the default (the API writes empty fields as null, for example `socialLinks` of a new kurum);
  * null fields are left out when sending (the API refuses unknown fields, but accepts a missing optional one).
  */
 public val KursbulJson: Json = Json {
     ignoreUnknownKeys = true
+    coerceInputValues = true
     explicitNulls = false
     encodeDefaults = false
 }

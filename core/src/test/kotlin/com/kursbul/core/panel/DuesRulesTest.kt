@@ -31,6 +31,8 @@ class DuesRulesTest {
         assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.INVALID), DuesRules.parseAmount("12a"))
         assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.RANGE), DuesRules.parseAmount("0"))
         assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.RANGE), DuesRules.parseAmount("1.000.001"))
+        assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.RANGE), DuesRules.parseAmount("-5"))
+        for (bad in listOf("12,5055", "0.125", "12,", "1.25.0")) assertEquals(DuesRules.Result.Bad(DuesRules.AmountProblem.INVALID), DuesRules.parseAmount(bad))
         assertEquals("1250,50", DuesRules.amountText(1250.5))
         assertEquals("1800", DuesRules.amountText(1800.0))
     }

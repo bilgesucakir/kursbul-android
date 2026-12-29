@@ -29,7 +29,7 @@ import com.kursbul.core.panel.ProviderForms
 /** Kurum paneli of an account without a kurum (web /panel/new): create one, or join one with an invitation code. */
 @Composable
 fun CreateProviderForm() {
-    val vm = appViewModel(key = "provider-new") { c, _ -> CreateProviderViewModel(c.providerAdmin, c.panel::welcome) }
+    val vm = appViewModel(key = "provider-new") { c, _ -> CreateProviderViewModel(c.providerAdmin, c.panel::reload, c.panel::welcome) }
     val state by vm.state.collectAsStateWithLifecycle()
     SurfaceBox {
         Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s4)) {

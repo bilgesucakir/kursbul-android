@@ -87,6 +87,7 @@ fun PanelApplicationsScreen(providerId: String, onBack: () -> Unit, onOpen: (Str
                 courseRequired = true,
                 startCourse = state.courseId,
                 kvkk = R.string.pxl_kvkk_applicants,
+                hasData = !state.none,
             ) { c -> applicants(providerId, checkNotNull(c.courseId)) }
         }
         ApplicationsList(providerId, state, vm, oneCourse = false, onOpen = onOpen, onOpenConversation = onOpenConversation)
@@ -105,6 +106,7 @@ fun ColumnScope.CourseApplicationsTab(providerId: String, courseId: String, cour
         courseName = courseName,
         dated = false,
         kvkk = R.string.pxl_kvkk_applicants,
+        hasData = !state.none,
     ) { applicants(providerId, courseId) }
     ApplicationsList(providerId, state, vm, oneCourse = true, onOpen = onOpen, onOpenConversation = onOpenConversation)
 }

@@ -33,7 +33,7 @@ data class NotificationPrefsState(
 
 /**
  * Bildirim ayarları (the web AccountNotificationsView, API doc 20): only the switches that do something today. A user has emails for application
- * status, tryouts, new messages and fee reminders, and one phone notification: new courses in their interests, off until it is switched on. A kurum manager has new applications, application
+ * status, tryouts, new messages and fee reminders, and one phone notification: new courses in their interests. Everything is on until it is switched off. A kurum manager has new applications, application
  * status and new messages. A switch the API does not list has its default. One Kaydet sends only these switches (the PUT changes only
  * what it lists). In-app notifications always arrive and security emails are always sent; the page says so.
  */
@@ -54,7 +54,7 @@ class NotificationPrefsViewModel(
             PrefSwitch(NotificationTypes.TRYOUT_INVITE, R.string.prefs_user_tryout_invite),
             PrefSwitch(NotificationTypes.NEW_MESSAGE, R.string.prefs_new_message),
             PrefSwitch(NotificationTypes.DUES_REMINDER, R.string.prefs_user_dues_reminder),
-            PrefSwitch(NotificationTypes.NEW_COURSE_MATCH, R.string.prefs_new_course_match, NotificationTypes.PUSH, default = false),
+            PrefSwitch(NotificationTypes.NEW_COURSE_MATCH, R.string.prefs_new_course_match, NotificationTypes.PUSH),
         )
     }
 

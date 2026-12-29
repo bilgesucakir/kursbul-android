@@ -51,6 +51,8 @@ import com.kursbul.app.feature.panel.courses.CourseTab
 import com.kursbul.app.feature.panel.courses.DateField
 import com.kursbul.app.feature.panel.courses.FieldErrorText
 import com.kursbul.app.feature.panel.excel.ExportSection
+import com.kursbul.app.feature.panel.excel.anyPayment
+import com.kursbul.app.feature.panel.excel.rememberHasData
 import com.kursbul.app.feature.profile.SwitchRow
 import com.kursbul.app.feature.profile.formatMoment
 import com.kursbul.app.ui.MoreState
@@ -139,7 +141,9 @@ fun ColumnScope.CourseDuesTab(
     }
 
     Messages(state, vm)
-    ExportSection(key = "dues-${course.id}", name = stringResource(R.string.pxl_file_dues), courseName = course.name) { c -> dues(providerId, course.id, c.from, c.to.ifEmpty { null }) }
+    // The list is read again after every save
+    val hasPayments = rememberHasData("dues-${course.id}", refresh = state.view) { anyPayment(providerId, course.id) }
+    ExportSection(key = "dues-${course.id}", name = stringResource(R.string.pxl_file_dues), courseName = course.name, hasData = hasPayments) { c -> dues(providerId, course.id, c.from, c.to.ifEmpty { null }) }
     val free = course.free || course.billingPeriod == null || state.view?.courseFree == true
     if (free) {
         InfoBlock(title = stringResource(R.string.pdu_free_title), text = stringResource(R.string.pdu_free_text), more = stringResource(R.string.pdu_free_old)) {

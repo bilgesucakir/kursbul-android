@@ -1,8 +1,12 @@
 package com.kursbul.app.feature.panel.excel
 
 import com.kursbul.app.R
+import com.kursbul.app.feature.panel.applications.ApplicationsListState
+import com.kursbul.app.feature.panel.attendance.CourseAttendanceState
+import com.kursbul.app.feature.panel.equipment.EquipmentListState
 import com.kursbul.app.testing.MainDispatcherRule
 import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.ApiNetworkException
 import com.kursbul.core.api.ExcelFiles
 import com.kursbul.core.api.FilePart
 import com.kursbul.core.api.ImportCheck
@@ -16,6 +20,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import java.io.IOException
 
 class ExcelViewModelsTest {
     @get:Rule
@@ -89,6 +94,41 @@ class ExcelViewModelsTest {
         vm.save(target)
         assertTrue(target.discarded)
         assertEquals(R.string.pxl_too_large, vm.state.value.failed)
+    }
+
+    @Test
+    fun aLostConnectionIsNamed() {
+        val vm = ExportViewModel(false) { throw ApiNetworkException(IOException("timeout")) }
+        vm.acknowledge(true)
+        vm.save(FakeTarget())
+        assertEquals(R.string.error_network, vm.state.value.failed)
+    }
+
+    @Test
+    fun theButtonIsOffOnlyWhenThereIsSurelyNothing() {
+        var answer: () -> Boolean = { false }
+        val vm = HasDataViewModel { answer() }
+        assertTrue(vm.state.value)
+        vm.check()
+        assertFalse(vm.state.value)
+        answer = { true }
+        vm.check()
+        assertTrue(vm.state.value)
+        answer = { throw ApiError(500, "INTERNAL") }
+        vm.check()
+        assertTrue(vm.state.value)
+    }
+
+    @Test
+    fun anEmptyListIsNothingToDownloadButAnEmptySearchIsNot() {
+        assertFalse(EquipmentListState().none) // still loading
+        assertTrue(EquipmentListState(loading = false).none)
+        assertFalse(EquipmentListState(loading = false, q = "top").none)
+        assertFalse(EquipmentListState(loading = false, failed = true).none)
+        assertTrue(ApplicationsListState(loading = false).none)
+        assertFalse(ApplicationsListState(loading = false, q = "ali").none)
+        assertTrue(CourseAttendanceState(loading = false).none)
+        assertFalse(CourseAttendanceState(loading = false, student = "s").none)
     }
 
     @Test

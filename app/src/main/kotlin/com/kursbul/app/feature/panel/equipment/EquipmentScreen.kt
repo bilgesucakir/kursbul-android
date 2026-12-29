@@ -106,7 +106,8 @@ internal fun equipmentErrorRes(e: Throwable): Int = when ((e as? ApiError)?.code
 internal fun EquipmentRules.QuantityProblem.textRes(): Int = when (this) {
     EquipmentRules.QuantityProblem.REQUIRED -> R.string.peq_v_quantity_required
     EquipmentRules.QuantityProblem.INVALID -> R.string.peq_v_quantity_invalid
-    EquipmentRules.QuantityProblem.RANGE -> R.string.peq_v_quantity_range
+    EquipmentRules.QuantityProblem.TOO_SMALL -> R.string.peq_v_quantity_small
+    EquipmentRules.QuantityProblem.TOO_LARGE -> R.string.peq_v_quantity_large
 }
 
 data class EquipmentListState(
@@ -133,7 +134,10 @@ data class EquipmentListState(
     val saving: Boolean = false,
     @StringRes val error: Int? = null,
     val createdId: String? = null,
-)
+) {
+    /** No material at all: nothing to download. */
+    val none: Boolean get() = !loading && !failed && q.isEmpty() && items.isEmpty()
+}
 
 /** Kurum › Malzeme (web EquipmentView): the items with Toplam / Öğrencilerde / Depoda, a name search, Malzeme ekle and Geciken iadeler. */
 class EquipmentListViewModel(private val providerId: String, private val api: EquipmentAdmin) : ViewModel() {
@@ -286,7 +290,7 @@ fun EquipmentScreen(
                 }
             }
         }
-        ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false) { equipment(providerId) }
+        ExportSection(key = "equipment-$providerId", name = stringResource(R.string.pxl_file_equipment), dated = false, folded = false, hasData = !state.none) { equipment(providerId) }
     }
 }
 

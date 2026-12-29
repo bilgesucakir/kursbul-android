@@ -556,6 +556,8 @@
     <string name="location_using">Yaklaşık konumunuz kullanılıyor.</string>
     <string name="location_remove">Konumu kaldır</string>
     <string name="location_denied">Konum izni verilmedi. İl ve ilçeyi kendiniz seçebilirsiniz.</string>
+    <string name="location_finding">Konumunuz bulunuyor…</string>
+    <string name="location_off">Telefonunuzun konumu kapalı. Açıp yeniden deneyin.</string>
     <string name="location_failed">Konumunuz alınamadı. İl ve ilçeyi kendiniz seçebilirsiniz.</string>
     <string name="distance_label">Mesafe</string>
     <string name="unit_km">km</string>
@@ -1621,7 +1623,9 @@
     <string name="pcf_v_dates">Başlangıç ve bitiş tarihlerini seçin.</string>
     <string name="pcf_v_date_order">Bitiş tarihi, başlangıç tarihinden önce olamaz.</string>
     <string name="pcf_v_free">Kursun ücretli mi ücretsiz mi olduğunu seçin.</string>
-    <string name="pcf_v_price">0’dan büyük bir tutar yazın (en fazla iki kuruş hanesi).</string>
+    <string name="pcf_v_price">0’dan büyük bir tutar yazın.</string>
+    <string name="pcf_v_amount_large">Tutar en çok 1.000.000 TL olabilir.</string>
+    <string name="pcf_v_amount_decimals">Virgülden sonra en çok 2 basamak yazın.</string>
     <string name="pcf_v_billing">Ödeme dönemini seçin.</string>
     <string name="pcf_v_percent">1 ile 99 arasında bir yüzde yazın.</string>
     <string name="pcf_v_amount">İndirim tutarını yazın.</string>
@@ -2012,7 +2016,7 @@
     <string name="pdu_passive">Pasif</string>
     <string name="pdu_deleted_account">silinmiş hesap</string>
     <string name="pdu_amount_empty">Tutarı yazın.</string>
-    <string name="pdu_amount_invalid">Tutarı rakamlarla yazın (örneğin 1250,50).</string>
+    <string name="pdu_amount_invalid">Tutarı rakamlarla, virgülden sonra en çok 2 basamakla yazın (örneğin 1.250,50).</string>
     <string name="pdu_amount_range">Tutar 0’dan büyük, en çok 1.000.000 TL olmalı.</string>
     <string name="pdu_paid_on_required">Ödeme tarihini seçin.</string>
     <string name="pdu_paid_on_invalid">Geçerli bir tarih seçin.</string>
@@ -2349,7 +2353,6 @@
     <string name="pstu_err_age">Öğrencinin yaşı bu kursun yaş aralığına uymuyor.</string>
     <string name="pstu_err_already">Öğrenci bu kursa zaten kayıtlı.</string>
     <string name="pstu_err_already_ended">Bu kurs kaydı zaten bitmiş. Sayfayı yenileyin.</string>
-    <string name="pstu_err_amount">Tutarı rakamlarla yazın (örneğin 1.200 ya da 1.200,50); 0’dan büyük, en çok 1.000.000 olmalı.</string>
     <string name="pstu_err_amount_free">Ücretsiz kursta kişisel ücret girilemez.</string>
     <string name="pstu_err_archived">Bu kurs arşivde; öğrenci eklenemez.</string>
     <string name="pstu_err_birth">Doğum tarihi 1900’den önce ya da bugünden sonra olamaz.</string>
@@ -2625,10 +2628,12 @@
     <string name="peq_v_date_required">Tarihi seçin.</string>
     <string name="peq_v_name_required">Malzeme tipini yazın.</string>
     <string name="peq_v_quantity_invalid">Adedi rakamlarla, tam sayı olarak yazın.</string>
-    <string name="peq_v_quantity_range">Adet izin verilen aralıkta değil.</string>
+    <string name="peq_v_quantity_small">Adet en az 1 olmalı.</string>
+    <string name="peq_v_quantity_large">Adet en çok 1.000.000 olabilir.</string>
+    <string name="peq_v_return_large">Adet, verilen adetten fazla olamaz.</string>
     <string name="peq_v_quantity_required">Adedi yazın.</string>
     <string name="pxl_export">Excel’e aktar</string>
-    <string name="pxl_kvkk">Dosyada öğrenci adları ve notlarınız var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
+    <string name="pxl_kvkk">Dosyada hassas bilgiler olabilir (öğrenci isimleri, notlar ve benzeri). Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
     <string name="pxl_ack">Okudum, sorumluluk bende</string>
     <string name="pxl_ack_required">İndirmek için kutuyu işaretleyin.</string>
     <string name="pxl_from_required">Başlangıç tarihini seçin.</string>
@@ -2646,7 +2651,7 @@
     <string name="pxl_file_summary">ozet-rapor</string>
     <string name="pxl_pdf">PDF indir</string>
     <string name="pxl_choose_course">Kurs seçin</string>
-    <string name="pxl_kvkk_applicants">Dosyada başvuranların adları, telefonları ve başvuru bilgileri var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
+    <string name="pxl_kvkk_applicants">Dosyada hassas bilgiler olabilir (başvuranların isimleri, telefonları ve benzeri). Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
     <string name="pxl_saved_all_courses">Dosya indirildi. Dosyada tüm kurslarınız var.</string>
     <string name="pxl_template_file">malzeme-sablonu.xlsx</string>
     <string name="pxl_import">Excel’den yükle</string>

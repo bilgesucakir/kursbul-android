@@ -98,7 +98,7 @@ fun PanelCoursesScreen(providerId: String, courseLimit: Int?, onBack: () -> Unit
         when {
             state.loading -> LoadingBlock()
             state.failed -> ErrorState(title = stringResource(R.string.pc_load_error), detail = state.loadError?.text().orEmpty(), onRetry = vm::retry)
-            state.items.isEmpty() && !state.narrowed -> EmptyState(title = stringResource(R.string.pc_empty_title), text = stringResource(R.string.pc_empty_text), actionText = stringResource(R.string.pc_add), onAction = onAdd, actionIcon = R.drawable.ic_plus, primary = true)
+            state.items.isEmpty() && !state.narrowed -> EmptyState(title = stringResource(R.string.pc_empty_title), text = stringResource(R.string.pc_empty_text))
             state.items.isEmpty() -> EmptyState(
                 title = stringResource(if (state.q.isNotEmpty()) R.string.pc_empty_search_title else R.string.pc_empty_filter_title),
                 text = stringResource(if (state.q.isNotEmpty()) R.string.pc_empty_search_text else R.string.pc_empty_filter_text),

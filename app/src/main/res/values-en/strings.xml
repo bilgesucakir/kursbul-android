@@ -1060,7 +1060,7 @@
     <string name="prefs_user_dues_reminder">Fee reminders</string>
     <string name="prefs_phone_title">Phone notifications</string>
     <string name="prefs_new_course_match">New courses in my interests</string>
-    <string name="prefs_new_course_match_hint">When there are new courses, once a week on Monday in the Kursbul app on your phone. Choose the interests on the Interests page.</string>
+    <string name="prefs_new_course_match_hint">When there are new courses, once a week in the Kursbul app on your phone. Choose the interests on the Interests page.</string>
     <string name="prefs_saved">Your notification settings are saved.</string>
     <string name="prefs_load_error">Your notification settings could not be loaded.</string>
     <string name="prefs_note_in_app">In-app notifications always arrive.</string>
@@ -1797,8 +1797,8 @@
     <string name="psp_empty_past_text">Events whose date has passed are listed here.</string>
     <string name="psp_empty_announcements">No announcements yet</string>
     <string name="psp_empty_announcements_text">When you add an announcement, the course members see it.</string>
-    <string name="psp_seen_everyone">Seen by everyone</string>
-    <string name="psp_seen_missing">Not seen by everyone</string>
+    <string name="psp_seen_everyone">Seen</string>
+    <string name="psp_seen_missing">Not seen</string>
     <string name="psp_empty_seen">No announcement matches this filter.</string>
     <string name="psp_cancel">Cancel</string>
     <string name="psp_delete">Delete</string>
@@ -2004,7 +2004,6 @@
     <string name="pdu_personal">%1$s (personal price)</string>
     <string name="pdu_passive">Passive</string>
     <string name="pdu_deleted_account">deleted account</string>
-    <string name="pdu_close">Close</string>
     <string name="pdu_amount_empty">Type the amount.</string>
     <string name="pdu_amount_invalid">Type the amount in digits (for example 1250.50).</string>
     <string name="pdu_amount_range">The amount must be above 0 and at most 1,000,000 TL.</string>
@@ -2638,7 +2637,7 @@
     <string name="pxl_file_applicants">applications</string>
     <string name="pxl_file_stats">statistics</string>
     <string name="pxl_file_summary">summary-report</string>
-    <string name="pxl_pdf">PDF report</string>
+    <string name="pxl_pdf">Download PDF</string>
     <string name="pxl_choose_course">Choose a course</string>
     <string name="pxl_kvkk_applicants">The file has applicants’ names, phone numbers and application details. Keep it safe and share it only with those who need it.</string>
     <string name="pxl_saved_all_courses">The file was downloaded. It has all your courses.</string>

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
@@ -510,7 +511,20 @@ private fun RecordDialog(o: OpenRecord, courseName: String, busy: Boolean, error
     AlertDialog(
         onDismissRequest = vm::closeRecord,
         containerColor = colors.raised,
-        title = { Text(stringResource(if (o.correcting != null) R.string.pdu_correct_title else if (o.cancelling) R.string.pdu_cancel_title else R.string.pdu_record_title)) },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(if (o.correcting != null) R.string.pdu_correct_title else if (o.cancelling) R.string.pdu_cancel_title else R.string.pdu_record_title),
+                    modifier = Modifier.weight(1f),
+                )
+                // Looking at a payment: the cross closes it (owner 2026-12-29). While correcting or cancelling, Vazgeç goes back.
+                if (o.correcting == null && !o.cancelling) {
+                    IconButton(onClick = vm::closeRecord, modifier = Modifier.offset(x = KursbulSpacing.s3)) {
+                        Icon(painterResource(R.drawable.ic_close), contentDescription = stringResource(R.string.action_close), tint = colors.muted)
+                    }
+                }
+            }
+        },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
                 if (error != null) MessageBox(MessageKind.ERROR, error)
@@ -569,14 +583,9 @@ private fun RecordDialog(o: OpenRecord, courseName: String, busy: Boolean, error
                     cancelEnabled = !busy,
                     confirm = { m -> DangerButton(text = stringResource(R.string.pdu_cancel_button), onClick = vm::confirmCancel, enabled = !busy, modifier = m) },
                 )
-                else -> Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                    if (vm.canWrite && !r.cancelled) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
-                            DangerButton(text = stringResource(R.string.pdu_cancel_button), onClick = vm::startCancel, icon = R.drawable.ic_x_circle, soft = true, wide = false)
-                            SecondaryButton(text = stringResource(R.string.pdu_correct), onClick = vm::startCorrect, icon = R.drawable.ic_pencil, fill = false)
-                        }
-                    }
-                    QuietButton(text = stringResource(R.string.pdu_close), onClick = vm::closeRecord)
+                vm.canWrite && !r.cancelled -> Row(horizontalArrangement = Arrangement.spacedBy(KursbulSpacing.s2)) {
+                    DangerButton(text = stringResource(R.string.pdu_cancel_button), onClick = vm::startCancel, icon = R.drawable.ic_x_circle, soft = true, wide = false)
+                    SecondaryButton(text = stringResource(R.string.pdu_correct), onClick = vm::startCorrect, icon = R.drawable.ic_pencil, fill = false)
                 }
             }
         },

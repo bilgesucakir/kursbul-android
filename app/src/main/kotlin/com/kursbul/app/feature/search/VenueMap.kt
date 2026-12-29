@@ -2,7 +2,6 @@ package com.kursbul.app.feature.search
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +27,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -36,7 +34,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
@@ -56,7 +53,6 @@ import com.kursbul.core.search.MapArea
 import com.kursbul.core.model.PublicTransitStop
 import com.kursbul.core.model.TransitMode
 import com.kursbul.core.model.Wheelchair
-import kotlin.math.abs
 import org.maplibre.android.geometry.LatLng
 import org.maplibre.android.maps.Style
 import org.maplibre.android.style.layers.Property
@@ -71,10 +67,6 @@ private const val VENUE_SOURCE = "kb-venues"
 private const val VENUE_SYMBOL = "kb-venues-symbol"
 private const val VENUE_ZOOM = 15.0
 
-/** The touch box of a pin: a little more than the drawn marker. */
-private const val PIN_HALF_WIDTH_DP = 24f
-private const val PIN_HEIGHT_DP = 52f
-private const val PIN_BELOW_DP = 8f
 
 /** A place with an exact point; [name] is what the map app shows at it. */
 data class VenuePlace(val point: GeoPoint, val name: String)
@@ -83,40 +75,28 @@ data class VenuePlace(val point: GeoPoint, val name: String)
  * The map of one venue or of a kurum's venues on a public page (the web `VenueMap`): the same OpenFreeMap basemap and MapLibre's own default marker, nothing else.
  * Only exact points are given: a venue that shows only its district has none and is never drawn.
  * The small map does not take gestures (the page scrolls over it); a tap opens the same map big, where it can be moved and zoomed.
- * A tap on a pin, on either map, opens the place in Google Maps with its name and the way there (owner 2026-12-28); each address has the same as a "Yol tarifi" button.
+ * A tap on a pin does nothing of its own: each address has a "Yol tarifi" button (owner 2026-12-29).
  */
 @Composable
 fun VenueMap(places: List<VenuePlace>, description: String, modifier: Modifier = Modifier) {
     if (places.isEmpty()) return
-    val context = LocalContext.current
-    val density = LocalDensity.current.density
     val small = rememberMapController()
     val big = rememberMapController()
     val enlarge = stringResource(R.string.map_enlarge)
-    val go = { p: VenuePlace -> openDirections(context, p.point, p.name) }
     var open by rememberSaveable { mutableStateOf(false) }
     Box(modifier = modifier.fillMaxWidth().height(200.dp).clip(KursbulShapes.card).background(KursbulTheme.colors.sunk)) {
         VenueMapBody(small, places, description = description, interactive = false, modifier = Modifier.fillMaxSize())
-        // The map takes no touch of its own here; this layer turns a tap into the way there (on a pin) or "open the big map".
+        // The map takes no touch of its own here; a tap on this layer opens the big map.
         Box(
             modifier = Modifier
                 .matchParentSize()
-                .pointerInput(places) {
-                    detectTapGestures { at -> small.placeAt(places, at.x, at.y, density)?.let(go) ?: run { open = true } }
-                }
-                .semantics {
-                    role = Role.Button
-                    onClick(label = enlarge) {
-                        open = true
-                        true
-                    }
-                },
+                .clickable(onClickLabel = enlarge, role = Role.Button) { open = true },
         )
     }
     if (open) {
         Dialog(onDismissRequest = { open = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
             Box(modifier = Modifier.fillMaxSize().background(KursbulTheme.colors.sunk)) {
-                VenueMapBody(big, places, description = description, interactive = true, modifier = Modifier.fillMaxSize(), onPlace = go)
+                VenueMapBody(big, places, description = description, interactive = true, modifier = Modifier.fillMaxSize())
                 IconButton(
                     onClick = { open = false },
                     modifier = Modifier
@@ -134,17 +114,8 @@ fun VenueMap(places: List<VenuePlace>, description: String, modifier: Modifier =
     }
 }
 
-/** The pin under a touch at [x], [y] (pixels of the map view): its point is the pin's foot, the pin stands above it. */
-private fun MapController.placeAt(places: List<VenuePlace>, x: Float, y: Float, density: Float): VenuePlace? {
-    val projection = map?.projection ?: return null
-    return places.firstOrNull { p ->
-        val foot = projection.toScreenLocation(LatLng(p.point.lat, p.point.lng))
-        abs(x - foot.x) <= PIN_HALF_WIDTH_DP * density && y - foot.y in -PIN_HEIGHT_DP * density..PIN_BELOW_DP * density
-    }
-}
-
 @Composable
-private fun VenueMapBody(controller: MapController, places: List<VenuePlace>, description: String, interactive: Boolean, modifier: Modifier, onPlace: ((VenuePlace) -> Unit)? = null) {
+private fun VenueMapBody(controller: MapController, places: List<VenuePlace>, description: String, interactive: Boolean, modifier: Modifier) {
     val colors = KursbulTheme.colors
     val points = remember(places) { places.map { it.point } }
     val density = LocalDensity.current.density
@@ -162,14 +133,6 @@ private fun VenueMapBody(controller: MapController, places: List<VenuePlace>, de
         modifier = modifier,
         interactive = interactive,
         onStyle = { style -> installVenueLayers(style) },
-        onTap = onPlace?.let { go ->
-            { at: LatLng ->
-                val touch = controller.map?.projection?.toScreenLocation(at)
-                val place = touch?.let { controller.placeAt(places, it.x, it.y, density) }
-                place?.let(go)
-                place != null
-            }
-        },
     )
     LaunchedEffect(points, controller.styleVersion, colors) {
         drawVenues(controller, points, colors, density)

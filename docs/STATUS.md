@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 2026-12-28.
+Last updated: 2026-12-29.
 
 ## 0. Still to do on Android (updated 2026-12-27)
 
@@ -50,6 +50,7 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 - Kurs bulmama yardım et, nothing found: the answers that can be removed are small chips with a cross on one line, as on Ara (owner 2026-12-28), no longer wide buttons.
 - **First test on a real phone (version 2 from Play), 2026-12-29:** (1) a new kurum was created but the page said "Bir şeyler ters gitti" and stayed on Kurumunuzu ekleyin: the API sends `socialLinks: null` for a new kurum and the app could not read it. `KursbulJson` now takes the default for a null field that has one (`coerceInputValues`), and `ALREADY_PROVIDER_MEMBER` opens the kurum. (2) Konumumu kullan and the map's location button found nothing: all location sources are asked together, an older position (up to 2 hours) is the fallback, the button says "Konumunuz bulunuyor…", and a phone with location off is told so. Seen on the emulator; **to check on the phone again**. (3) The weekly new course notice is on by default (API). Open: the phone shows another font (Figtree is in the file and the release build shows it on the emulator); waiting for the phone's model and a picture.
 - **Second round of the same test, 2026-12-29 (in version 3):** price and discount more than 0 and at most 1.000.000 TL, instructor count 1 to 200, Yaklaşık maliyet checked when it holds a number, "12,5055" and "2.5" no longer read as another number; an empty list shows its add button once; the Excel and PDF buttons are off when there is surely nothing to download (`HasDataViewModel`, needs the API's `attendance/count`); a lost connection during a download is named instead of "Bir şeyler ters gitti"; the warning over a download says the file "may" hold sensitive information.
+- **One membership on every device, 2026-12-29 (in version 3):** the membership belongs to the kurum, so one bought in the App Store counts here too (server rule, already built). New here: the panel and Üyelik read the plan again whenever the app comes back to the front, and a buy button asks the API first; if a membership was bought elsewhere meanwhile, Google Play does not open and the page says so. Not tried yet with a real App Store purchase (iOS does not sell yet).
 - **Owner's review, 2026-12-29:** no "Yeni şifre belirleyin" button before a code is sent; a tap on a map pin no longer opens Google Maps ("Yol tarifi" does), a tap on the small map opens the big one; the line about İlgilendiğiniz konum is under İl, and under İlçe once there is one; the payment window closes with a cross at the top right.
 
 **The same on every platform (2026-12-28):** Kurslarım and Başvurularım have search, filters (type, student, kurum) and Sırala as on iOS (`OwnQuery` in core, `OwnListTools`); the API has none for these lists, so every row is read and the phone does it. The web has only the status filter on Başvurularım. The sorts of Kurslar are "Güncelleme: en yeni / en eski" (iOS `docs/filter-names.md`). On the public kurum page the courses are the last card.

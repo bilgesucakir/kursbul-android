@@ -9,6 +9,7 @@ import com.kursbul.app.platform.billing.Billing
 import com.kursbul.app.platform.billing.BillingUpdate
 import com.kursbul.app.platform.billing.Replacement
 import com.kursbul.core.api.ApiError
+import com.kursbul.core.api.ApiNetworkException
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.Membership
 import com.kursbul.core.panel.BuyAction
@@ -81,7 +82,20 @@ class BuyViewModel(
         if (action != BuyAction.BUY && !(change && old != null)) return
         val replace = if (change && old != null) Replacement(old.token, old.productIds.first(), later = action == BuyAction.DOWNGRADE) else null
         _state.update { it.copy(busy = offer.planCode, notice = null) }
-        if (!billing.buy(activity, offer, providerId, replace)) finish(BuyNotice(R.string.pbuy_failed, false))
+        viewModelScope.launch {
+            // The page may be old: the kurum may have got a membership on another device or in the App Store meanwhile. Nobody pays
+            // twice, so Google Play opens only when the API says now what the button said.
+            val now = try {
+                providers.membership(providerId)
+            } catch (c: CancellationException) {
+                throw c
+            } catch (e: Exception) {
+                return@launch finish(BuyNotice(if (e is ApiNetworkException) R.string.error_network else R.string.pbuy_failed, false))
+            }
+            onMembership(now)
+            if (BuyRules.action(now, offer.planCode, isOwner, old != null) != action) return@launch finish(BuyNotice(R.string.pbuy_changed, false))
+            if (!billing.buy(activity, offer, providerId, replace)) finish(BuyNotice(R.string.pbuy_failed, false))
+        }
     }
 
     /** "Satın almaları geri yükle": hands in everything this Google account holds for the kurum, also what was confirmed before. */

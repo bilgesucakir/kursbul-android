@@ -2784,6 +2784,7 @@
     <string name="pbuy_already_owned">Bu Google hesabında bu plan zaten var. Kurumunuz için aldıysanız satın almayı geri yükleyin.</string>
     <string name="pbuy_unreachable">Google Play’e ulaşılamadı. Tekrar deneyin.</string>
     <string name="pbuy_nothing_to_restore">Bu Google hesabında bu kurum için bir satın alma yok.</string>
+    <string name="pbuy_changed">Üyeliğiniz bu arada değişmiş. Ödeme alınmadı; sayfada güncel üyeliğiniz görünüyor.</string>
     <string name="pbuy_err_other_active">Kurumunuzun başka yerden alınmış etkin bir üyeliği var. Bu ödeme onaylanmadı; Google Play ücreti iade eder.</string>
     <string name="pbuy_err_used">Bu satın alma başka bir kuruma ya da hesaba ait.</string>
     <string name="pbuy_err_not_active">Bu satın alma etkin değil.</string>

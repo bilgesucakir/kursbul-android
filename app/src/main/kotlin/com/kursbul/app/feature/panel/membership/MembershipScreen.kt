@@ -22,6 +22,8 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.kursbul.app.R
@@ -45,6 +47,7 @@ import com.kursbul.core.panel.PlanAccess
 import com.kursbul.core.panel.PlanFeatures
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -61,10 +64,33 @@ class MembershipViewModel(private val providerId: String, private val providers:
     private val _state = MutableStateFlow(MembershipPageState())
     val state: StateFlow<MembershipPageState> = _state.asStateFlow()
 
+    private var quiet: Job? = null
+
     init { load() }
 
-    /** The membership the API answered after a purchase. */
-    fun show(m: Membership) {
+    /** Back from Google Play, another app or another device: the plan is read again, and the page stays as it is meanwhile. */
+    fun onResumed() {
+        if (_state.value.loading) return
+        if (_state.value.membership == null) return load()
+        quiet?.cancel()
+        quiet = viewModelScope.launch {
+            try {
+                show(providers.membership(providerId))
+            } catch (c: CancellationException) {
+                throw c
+            } catch (_: Exception) {
+                // The plan on the page stays; buying asks the API again anyway.
+            }
+        }
+    }
+
+    /** What a purchase or the check before it answered; an older answer on its way never replaces it. */
+    fun answered(m: Membership) {
+        quiet?.cancel()
+        show(m)
+    }
+
+    private fun show(m: Membership) {
         _state.update { it.copy(loading = false, failed = false, membership = m) }
         onLoaded(m)
     }
@@ -90,7 +116,8 @@ class MembershipViewModel(private val providerId: String, private val providers:
 fun MembershipScreen(providerId: String, isOwner: Boolean, onLoaded: (Membership) -> Unit, onBack: () -> Unit) {
     val vm = appViewModel(key = "membership-$providerId") { c, _ -> MembershipViewModel(providerId, c.providers, onLoaded) }
     val state by vm.state.collectAsStateWithLifecycle()
-    val buyVm = appViewModel(key = "buy-$providerId-$isOwner") { c, _ -> BuyViewModel(providerId, isOwner, c.billing, c.providers, vm::show) }
+    val buyVm = appViewModel(key = "buy-$providerId-$isOwner") { c, _ -> BuyViewModel(providerId, isOwner, c.billing, c.providers, vm::answered) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.onResumed() }
     val buy by buyVm.state.collectAsStateWithLifecycle()
     val colors = KursbulTheme.colors
     PageFrame(header = { BackTitleRow(stringResource(R.string.panel_membership), onBack) }, quiet = true) {

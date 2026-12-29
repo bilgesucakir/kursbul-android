@@ -9,6 +9,7 @@ import com.kursbul.app.platform.billing.BillingUpdate
 import com.kursbul.app.platform.billing.Replacement
 import com.kursbul.app.testing.MainDispatcherRule
 import com.kursbul.app.testing.apiError
+import com.kursbul.core.api.ApiNetworkException
 import com.kursbul.core.api.Providers
 import com.kursbul.core.model.Membership
 import com.kursbul.core.panel.BuyAction
@@ -49,8 +50,11 @@ class BuyViewModelTest {
     private var answer: () -> Membership = { Membership(state = "ACTIVE", planCode = "PRO") }
     private val shown = mutableListOf<Membership>()
 
-    /** Only the purchase call is used here; anything else fails the test. */
-    private val providers = Proxy.newProxyInstance(
+    /** What the API says when a button is pressed. */
+    private var current: () -> Membership = { Membership(state = "NONE") }
+
+    /** Only the purchase call and the check before it are used here; anything else fails the test. */
+    private val purchaseOnly = Proxy.newProxyInstance(
         Providers::class.java.classLoader, arrayOf(Providers::class.java),
         InvocationHandler { _, method, args ->
             check(method.name == "attachGooglePurchase") { method.name }
@@ -58,6 +62,11 @@ class BuyViewModelTest {
             answer()
         },
     ) as Providers
+
+    /** Written out, because a proxy would wrap what [current] throws and hide a lost connection. */
+    private val providers = object : Providers by purchaseOnly {
+        override suspend fun membership(providerId: String) = current()
+    }
 
     private fun vm(isOwner: Boolean = true) = BuyViewModel("k1", isOwner, billing, providers) { shown += it }
 
@@ -72,7 +81,8 @@ class BuyViewModelTest {
         val offer = vm.state.value.offers.single()
         vm.buy(activity, offer, BuyAction.BUY)
         assertEquals("PRO", vm.state.value.busy)
-        assertTrue(shown.isEmpty())
+        assertEquals(1, billing.opens)
+        shown.clear()
         billing.updates.tryEmit(BillingUpdate.Purchased(listOf(purchase("t1"))))
         assertEquals(listOf("t1"), handedIn)
         assertEquals("PRO", shown.single().planCode)
@@ -103,6 +113,7 @@ class BuyViewModelTest {
     @Test
     fun aPlanChangeReplacesTheRunningPurchase() {
         billing.held = listOf(purchase("old", acknowledged = true, product = "kursbul_starter"))
+        current = { Membership(state = "ACTIVE", planCode = "STARTER", source = "GOOGLE_PLAY", purchasedByYou = true) }
         val vm = vm()
         vm.buy(activity, vm.state.value.offers.single(), BuyAction.UPGRADE)
         assertEquals(Replacement("old", "kursbul_starter", later = false), billing.opened)
@@ -114,6 +125,27 @@ class BuyViewModelTest {
         vm.buy(activity, vm.state.value.offers.single(), BuyAction.UPGRADE)
         vm.buy(activity, vm.state.value.offers.single(), BuyAction.BLOCKED)
         assertEquals(0, billing.opens)
+        assertNull(vm.state.value.busy)
+    }
+
+    @Test
+    fun aMembershipBoughtInTheAppStoreMeanwhileStopsThePayment() {
+        val vm = vm()
+        current = { Membership(state = "ACTIVE", planCode = "PRO", source = "APP_STORE", purchasedByYou = true) }
+        vm.buy(activity, vm.state.value.offers.single(), BuyAction.BUY)
+        assertEquals(0, billing.opens)
+        assertEquals("APP_STORE", shown.single().source)
+        assertEquals(BuyNotice(R.string.pbuy_changed, false), vm.state.value.notice)
+        assertNull(vm.state.value.busy)
+    }
+
+    @Test
+    fun withoutAnAnswerFromTheApiNoPaymentOpens() {
+        val vm = vm()
+        current = { throw ApiNetworkException(java.io.IOException("offline")) }
+        vm.buy(activity, vm.state.value.offers.single(), BuyAction.BUY)
+        assertEquals(0, billing.opens)
+        assertEquals(BuyNotice(R.string.error_network, false), vm.state.value.notice)
         assertNull(vm.state.value.busy)
     }
 

@@ -97,6 +97,7 @@ fun KursbulAppShell(
         val panelReady = panelNow != null
         // A membership paid for but not confirmed yet (the app closed right after paying) is handed in once the panel opens.
         val ownerOf = panelNow?.provider?.takeIf { it.myRole != "STAFF" }?.id
+        androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) { container.panel.refreshMembership() }
         androidx.compose.runtime.LaunchedEffect(ownerOf) {
             if (ownerOf != null) container.purchaseSync.run(ownerOf) { m -> container.panel.syncMembership(ownerOf, m) }
         }

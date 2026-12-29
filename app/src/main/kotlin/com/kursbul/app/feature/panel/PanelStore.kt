@@ -31,6 +31,7 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
     private val _state = MutableStateFlow<PanelState>(PanelState.Idle)
     val state: StateFlow<PanelState> = _state.asStateFlow()
     private var job: Job? = null
+    private var refreshJob: Job? = null
     private var accountId: String? = null
 
     /** Set after creating or joining a kurum: the panel opens Bilgiler once, which shows this line. */
@@ -78,12 +79,33 @@ class PanelStore(private val providers: Providers, private val scope: CoroutineS
 
     /** The Üyelik page loaded the plan fresh: the menu follows a plan bought or changed elsewhere (web `planAccess.sync`). */
     fun syncMembership(providerId: String, membership: com.kursbul.core.model.Membership) {
+        refreshJob?.cancel() // an older answer on its way never replaces this one
+        show(providerId, membership)
+    }
+
+    /** The app came to the front again: the plan may have been bought, changed or ended on another device or in another store. */
+    fun refreshMembership() {
+        val id = (_state.value as? PanelState.Ready)?.provider?.id ?: return
+        refreshJob?.cancel()
+        refreshJob = scope.launch {
+            try {
+                show(id, providers.membership(id))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // What was known stays; the next return asks again.
+            }
+        }
+    }
+
+    private fun show(providerId: String, membership: com.kursbul.core.model.Membership) {
         val s = _state.value as? PanelState.Ready ?: return
         if (s.provider.id == providerId && s.membership != membership) _state.value = s.copy(membership = membership)
     }
 
     fun reset() {
         job?.cancel()
+        refreshJob?.cancel()
         accountId = null
         pendingWelcome = null
         _state.value = PanelState.Idle

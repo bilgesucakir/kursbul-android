@@ -2777,6 +2777,7 @@
     <string name="pbuy_already_owned">This Google account already has this plan. If you bought it for your organisation, restore the purchase.</string>
     <string name="pbuy_unreachable">Google Play could not be reached. Try again.</string>
     <string name="pbuy_nothing_to_restore">This Google account has no purchase for this organisation.</string>
+    <string name="pbuy_changed">Your membership has changed in the meantime. Nothing was charged; the page shows your current membership.</string>
     <string name="pbuy_err_other_active">Your organisation already has an active membership bought elsewhere. This payment was not confirmed; Google Play refunds it.</string>
     <string name="pbuy_err_used">This purchase belongs to another organisation or account.</string>
     <string name="pbuy_err_not_active">This purchase is not active.</string>

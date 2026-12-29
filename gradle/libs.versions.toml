@@ -13,7 +13,7 @@ coroutines = "1.11.0"
 serializationJson = "1.13.0"
 okhttp = "5.5.1"
 coil = "3.7.0"
-maplibre = "13.8.1"
+maplibre = "13.9.0"
 # Push (API doc 35). Pinned directly, no BoM; OSV: no known issues (2026-12-23).
 firebaseMessaging = "26.0.3"
 # Buying the membership (API doc 27). OSV: no known issues (2026-12-25).

@@ -359,20 +359,20 @@ class FormViewModelsTest {
         val vm = ForgotPasswordViewModel(backend)
         vm.request()
         assertEquals(ValidationError.EMAIL_REQUIRED, vm.state.value.emailError)
-        vm.haveCode()
         vm.onEmail("ayse@example.com")
+        vm.request()
         vm.onCode("123456")
         vm.onNewPassword("short")
         vm.confirm()
         assertEquals(ValidationError.PASSWORD_WEAK, vm.state.value.passwordError)
-        assertTrue(backend.calls.isEmpty())
+        assertFalse("confirmReset" in backend.calls)
     }
 
     @Test
     fun forgotPasswordNeedsSixDigits() {
         val vm = ForgotPasswordViewModel(backend)
-        vm.haveCode()
         vm.onEmail("ayse@example.com")
+        vm.request()
         vm.onCode("123")
         vm.onNewPassword("YeniSifre123")
         vm.confirm()
@@ -383,8 +383,8 @@ class FormViewModelsTest {
     @Test
     fun forgotPasswordErrorsShowOurTexts() {
         val vm = ForgotPasswordViewModel(backend)
-        vm.haveCode()
         vm.onEmail("ayse@example.com")
+        vm.request()
         vm.onCode("123456")
         vm.onNewPassword("YeniSifre123")
         backend.onConfirmReset = { _, _, _ -> throw apiError(400, "INVALID_OR_EXPIRED_CODE") }

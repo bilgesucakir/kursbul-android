@@ -44,7 +44,6 @@ fun ForgotPasswordScreen(onBack: () -> Unit) {
                         enabled = !s.busy,
                     )
                     PrimaryButton(text = stringResource(R.string.forgot_request_submit), onClick = vm::request, busy = s.busy)
-                    QuietButton(text = stringResource(R.string.forgot_confirm_title), onClick = vm::haveCode)
                 }
                 ForgotStep.CONFIRM -> {
                     KursbulTextField(

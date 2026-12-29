@@ -297,18 +297,20 @@ private fun HomePickers(state: ProfileFormState, vm: ProfileViewModel) {
         color = KursbulTheme.colors.ink,
         modifier = Modifier.semantics { heading() },
     )
-    Text(text = stringResource(R.string.profile_home_hint), style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted)
     if (lists.cities is Listed.Failed) {
         Text(text = stringResource(R.string.place_failed), style = MaterialTheme.typography.bodyMedium, color = KursbulTheme.colors.muted)
         QuietButton(text = stringResource(R.string.action_retry), onClick = reference::loadCities)
         return
     }
     val none = stringResource(R.string.profile_home_none)
+    // Under İl, and under İlçe once there is one (owner 2026-12-29)
+    val hint = stringResource(R.string.profile_home_hint)
     LabeledDropdown(
         label = stringResource(R.string.ploc_city),
         options = listOf<Pair<Int?, String>>(null to none) + lists.cities.items().map { it.id to it.name },
         selected = state.cityId,
         onSelect = vm::onCity,
+        hint = hint.takeIf { state.cityId == null },
     )
     val city = state.cityId ?: return
     LabeledDropdown(
@@ -317,6 +319,7 @@ private fun HomePickers(state: ProfileFormState, vm: ProfileViewModel) {
         selected = state.districtId,
         onSelect = vm::onDistrict,
         error = if (state.districtMissing) stringResource(R.string.profile_home_incomplete) else null,
+        hint = hint,
     )
     val district = state.districtId ?: return
     LabeledDropdown(

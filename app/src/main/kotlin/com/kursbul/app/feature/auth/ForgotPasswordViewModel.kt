@@ -56,9 +56,6 @@ class ForgotPasswordViewModel(private val backend: AuthBackend) : ViewModel() {
 
     fun onNewPassword(v: String) = _state.update { it.copy(newPassword = v.take(PASSWORD_MAX)) }
 
-    /** The web's "Yeni şifre belirleyin" button: the person already has a code. */
-    fun haveCode() = _state.update { it.copy(step = ForgotStep.CONFIRM, error = null, info = null) }
-
     /** Sends the code, and sends it again from the code step once the wait is over. */
     fun request() {
         val s = _state.value

@@ -1065,7 +1065,7 @@
     <string name="prefs_user_dues_reminder">Aidat hatırlatmaları</string>
     <string name="prefs_phone_title">Telefon bildirimleri</string>
     <string name="prefs_new_course_match">İlgilendiğim branşlarda yeni kurslar</string>
-    <string name="prefs_new_course_match_hint">Yeni kurs varsa haftada bir, pazartesi günü telefonunuzdaki Kursbul uygulamasına gelir. Branşları İlgi alanları sayfasından seçin.</string>
+    <string name="prefs_new_course_match_hint">Yeni kurs varsa haftada bir telefonunuzdaki Kursbul uygulamasına gelir. Branşları İlgi alanları sayfasından seçin.</string>
     <string name="prefs_saved">Bildirim ayarlarınız kaydedildi.</string>
     <string name="prefs_load_error">Bildirim ayarlarınız yüklenemedi.</string>
     <string name="prefs_note_in_app">Uygulama içi bildirimler her zaman gelir.</string>
@@ -1804,8 +1804,8 @@
     <string name="psp_empty_past_text">Tarihi geçen etkinlikler burada listelenir.</string>
     <string name="psp_empty_announcements">Henüz duyuru yok</string>
     <string name="psp_empty_announcements_text">Bir duyuru eklediğinizde kursun üyeleri görür.</string>
-    <string name="psp_seen_everyone">Herkes gördü</string>
-    <string name="psp_seen_missing">Görmeyen var</string>
+    <string name="psp_seen_everyone">Görüldü</string>
+    <string name="psp_seen_missing">Görülmedi</string>
     <string name="psp_empty_seen">Bu filtreye uyan duyuru yok.</string>
     <string name="psp_cancel">Vazgeç</string>
     <string name="psp_delete">Sil</string>
@@ -2011,7 +2011,6 @@
     <string name="pdu_personal">%1$s (kişisel ücret)</string>
     <string name="pdu_passive">Pasif</string>
     <string name="pdu_deleted_account">silinmiş hesap</string>
-    <string name="pdu_close">Kapat</string>
     <string name="pdu_amount_empty">Tutarı yazın.</string>
     <string name="pdu_amount_invalid">Tutarı rakamlarla yazın (örneğin 1250,50).</string>
     <string name="pdu_amount_range">Tutar 0’dan büyük, en çok 1.000.000 TL olmalı.</string>
@@ -2645,7 +2644,7 @@
     <string name="pxl_file_applicants">basvurular</string>
     <string name="pxl_file_stats">istatistikler</string>
     <string name="pxl_file_summary">ozet-rapor</string>
-    <string name="pxl_pdf">PDF rapor</string>
+    <string name="pxl_pdf">PDF indir</string>
     <string name="pxl_choose_course">Kurs seçin</string>
     <string name="pxl_kvkk_applicants">Dosyada başvuranların adları, telefonları ve başvuru bilgileri var. Güvenle saklayın, yalnızca gereken kişilerle paylaşın.</string>
     <string name="pxl_saved_all_courses">Dosya indirildi. Dosyada tüm kurslarınız var.</string>

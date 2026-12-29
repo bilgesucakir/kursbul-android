@@ -115,12 +115,13 @@ fun FormProblem.text(): String = when (code) {
 
 /** A label, a list that opens, and the problem under it. */
 @Composable
-fun <T> LabeledDropdown(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null, error: String? = null, group: ((T) -> String?)? = null) {
+fun <T> LabeledDropdown(label: String, options: List<Pair<T, String>>, selected: T?, onSelect: (T) -> Unit, problem: FormProblem? = null, error: String? = null, hint: String? = null, group: ((T) -> String?)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(KursbulSpacing.s1)) {
         FieldLabel(label)
         DropdownField(group = group, placeholder = stringResource(R.string.pcf_choose), options = options, selected = selected, onSelect = onSelect, invalid = problem != null || error != null)
         ProblemLine(problem)
         if (error != null) FieldErrorText(error)
+        if (hint != null) Text(text = hint, style = MaterialTheme.typography.bodySmall, color = KursbulTheme.colors.muted)
     }
 }
 

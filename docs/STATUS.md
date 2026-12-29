@@ -45,9 +45,10 @@ Owner decision 2026-12-25: finish this list, then continue with iOS. Where the o
 - **Course page and public kurum page:** a share button (the phone's share sheet) and "Yol tarifi" at each address; a tap on a pin does the same. It opens Google Maps with the name of the place (`geo:`), or the directions in the browser without the app. Not on the map of Ara.
 - **Kurs alanı of a member:** no "Ödenecek" for courses paid per lesson or per term.
 - **Aidat, Ödenmeyenler:** a course paid per lesson says "06.12.2026 dersi", "ve 2 ders daha", and the total with "3 × ₺20" under it.
-- **Kurs alanı, Duyurular:** Tümü / Herkes gördü / Görmeyen var. The API has no such filter, so every page is read and filtered on the phone. "Duyuru ekle" is small, at the right, as "Etkinlik ekle".
-- **İstatistikler:** "PDF rapor" beside Excel, hidden when the plan does not have `REPORT_PDF`.
+- **Kurs alanı, Duyurular:** Tümü / Görüldü / Görülmedi. The API has no such filter, so every page is read and filtered on the phone. "Duyuru ekle" is small, at the right, as "Etkinlik ekle".
+- **İstatistikler:** "PDF indir" beside Excel, hidden when the plan does not have `REPORT_PDF`.
 - Kurs bulmama yardım et, nothing found: the answers that can be removed are small chips with a cross on one line, as on Ara (owner 2026-12-28), no longer wide buttons.
+- **Owner's review, 2026-12-29:** no "Yeni şifre belirleyin" button before a code is sent; a tap on a map pin no longer opens Google Maps ("Yol tarifi" does), a tap on the small map opens the big one; the line about İlgilendiğiniz konum is under İl, and under İlçe once there is one; the payment window closes with a cross at the top right.
 
 **The same on every platform (2026-12-28):** Kurslarım and Başvurularım have search, filters (type, student, kurum) and Sırala as on iOS (`OwnQuery` in core, `OwnListTools`); the API has none for these lists, so every row is read and the phone does it. The web has only the status filter on Başvurularım. The sorts of Kurslar are "Güncelleme: en yeni / en eski" (iOS `docs/filter-names.md`). On the public kurum page the courses are the last card.
 
